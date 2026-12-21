@@ -30,6 +30,8 @@ for (const { f, s } of schemas) {
 // ---- event-specific rules + catalog
 const CONTEXTS = ["platform", "org", "iam", "config", "catalog", "pricing", "ordering", "dining", "kitchen", "fulfillment", "billing", "payments", "cash", "customers", "notifications", "audit", "integrations", "sync", "reporting"];
 const ROOMS = /^(t|t:b|t:b:st|t:b:tbl|t:b:sess|t:b:display|t:b:user|t:ord|none)$/;
+const catText = fs.existsSync(path.join(root, "events/event-catalog.md")) ? fs.readFileSync(path.join(root, "events/event-catalog.md"), "utf8") : "";
+const CONSUMERS = new Set([...(catText.split(/^## 3\./m)[1]?.split(/^## /m)[0] ?? "").matchAll(/^\| `([a-z_-]+)` \|/gm)].map((m) => m[1]));
 const events = [];
 for (const { f, s } of schemas.filter(({ f }) => /\.v\d+\.json$/.test(f))) {
   const rel = path.relative(root, f).replaceAll("\\", "/");
@@ -48,6 +50,7 @@ for (const { f, s } of schemas.filter(({ f }) => /\.v\d+\.json$/.test(f))) {
   if (!Array.isArray(s["x-fr-ids"]) || !s["x-fr-ids"].length) bad("x-fr-ids missing");
   if (typeof s["x-producer"] !== "string") bad("x-producer missing");
   if (!Array.isArray(s["x-consumers"]) || !s["x-consumers"].length) bad("x-consumers must list at least one consumer");
+  else for (const c of s["x-consumers"]) if (CONSUMERS.size && !CONSUMERS.has(c)) bad(`consumer "${c}" is not in event-catalog §3`);
   if (typeof s["x-aggregate"] !== "string") bad("x-aggregate missing (aggregate type, ordering key)");
   const rooms = s["x-realtime-rooms"];
   if (!Array.isArray(rooms) || !rooms.length || !rooms.every((r) => ROOMS.test(r))) bad("x-realtime-rooms: list of t, t:b, t:b:st, t:b:tbl, t:b:sess, t:b:display, t:b:user, t:ord or [none]");
@@ -63,6 +66,10 @@ if (fs.existsSync(catPath)) {
     ? `Events: **${events.length}** (${[...new Set(events.map((e) => e.ctx))].length} contexts).\n\n| Event | v | Producer | Consumers | Aggregate (ordering key) | Realtime rooms | Release | FRs | Summary |\n|---|---|---|---|---|---|---|---|---|\n` +
       events.sort((a, b) => a.name.localeCompare(b.name) || a.ver - b.ver).map((e) => `| [\`${e.name}\`](${e.file}) | ${e.ver} | ${e.producer} | ${e.consumers.join(", ")} | ${e.agg} | ${e.rooms.map((r) => `\`${r}\``).join(" ")} | ${e.release} | ${e.fr.join(", ")} | ${esc(e.desc)} |`).join("\n")
     : "_No events yet._";
+  const reR = /(<!-- BEGIN GENERATED: renames -->)[\s\S]*?(<!-- END GENERATED: renames -->)/;
+  const ren = events.flatMap((e) => [].concat(e.replaces ?? []).map((old) => ({ old, name: e.name, ctx: e.ctx })));
+  const renBody = ren.length ? `| Baseline name | Catalog name |\n|---|---|\n` + ren.sort((a, b) => a.old.localeCompare(b.old)).map((r) => `| \`${r.old}\` | \`${r.name}\` |`).join("\n") : "_No renames._";
+  if (reR.test(c)) c = c.replace(reR, `$1\n${renBody}\n$2`);
   if (re.test(c)) { c = c.replace(re, `$1\n${body}\n$2`); fs.writeFileSync(catPath, c); }
   else { failed++; console.log("FAIL events/event-catalog.md: generated markers missing"); }
 }

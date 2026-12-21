@@ -57,7 +57,9 @@ for (const f of fs.readdirSync(path.join(api, "paths")).filter((f) => f.endsWith
       else if (!PSEUDO_PERMS.has(perm) && !perms.has(perm)) fail(`${where}: x-permission ${perm} is not in permissions-matrix §2`);
       if (typeof op["x-idempotent"] !== "boolean") fail(`${where}: x-idempotent missing`);
       if (typeof op["x-audited"] !== "boolean") fail(`${where}: x-audited missing`);
-      if (MUTATING.includes(method)) {
+      const safe = op["x-safe"] === true;
+      if (safe && (method !== "post" || op["x-idempotent"] !== false)) fail(`${where}: x-safe is only for POST queries with x-idempotent: false`);
+      if (MUTATING.includes(method) && !safe) {
         if (op["x-idempotent"] !== true) fail(`${where}: mutating operations are x-idempotent: true`);
         if (!["online-only", "lan", "device"].includes(op["x-offline"])) fail(`${where}: x-offline must be online-only | lan | device (offline-and-sync §3)`);
         const params = [...(item.parameters ?? []), ...(op.parameters ?? [])].map((x) => x.$ref ?? x.name);
@@ -74,7 +76,7 @@ for (const f of fs.readdirSync(path.join(api, "paths")).filter((f) => f.endsWith
 }
 
 // Context error codes: components/<ctx>.yaml → top-level `x-error-codes: [{code, http, meaning, fr?}]`.
-const PLATFORM_CODES = new Set(["IDEMPOTENCY_KEY_REQUIRED", "IDEMPOTENCY_KEY_REUSED", "REQUEST_IN_PROGRESS", "MODULE_NOT_ENABLED", "NOT_ENTITLED", "SESSION_CLOSED", "UPGRADE_REQUIRED", "VERSION_CONFLICT", "VALIDATION_FAILED", "UNAUTHENTICATED", "PERMISSION_DENIED", "NOT_FOUND", "RATE_LIMITED", "SERVICE_UNAVAILABLE"]);
+const PLATFORM_CODES = new Set(["IDEMPOTENCY_KEY_REQUIRED", "IDEMPOTENCY_KEY_REUSED", "REQUEST_IN_PROGRESS", "MODULE_NOT_ENABLED", "NOT_ENTITLED", "SESSION_CLOSED", "UPGRADE_REQUIRED", "VERSION_CONFLICT", "VALIDATION_FAILED", "UNAUTHENTICATED", "PERMISSION_DENIED", "NOT_FOUND", "RATE_LIMITED", "SERVICE_UNAVAILABLE", "INVALID_TRANSITION"]);
 const errorCodes = [];
 const seenCodes = new Map();
 for (const f of fs.readdirSync(path.join(api, "components")).filter((f) => f.endsWith(".yaml") && !["common.yaml", "errors.yaml"].includes(f)).sort()) {

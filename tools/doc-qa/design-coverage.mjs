@@ -80,6 +80,55 @@ for (const fr of exceptions.keys()) if (!r1.has(fr)) problems.push(`EXCEPTION ${
 const unknown = new Set([...tables.keys(), ...ops.keys(), ...events.keys(), ...proto.keys()].filter((fr) => fr.startsWith("FR-") && !catalog.includes(fr)));
 for (const fr of unknown) problems.push(`UNKNOWN ${fr} is referenced by a design artefact but is not in the requirements catalog`);
 
+// operationIds named in design documents must exist in the contract
+const allOps = new Set([...ops.values()].flatMap((x) => [...x]));
+for (const f of fs.readdirSync(pathsDir).filter((f) => f.endsWith(".yaml"))) {
+  const doc = YAML.parse(fs.readFileSync(path.join(pathsDir, f), "utf8")) || {};
+  for (const item of Object.values(doc)) for (const op of Object.values(item ?? {})) if (op?.operationId) allOps.add(op.operationId);
+}
+const prefixes = [...new Set([...allOps].map((o) => o.split("_")[0]))].join("|");
+(function walkMd(d) {
+  for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    const p = path.join(d, e.name);
+    if (e.isDirectory()) walkMd(p);
+    else if (p.endsWith(".md") && !/api-guide\.md$|design-coverage\.md$/.test(p)) {
+      const txt = fs.readFileSync(p, "utf8");
+      for (const m of txt.matchAll(new RegExp("`((?:" + prefixes + ")_[a-z][A-Za-z0-9]*)`", "g")))
+        if (!allOps.has(m[1])) problems.push(`UNKNOWN OPERATION ${m[1]} in ${path.relative(dd, p).replaceAll("\\", "/")}`);
+    }
+  }
+})(dd);
+
+// event names named in design documents must exist as schemas (wildcards like `cash.shift.*` are skipped;
+// names listed in an event-catalog "Renames" row as baseline names are allowed)
+const allEvents = new Set([...events.values()].flatMap((x) => [...x]));
+(function walkEv(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name);
+  if (e.isDirectory()) walkEv(p); else if (/\.v\d+\.json$/.test(p)) allEvents.add(path.basename(p).replace(/\.v\d+\.json$/, "")); } })(path.join(dd, "events/schemas"));
+const renamed = new Set((fs.readFileSync(path.join(dd, "events/event-catalog.md"), "utf8").split(/^## 6\./m)[1] ?? "").match(/[a-z_]+\.[a-z_]+\.[a-z_]+/g) ?? []);
+const notEvents = new Set([
+  ...(fs.readFileSync(path.join(docs, "04-requirements/permissions-matrix.md"), "utf8").match(/[a-z_]+\.[a-z_]+\.[a-z_]+/g) ?? []),
+  ...(fs.readFileSync(path.join(dd, "data-model/sql/900_seed.sql"), "utf8").match(/[a-z_]+\.[a-z_]+\.[a-z_]+/g) ?? []),
+]);
+// schema.table.column names from the generated data dictionary
+{ let tbl = "";
+  for (const line of fs.readFileSync(path.join(dd, "data-model/data-dictionary.md"), "utf8").split("\n")) {
+    const t = line.match(/^### `([a-z_]+\.[a-z_]+)`/); if (t) tbl = t[1];
+    const c = line.match(/^\| `([a-z_]+)` \|/); if (c && tbl) notEvents.add(`${tbl}.${c[1]}`);
+  } }
+const CTX = "platform|org|iam|config|catalog|pricing|ordering|dining|kitchen|fulfillment|billing|payments|cash|customers|notifications|audit|integrations|sync|reporting";
+(function walkMd2(d) {
+  for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    const p = path.join(d, e.name);
+    if (e.isDirectory()) walkMd2(p);
+    else if (p.endsWith(".md") && !/event-catalog\.md$|design-coverage\.md$|data-dictionary\.md$|13-detailed-design[\\/]README\.md$/.test(p)) {
+      // lines about R2/R3 scope may name events that are not designed yet
+      const txt = fs.readFileSync(p, "utf8").split("\n").filter((l) => !/\bR[23]\b/.test(l)).join("\n");
+      for (const m of txt.matchAll(new RegExp("`((?:" + CTX + ")\\.[a-z_]+\\.[a-z_]+)`", "g")))
+        if (!allEvents.has(m[1]) && !renamed.has(m[1]) && !notEvents.has(m[1])) problems.push(`UNKNOWN EVENT ${m[1]} in ${path.relative(dd, p).replaceAll("\\", "/")}`);
+    }
+  }
+})(dd);
+
 const n = (k) => rows.filter((r) => r[k].length).length;
 const summary = `R1 FRs: ${rows.length} · with a table: ${n("tables")} · with an operation: ${n("operations")} · with an event: ${n("events")} · in the sync protocol: ${n("protocol")} · exceptions: ${rows.filter((r) => r.exception).length} · uncovered: ${problems.filter((p) => p.startsWith("UNCOVERED")).length}`;
 
