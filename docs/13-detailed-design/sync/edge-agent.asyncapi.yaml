@@ -1,0 +1,330 @@
+asyncapi: 3.0.0
+info:
+  title: Branch Edge Agent — LAN realtime and cloud link
+  version: 1.0.0-design
+  description: |
+    Message contract of the branch edge agent (ADR-007), written from the **agent's** point of view:
+    `send` = the agent emits, `receive` = the agent consumes. Phase 2 / D-05; protocol prose in
+    [offline-sync-protocol.md](offline-sync-protocol.md); events in [../events/event-catalog.md](../events/event-catalog.md).
+
+    * **LAN realtime (agentLan).** In LAN_ONLY the devices connect to the agent's Socket.IO endpoint with the **same namespaces, rooms and
+      event envelope** as the cloud gateway (realtime §6). While ONLINE they keep a standby connection to it, so switching is only a change of
+      the active source. The agent pushes events it produced locally (provisional tickets, order/item status, sold-out) and announces its mode.
+    * **Commands never travel over the socket** (realtime §1). Devices send mutations as the normal REST requests to the agent
+      (server `https://{agentId}.edge.{platformDomain}`; the operations with `x-offline: lan` or `device` in the OpenAPI contract),
+      and replay DEVICE_ONLY outboxes to it with `syn_uploadCommands`.
+    * **Cloud link (cloudEdge).** While ONLINE the agent holds a `/edge` namespace connection to the cloud gateway. It receives the branch
+      events to mirror its cache, print jobs to spool, and directives (pull a stream, update offered, certificate ready, device revoked).
+      Uploads (commands, telemetry, print status) go over REST.
+    * **Printers.** The agent renders ESC/POS (Bangla as raster) and writes to printers over TCP 9100 or USB. That link is not messaging and is
+      described in offline-sync-protocol §9.3; this document only covers the print-job status the agent publishes.
+
+    Transport security: WSS only, with the publicly trusted certificate for `<agent-id>.edge.<platform-domain>` obtained via ACME DNS-01
+    (NFR-SEC-007, Q-357). Handshake auth: device token (+ staff PIN session id) for `/staff`; agent credential for `/edge`.
+  tags:
+    - name: lan
+      description: Branch LAN, agent ↔ devices
+    - name: cloud
+      description: Agent ↔ cloud gateway
+defaultContentType: application/json
+
+servers:
+  agentLan:
+    host: "{agentId}.edge.{platformDomain}"
+    protocol: wss
+    pathname: /socket.io
+    title: Edge agent on the branch LAN (namespace /staff)
+    description: Public DNS name resolving to the agent's LAN IP; publicly trusted certificate via ACME DNS-01. Chrome Local Network Access permission is granted at device pairing.
+    variables:
+      agentId:
+        default: k3m9x2p7
+        description: org.edge_agent.hostname_label
+      platformDomain:
+        default: platform.example
+    security:
+      - $ref: "#/components/securitySchemes/deviceToken"
+    tags:
+      - name: lan
+  cloudEdge:
+    host: "api.{platformDomain}"
+    protocol: wss
+    pathname: /socket.io
+    title: Cloud realtime gateway, namespace /edge
+    variables:
+      platformDomain:
+        default: platform.example
+    security:
+      - $ref: "#/components/securitySchemes/deviceToken"
+    tags:
+      - name: cloud
+
+channels:
+  lanBranchRoom:
+    address: "t:{tenantId}:b:{branchId}"
+    title: Branch room (all staff devices of the branch)
+    description: Room code `t:b` (event-catalog §4). Floor/table state, sold-out, order and session events, sync status.
+    servers:
+      - $ref: "#/servers/agentLan"
+    parameters:
+      tenantId: { description: Tenant id (from the device token) }
+      branchId: { description: Branch id (from the device binding) }
+    messages:
+      domainEvent: { $ref: "#/components/messages/domainEvent" }
+      agentMode: { $ref: "#/components/messages/agentMode" }
+      printJobStatus: { $ref: "#/components/messages/printJobStatus" }
+  lanStationRoom:
+    address: "t:{tenantId}:b:{branchId}:st:{stationId}"
+    title: Station room (KDS / expo of one station)
+    description: Room code `t:b:st`. kitchen.ticket.* and kitchen.item.* events, including provisional tickets created by the agent in LAN_ONLY.
+    servers:
+      - $ref: "#/servers/agentLan"
+    parameters:
+      tenantId: { description: Tenant id }
+      branchId: { description: Branch id }
+      stationId: { description: Station the KDS device is bound to }
+    messages:
+      domainEvent: { $ref: "#/components/messages/domainEvent" }
+  lanTableRoom:
+    address: "t:{tenantId}:b:{branchId}:tbl:{tableId}"
+    title: Table room (waiters of the table, floor views)
+    description: Room code `t:b:tbl`. Table-scoped order, round and service-request events.
+    servers:
+      - $ref: "#/servers/agentLan"
+    parameters:
+      tenantId: { description: Tenant id }
+      branchId: { description: Branch id }
+      tableId: { description: Dining table id }
+    messages:
+      domainEvent: { $ref: "#/components/messages/domainEvent" }
+  lanUserRoom:
+    address: "t:{tenantId}:b:{branchId}:user:{userId}"
+    title: Staff user room
+    description: Room code `t:b:user`. Personal notifications (item ready for my table, approval requests).
+    servers:
+      - $ref: "#/servers/agentLan"
+    parameters:
+      tenantId: { description: Tenant id }
+      branchId: { description: Branch id }
+      userId: { description: Staff user id of the current PIN session }
+    messages:
+      domainEvent: { $ref: "#/components/messages/domainEvent" }
+  cloudEdgeBranch:
+    address: "edge:t:{tenantId}:b:{branchId}"
+    title: Cloud → agent link of one branch
+    description: The agent's private room on the cloud /edge namespace. Carries the branch's events (for the agent's mirror), print jobs and directives.
+    servers:
+      - $ref: "#/servers/cloudEdge"
+    parameters:
+      tenantId: { description: Tenant id }
+      branchId: { description: Branch id }
+    messages:
+      domainEvent: { $ref: "#/components/messages/domainEvent" }
+      printJobQueued: { $ref: "#/components/messages/printJobQueued" }
+      agentDirective: { $ref: "#/components/messages/agentDirective" }
+
+operations:
+  publishBranchEvents:
+    action: send
+    title: Push branch events to staff devices
+    summary: Events the agent produced in LAN_ONLY (agent-generated eventId, provisional agent-local versions) or relays from its mirror.
+    channel: { $ref: "#/channels/lanBranchRoom" }
+    messages:
+      - $ref: "#/channels/lanBranchRoom/messages/domainEvent"
+    tags: [ { name: lan } ]
+  announceMode:
+    action: send
+    title: Announce the agent's connectivity mode
+    summary: Sent on connect and on every change, so devices show LAN_ONLY vs ONLINE and the offline deadline (FR-SYN-002).
+    channel: { $ref: "#/channels/lanBranchRoom" }
+    messages:
+      - $ref: "#/channels/lanBranchRoom/messages/agentMode"
+    tags: [ { name: lan } ]
+  publishPrintJobStatus:
+    action: send
+    title: Report print-job status to POS and KDS
+    summary: QUEUED → SENT → PRINTED, or FAILED with retry and alert ("Kitchen printer not responding", FR-SYN-005 AC-1).
+    channel: { $ref: "#/channels/lanBranchRoom" }
+    messages:
+      - $ref: "#/channels/lanBranchRoom/messages/printJobStatus"
+    tags: [ { name: lan } ]
+  publishStationEvents:
+    action: send
+    title: Push kitchen tickets and item changes to a station's KDS
+    channel: { $ref: "#/channels/lanStationRoom" }
+    messages:
+      - $ref: "#/channels/lanStationRoom/messages/domainEvent"
+    tags: [ { name: lan } ]
+  publishTableEvents:
+    action: send
+    title: Push table-scoped events to waiters and floor views
+    channel: { $ref: "#/channels/lanTableRoom" }
+    messages:
+      - $ref: "#/channels/lanTableRoom/messages/domainEvent"
+    tags: [ { name: lan } ]
+  publishUserEvents:
+    action: send
+    title: Push personal notifications to one staff user's devices
+    channel: { $ref: "#/channels/lanUserRoom" }
+    messages:
+      - $ref: "#/channels/lanUserRoom/messages/domainEvent"
+    tags: [ { name: lan } ]
+  mirrorCloudEvents:
+    action: receive
+    title: Mirror the branch's cloud events into the agent cache
+    summary: Keeps the warm cache current while ONLINE so failover to LAN_ONLY is immediate (FR-SYN-004). Gaps are closed with syn_pullChanges.
+    channel: { $ref: "#/channels/cloudEdgeBranch" }
+    messages:
+      - $ref: "#/channels/cloudEdgeBranch/messages/domainEvent"
+    tags: [ { name: cloud } ]
+  receivePrintJobs:
+    action: receive
+    title: Receive print jobs created in the cloud (ONLINE mode)
+    summary: Browsers cannot reach raw TCP printers, so the agent spools every print job, also ONLINE (offline-and-sync §6). Dedupe by dedupeKey.
+    channel: { $ref: "#/channels/cloudEdgeBranch" }
+    messages:
+      - $ref: "#/channels/cloudEdgeBranch/messages/printJobQueued"
+    tags: [ { name: cloud } ]
+  receiveDirectives:
+    action: receive
+    title: Receive directives from the cloud
+    channel: { $ref: "#/channels/cloudEdgeBranch" }
+    messages:
+      - $ref: "#/channels/cloudEdgeBranch/messages/agentDirective"
+    tags: [ { name: cloud } ]
+
+components:
+  securitySchemes:
+    deviceToken:
+      type: http
+      scheme: bearer
+      description: Device credential (EDGE_AGENT for /edge; POS, WAITER, KDS, EXPO for /staff) sent in the Socket.IO handshake `auth` (ADR-012). Staff sockets also send the current PIN session id.
+  messages:
+    domainEvent:
+      name: event
+      title: Domain event envelope
+      summary: Same envelope as the outbox and the cloud gateway (events/envelope.schema.json); per-event payloads in events/schemas/.
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/EventEnvelope"
+      examples:
+        - name: provisionalTicket
+          summary: Kitchen ticket created by the agent in LAN_ONLY
+          payload:
+            eventId: 01936f70-0000-7000-8000-0000000000a1
+            type: kitchen.ticket.created
+            version: 1
+            tenantId: 01936f4e-0000-7000-8000-000000000001
+            branchId: 01936f4e-0000-7000-8000-000000000011
+            aggregate: { type: kitchen_ticket, id: 01936f70-0000-7000-8000-0000000000b1, version: 1 }
+            occurredAt: "2026-12-21T13:05:11.600Z"
+            publishedAt: "2026-12-21T13:05:11.640Z"
+            causationId: 01936f4e-6b2a-7c3d-9e1f-2a3b4c5d6e70
+            actor: { kind: EDGE_AGENT, deviceId: 01936f4e-0000-7000-8000-000000000109 }
+            payload: { ticketId: 01936f70-0000-7000-8000-0000000000b1, stationId: 01936f4e-0000-7000-8000-000000000601, orderNo: "A-5023", tableLabel: T05, isProvisional: true }
+    agentMode:
+      name: agent.mode
+      title: Agent connectivity mode
+      contentType: application/json
+      payload:
+        type: object
+        required: [edgeAgentId, mode, cloudReachable, since]
+        properties:
+          edgeAgentId: { type: string, format: uuid }
+          mode: { type: string, enum: [ONLINE, LAN_ONLY] }
+          cloudReachable: { type: boolean }
+          since: { type: string, format: date-time }
+          upstreamQueueDepth: { type: integer, minimum: 0 }
+          lastCloudSyncAt: { type: string, format: date-time }
+          catalogVersion: { type: integer, minimum: 0 }
+          configVersion: { type: integer, minimum: 0 }
+          serverTime: { type: string, format: date-time, description: "Agent clock, used by devices to measure clock skew (EC-058)." }
+    printJobStatus:
+      name: print.job.status
+      title: Print job status
+      contentType: application/json
+      payload:
+        type: object
+        required: [printJobId, dedupeKey, printerId, kind, status, attempts]
+        properties:
+          printJobId: { type: string, format: uuid }
+          dedupeKey: { type: string, description: "kind:source_id:source_version[:reprint:n] (BR-KIT-008)" }
+          printerId: { type: string, format: uuid }
+          kind: { type: string, enum: [KOT, CHANGE_KOT, RECEIPT, PRE_BILL, VAT_INVOICE, CREDIT_NOTE, TOKEN, X_REPORT, Z_REPORT, TEST] }
+          status: { type: string, enum: [QUEUED, SENT, PRINTED, FAILED, CANCELLED] }
+          attempts: { type: integer, minimum: 0 }
+          lastError: { type: string, enum: [PAPER_OUT, COVER_OPEN, OFFLINE, TIMEOUT, RENDER_ERROR, ERROR] }
+          isReprint: { type: boolean }
+          reprintNo: { type: integer, minimum: 0 }
+          backupPrinterId: { type: string, format: uuid, description: "Set when the job was rerouted to the configured backup printer." }
+          alert: { type: boolean, description: "true once retries pass the alert threshold; POS/KDS show the alert." }
+    printJobQueued:
+      name: print.job.queued
+      title: Print job to spool (cloud → agent)
+      contentType: application/json
+      payload:
+        type: object
+        required: [printJobId, dedupeKey, printerId, kind, sourceType, sourceId, sourceVersion, language, payload]
+        properties:
+          printJobId: { type: string, format: uuid }
+          dedupeKey: { type: string }
+          printerId: { type: string, format: uuid }
+          kind: { type: string, enum: [KOT, CHANGE_KOT, RECEIPT, PRE_BILL, VAT_INVOICE, CREDIT_NOTE, TOKEN, X_REPORT, Z_REPORT, TEST] }
+          sourceType: { type: string, enum: [KITCHEN_TICKET, TICKET_ITEM, CHECK, INVOICE, CREDIT_NOTE, PAYMENT, SHIFT, PICKUP_TASK, PRINTER] }
+          sourceId: { type: string, format: uuid }
+          sourceVersion: { type: integer, minimum: 1 }
+          isReprint: { type: boolean }
+          reprintNo: { type: integer, minimum: 0 }
+          templateId: { type: [string, "null"], format: uuid }
+          templateVersion: { type: [integer, "null"], minimum: 1 }
+          language: { type: string, enum: [en, bn] }
+          isTraining: { type: boolean, description: "Print with a TRAINING watermark." }
+          payload: { type: object, description: "Template data (no card data; customer data only as printed on the document)." }
+    agentDirective:
+      name: agent.directive
+      title: Directive from the cloud
+      contentType: application/json
+      payload:
+        type: object
+        required: [directive, issuedAt]
+        properties:
+          directive:
+            type: string
+            enum: [PULL_STREAM, SNAPSHOT_REQUIRED, UPDATE_OFFERED, CERTIFICATE_READY, DEVICE_REVOKED, LEASE_TOP_UP, REPORT_TELEMETRY]
+            description: |
+              PULL_STREAM / SNAPSHOT_REQUIRED: refresh a stream (catalog published, config changed). UPDATE_OFFERED: call syn_getAgentUpdateOffer.
+              CERTIFICATE_READY: fetch syn_getAgentCertificate and hot-reload TLS. DEVICE_REVOKED: refuse that device on the LAN immediately and
+              tell it to wipe after its final upload. LEASE_TOP_UP: allocate a new order-number block. REPORT_TELEMETRY: send telemetry now.
+          stream: { type: string, enum: [CATALOG, CONFIG, AVAILABILITY, STAFF, OPEN_ORDERS, NOTIFICATIONS] }
+          version: { type: integer, minimum: 0 }
+          deviceId: { type: string, format: uuid }
+          issuedAt: { type: string, format: date-time }
+  schemas:
+    EventEnvelope:
+      type: object
+      description: Copy of events/envelope.schema.json (the normative JSON Schema 2020-12 file).
+      required: [eventId, type, version, tenantId, aggregate, occurredAt, publishedAt, payload]
+      properties:
+        eventId: { type: string, format: uuid }
+        type: { type: string, pattern: "^[a-z_]+\\.[a-z_]+\\.[a-z_]+$" }
+        version: { type: integer, minimum: 1 }
+        tenantId: { type: [string, "null"], format: uuid }
+        branchId: { type: [string, "null"], format: uuid }
+        aggregate:
+          type: object
+          required: [type, id, version]
+          properties:
+            type: { type: string }
+            id: { type: string, format: uuid }
+            version: { type: integer, minimum: 1, description: "Cloud version; in LAN_ONLY an agent-local provisional sequence, replaced after reconciliation." }
+        occurredAt: { type: string, format: date-time }
+        publishedAt: { type: string, format: date-time }
+        correlationId: { type: [string, "null"], format: uuid }
+        causationId: { type: [string, "null"], format: uuid }
+        actor:
+          type: object
+          properties:
+            kind: { type: string, enum: [USER, DEVICE, GUEST, SYSTEM, INTEGRATION, EDGE_AGENT] }
+            userId: { type: [string, "null"], format: uuid }
+            deviceId: { type: [string, "null"], format: uuid }
+            channel: { type: [string, "null"] }
+        payload: { type: object }

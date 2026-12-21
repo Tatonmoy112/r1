@@ -2,25 +2,208 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.r1.local/sync/command-envelope",
   "title": "Device command envelope",
-  "description": "A device-originated mutation queued in the device outbox (Dexie) and/or the edge agent queue while offline, and replayed to the cloud in order. Online the same command is sent as the plain HTTP request: `type` = the OpenAPI operationId, `payload` = its request body, `commandId` = its Idempotency-Key (design-conventions §4, ADR-007, ADR-008).",
-  "x-fr-ids": ["FR-SYN-003", "FR-SYN-008", "FR-ORD-002", "NFR-REL-002"],
+  "description": "A device-originated mutation queued in the device outbox (IndexedDB) and/or the edge-agent upstream queue while offline, and replayed to the cloud in order through syn_uploadCommands. Online the same command is sent as the plain HTTP request: `type` = the OpenAPI operationId, `payload` = its request body, `commandId` = its Idempotency-Key (design-conventions §4, offline-sync-protocol §3, ADR-007, ADR-008).",
+  "x-fr-ids": [
+    "FR-SYN-003",
+    "FR-SYN-004",
+    "FR-SYN-008",
+    "FR-SYN-009",
+    "FR-ORD-002",
+    "NFR-REL-002"
+  ],
   "type": "object",
-  "required": ["commandId", "type", "deviceId", "tenantId", "branchId", "createdAt", "seq", "payload"],
+  "required": [
+    "commandId",
+    "type",
+    "deviceId",
+    "tenantId",
+    "branchId",
+    "createdAt",
+    "seq",
+    "payload"
+  ],
   "additionalProperties": false,
   "properties": {
-    "commandId": { "type": "string", "format": "uuid", "description": "UUIDv7; also the Idempotency-Key." },
-    "type": { "type": "string", "pattern": "^[a-z]+_[a-zA-Z]+$", "description": "OpenAPI operationId, e.g. ord_submitOrder." },
-    "deviceId": { "type": "string", "format": "uuid" },
-    "tenantId": { "type": "string", "format": "uuid" },
-    "branchId": { "type": "string", "format": "uuid" },
-    "userId": { "type": ["string", "null"], "format": "uuid", "description": "Staff user from the PIN session at creation time; authorization is evaluated as of createdAt (BR-SYN-020)." },
-    "createdAt": { "type": "string", "format": "date-time", "description": "Device clock at creation; becomes occurred_at." },
-    "seq": { "type": "integer", "minimum": 1, "description": "Monotonic per device; replay preserves it (FR-SYN-008)." },
-    "dependsOn": { "type": "array", "items": { "type": "string", "format": "uuid" }, "description": "commandIds that must be applied first (causal order)." },
-    "baseVersion": { "type": ["integer", "null"], "minimum": 1, "description": "Aggregate version the device saw (optimistic concurrency)." },
-    "connectivityMode": { "enum": ["ONLINE", "LAN_ONLY", "DEVICE_ONLY"] },
-    "appVersion": { "type": "string" },
-    "payload": { "type": "object", "description": "The request body of the operation named in `type`." }
+    "commandId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "UUIDv7; also the Idempotency-Key."
+    },
+    "type": {
+      "type": "string",
+      "pattern": "^[a-z]+_[a-zA-Z]+$",
+      "description": "OpenAPI operationId, e.g. ord_submitOrder."
+    },
+    "deviceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "branchId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "userId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid",
+      "description": "Staff user from the PIN session at creation time; authorization is evaluated as of createdAt (BR-SYN-020)."
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Device clock at creation; becomes occurred_at."
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Monotonic per device; replay preserves it (FR-SYN-008)."
+    },
+    "dependsOn": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "description": "commandIds that must be applied first (causal order)."
+    },
+    "baseVersion": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "Aggregate version the device saw (optimistic concurrency)."
+    },
+    "connectivityMode": {
+      "enum": [
+        "ONLINE",
+        "LAN_ONLY",
+        "DEVICE_ONLY"
+      ]
+    },
+    "appVersion": {
+      "type": "string"
+    },
+    "payload": {
+      "type": "object",
+      "description": "The request body of the operation named in `type`."
+    },
+    "aggregate": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "Aggregate type, e.g. order, dining_session, check, shift."
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "description": "Main aggregate the command changes (client UUIDv7 for creates). Same-aggregate commands are never reordered."
+    },
+    "deviceUserSessionId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid",
+      "description": "PIN session on the device (iam.device_user_session) at creation time."
+    },
+    "approvalId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid",
+      "description": "Manager override taken with a cached PIN verifier (iam.approval, single-use, bound to this command's hash)."
+    },
+    "businessDayId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid",
+      "description": "Business day the device/agent assigned at creation (EC-058: never derived from the device clock)."
+    },
+    "deviceTotals": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Totals the device computed and printed (snapshot), compared on replay; a difference raises PRICE_MISMATCH with the variance (FR-SYN-008 AC-5).",
+      "additionalProperties": false,
+      "properties": {
+        "total": {
+          "$ref": "#/$defs/Money"
+        },
+        "tax": {
+          "$ref": "#/$defs/Money"
+        },
+        "rulesVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Pricing snapshot / calculator version the device used."
+        }
+      }
+    },
+    "relayedByAgentId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid",
+      "description": "Set by the edge agent when the command came through it in LAN_ONLY (path VIA_AGENT)."
+    },
+    "agentAppliedAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "description": "When the agent applied the command locally (agent clock); agent-applied commands replay before device-only ones for the same aggregate."
+    },
+    "signature": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "alg",
+        "keyId",
+        "value"
+      ],
+      "description": "Optional device signature over the canonical envelope without this field (security-architecture: signed commands [Verify browser support]). Verified when present; required once the tenant enables `security.require_signed_commands` (R2 candidate).",
+      "properties": {
+        "alg": {
+          "enum": [
+            "ES256"
+          ]
+        },
+        "keyId": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string",
+          "contentEncoding": "base64"
+        }
+      }
+    }
   },
   "examples": [
     {
@@ -36,7 +219,81 @@
       "baseVersion": null,
       "connectivityMode": "LAN_ONLY",
       "appVersion": "1.0.0",
-      "payload": { "orderId": "01936f4e-6b2a-7c3d-9e1f-2a3b4c5d6e7f", "channel": "WAITER", "fulfillmentType": "DINE_IN" }
+      "payload": {
+        "orderId": "01936f4e-6b2a-7c3d-9e1f-2a3b4c5d6e7f",
+        "channel": "WAITER",
+        "fulfillmentType": "DINE_IN"
+      },
+      "aggregate": {
+        "type": "order",
+        "id": "01936f4e-6b2a-7c3d-9e1f-2a3b4c5d6e7f"
+      },
+      "businessDayId": "01936f4e-0000-7000-8000-000000000301",
+      "deviceTotals": {
+        "total": {
+          "amount": 99225,
+          "currency": "BDT"
+        },
+        "tax": {
+          "amount": 4725,
+          "currency": "BDT"
+        },
+        "rulesVersion": 17
+      },
+      "relayedByAgentId": "01936f4e-0000-7000-8000-000000000401",
+      "agentAppliedAt": "2026-12-21T13:05:11.420Z"
+    },
+    {
+      "commandId": "01936f52-1c00-7d10-8a11-0b0c0d0e0f10",
+      "type": "pay_recordPayment",
+      "deviceId": "01936f4e-0000-7000-8000-000000000102",
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000011",
+      "userId": "01936f4e-0000-7000-8000-000000000202",
+      "deviceUserSessionId": "01936f4e-0000-7000-8000-000000000501",
+      "createdAt": "2026-12-21T13:20:40Z",
+      "seq": 88,
+      "dependsOn": [
+        "01936f52-0f00-7d10-8a11-0b0c0d0e0f01"
+      ],
+      "baseVersion": 4,
+      "connectivityMode": "DEVICE_ONLY",
+      "appVersion": "1.0.0",
+      "aggregate": {
+        "type": "check",
+        "id": "01936f52-0a00-7d10-8a11-0b0c0d0e0f00"
+      },
+      "businessDayId": "01936f4e-0000-7000-8000-000000000301",
+      "approvalId": null,
+      "signature": null,
+      "payload": {
+        "paymentId": "01936f52-1c01-7d10-8a11-0b0c0d0e0f11",
+        "checkId": "01936f52-0a00-7d10-8a11-0b0c0d0e0f00",
+        "method": "CASH",
+        "amount": {
+          "amount": 99200,
+          "currency": "BDT"
+        }
+      }
     }
-  ]
+  ],
+  "$defs": {
+    "Money": {
+      "type": "object",
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "type": "integer"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    }
+  }
 }
