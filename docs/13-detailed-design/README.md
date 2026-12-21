@@ -1,13 +1,13 @@
 # 13 — Detailed Design (Phase 2)
 
-> Status: Wave A approved (APR-007) · Wave B ready for approval (APR-008) · Lifecycle stage: 2 — Document (Phase 2) · Related: [roadmap](../12-project-management/roadmap-and-releases.md), [WBS §1](../12-project-management/wbs-and-mvp-backlog.md), [delivery-lifecycle](../12-project-management/delivery-lifecycle.md), [design-conventions](design-conventions.md)
+> Status: Wave A approved (APR-007) · Wave B approved (APR-008) · Lifecycle stage: 2 — Document (Phase 2) · Related: [roadmap](../12-project-management/roadmap-and-releases.md), [WBS §1](../12-project-management/wbs-and-mvp-backlog.md), [delivery-lifecycle](../12-project-management/delivery-lifecycle.md), [design-conventions](design-conventions.md)
 
 Phase 2 turns the baseline (v1.0, APR-002; v1.1 with CR-003) into **build-ready contracts** for R1. It is delivered in three waves, each reviewed as one pull request and approved in the [approval-log](../12-project-management/approval-log.md):
 
 | Wave | Work packages | Approval | Status |
 |---|---|---|---|
 | **A — Core contracts** | D-02 [data model](data-model/README.md) · D-03 [API](api/api-guide.md) · D-04 [events](events/event-catalog.md) · D-05 [offline sync protocol](sync/offline-sync-protocol.md) | APR-007 | **Approved** 2026-12-21 (PR #1) |
-| **B — Experience & tests** | D-06 [UX flows and wireframes](ux/README.md), [HTML prototypes](prototypes/index.html) · D-07 [design-system package](design-system-package.md) · D-08 [R1 test cases](test-cases/README.md) | APR-008 | **Ready for approval** (pull request open) |
+| **B — Experience & tests** | D-06 [UX flows and wireframes](ux/README.md), [HTML prototypes](prototypes/index.html) · D-07 [design-system package](design-system-package.md) · D-08 [R1 test cases](test-cases/README.md) | APR-008 | **Approved** 2026-12-21 (PR #2) |
 | C — Operability & readiness | D-09 infra & CI/CD · D-10 hardware lab · D-11 threat model · pilot discovery kit · D-12 design baseline | APR-009 | Not started |
 
 **Rules:**
@@ -121,7 +121,9 @@ Resolved in design (no CR needed):
 
 Still open: Q-170 (PIN unique per branch). Salted PIN hashes cannot be uniqueness-checked by the database. A "yes" answer means name + PIN login, or a keyed index.
 
-### Wave B candidates (for decision with APR-008)
+### Wave B candidates (decided with APR-008)
+**Decision (2026-12-21, APR-008):** the product owner accepted all candidates CR-C26..C35 as proposed. They are applied to the baseline as **CR-005** (Baseline v1.2, see [change-control](../12-project-management/change-control.md#3-cr-log)). CR-C31 is accepted **pending G-TAX** (APR-003).
+
 Found while writing wireframes, prototypes and test cases. Not applied; the design documents and test cases use the behaviour in the *Proposed change* column, marked as a CR candidate where it matters.
 
 | # | Finding | Affected baseline items | Proposed change | Wave |
