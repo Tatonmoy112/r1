@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/platform.entitlements.changed/v1",
+  "title": "Effective entitlements changed",
+  "description": "A new entitlement snapshot was computed (subscription, plan migration, override, suspension). Consumers invalidate caches within 60 s (FR-PLT-005 AC-3); config starts draining lost modules/channels (FR-CFG-014).",
+  "x-fr-ids": [
+    "FR-PLT-005",
+    "FR-PLT-006",
+    "FR-CFG-014"
+  ],
+  "x-producer": "platform",
+  "x-consumers": [
+    "sync",
+    "realtime",
+    "platform",
+    "config"
+  ],
+  "x-aggregate": "entitlement_snapshot",
+  "x-realtime-rooms": [
+    "t"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "platform.entitlements.changed"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "snapshotVersion",
+            "cause",
+            "readOnly",
+            "added",
+            "removed"
+          ],
+          "properties": {
+            "snapshotVersion": {
+              "type": "integer"
+            },
+            "cause": {
+              "enum": [
+                "TENANT_CREATED",
+                "SUBSCRIPTION_CHANGED",
+                "PLAN_MIGRATED",
+                "OVERRIDE_CHANGED",
+                "OVERRIDE_EXPIRED",
+                "TENANT_SUSPENDED",
+                "TENANT_REACTIVATED"
+              ]
+            },
+            "readOnly": {
+              "type": "boolean"
+            },
+            "added": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Feature codes newly enabled"
+            },
+            "removed": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Feature codes no longer enabled"
+            },
+            "limitsChanged": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "limit"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "limit": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-1069-7105-8105-000000000105",
+      "type": "platform.entitlements.changed",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": null,
+      "aggregate": {
+        "type": "entitlement_snapshot",
+        "id": "0193a1b2-11f9-7505-8505-000000000505",
+        "version": 2
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1325-7805-8805-000000000805",
+      "causationId": "0193a1b2-1389-7905-8905-000000000905",
+      "actor": {
+        "kind": "SYSTEM",
+        "userId": null,
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "snapshotVersion": 7,
+        "cause": "OVERRIDE_CHANGED",
+        "readOnly": false,
+        "added": [
+          "module.kiosk"
+        ],
+        "removed": [],
+        "limitsChanged": [
+          {
+            "code": "limit.devices.pos",
+            "limit": 5
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,883 @@
+# PLT — platform, tenants, plans, subscriptions, entitlements, support access (D-03, fork A1).
+# x-error-codes feed api-guide §4.2 (tools/doc-qa/build-openapi.mjs).
+x-error-codes:
+  - code: SLUG_TAKEN
+    http: 409
+    meaning: The tenant slug is already used.
+    fr:
+      - FR-PLT-001
+  - code: TENANT_SUSPENDED
+    http: 403
+    meaning: "The tenant is suspended: writes and customer ordering are rejected; reads and exports work."
+    fr:
+      - FR-PLT-002
+  - code: TENANT_INVALID_TRANSITION
+    http: 409
+    meaning: The tenant status does not allow this change (e.g. reactivating an ACTIVE tenant).
+    fr:
+      - FR-PLT-002
+  - code: LIMIT_REACHED
+    http: 403
+    meaning: A plan limit (branches, devices per role, users) is reached; exactly one of two concurrent requests for the last slot succeeds.
+    fr:
+      - FR-PLT-006
+      - FR-ORG-007
+  - code: PLAN_CODE_TAKEN
+    http: 409
+    meaning: A plan with this code exists.
+    fr:
+      - FR-PLT-003
+  - code: PLAN_VERSION_NOT_DRAFT
+    http: 409
+    meaning: Only DRAFT plan versions can be edited or published.
+    fr:
+      - FR-PLT-003
+  - code: PLAN_DEPENDENCY_INVALID
+    http: 422
+    meaning: The plan's modules/channels break a dependency rule (e.g. QR pay without online payments).
+    fr:
+      - FR-PLT-003
+      - FR-CFG-006
+  - code: SUBSCRIPTION_INVALID_TRANSITION
+    http: 409
+    meaning: The subscription status does not allow this change.
+    fr:
+      - FR-PLT-004
+      - FR-PLT-007
+  - code: ENTITLEMENT_FEATURE_UNKNOWN
+    http: 422
+    meaning: The feature code is not in the platform catalog, or the override kind does not match it.
+    fr:
+      - FR-PLT-005
+  - code: SUPPORT_GRANT_NOT_ACTIVE
+    http: 403
+    meaning: No approved, unexpired support grant covers this tenant/branch.
+    fr:
+      - FR-PLT-011
+      - FR-IAM-012
+  - code: SUPPORT_GRANT_READ_ONLY
+    http: 403
+    meaning: The active grant is READ_ONLY; writes are rejected.
+    fr:
+      - FR-PLT-011
+  - code: SUPPORT_GRANT_INVALID_TRANSITION
+    http: 409
+    meaning: The grant is not in a state that allows this decision.
+    fr:
+      - FR-PLT-011
+  - code: SUPPORT_EMERGENCY_SAME_APPROVER
+    http: 422
+    meaning: Emergency access must be approved by a second platform user.
+    fr:
+      - FR-PLT-011
+  - code: PLATFORM_MFA_REQUIRED
+    http: 403
+    meaning: The platform session has not completed MFA.
+    fr:
+      - FR-IAM-012
+  - code: PLATFORM_ACCOUNT_LOCKED
+    http: 423
+    meaning: Too many failed platform logins; locked for a period.
+    fr:
+      - FR-IAM-012
+      - FR-IAM-007
+components:
+  schemas:
+    TenantStatus:
+      type: string
+      enum:
+        - TRIAL
+        - ACTIVE
+        - SUSPENDED
+        - OFFBOARDING
+        - OFFBOARDED
+      description: Tenant lifecycle (state-machines). SUSPENDED = restricted, read-only mode without data loss (FR-PLT-002).
+    Tenant:
+      type: object
+      required:
+        - id
+        - slug
+        - legalName
+        - tradeName
+        - countryCode
+        - currency
+        - timeZone
+        - defaultLocale
+        - status
+        - version
+        - createdAt
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        slug:
+          type: string
+          description: Admin subdomain / login tenant code; locked after first login.
+          pattern: ^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$
+        legalName:
+          type: string
+        tradeName:
+          type: string
+        countryCode:
+          type: string
+          pattern: ^[A-Z]{2}$
+          default: BD
+        currency:
+          $ref: ./common.yaml#/components/schemas/CurrencyCode
+        timeZone:
+          type: string
+          default: Asia/Dhaka
+        defaultLocale:
+          type: string
+          enum:
+            - en
+            - bn
+        vatBin:
+          type:
+            - string
+            - "null"
+          description: Central VAT BIN ([Verify] format, G-TAX).
+        status:
+          $ref: "#/components/schemas/TenantStatus"
+        suspendedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        suspensionReason:
+          type:
+            - string
+            - "null"
+        version:
+          $ref: ./common.yaml#/components/schemas/Version
+        createdAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    OwnerInput:
+      type: object
+      description: Tenant owner; at least one of email or phone. An invitation is sent (EMAIL or MANUAL_LINK).
+      required:
+        - userId
+        - fullName
+      properties:
+        userId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+          description: E.164
+          pattern: ^\+[1-9][0-9]{6,14}$
+        fullName:
+          type: string
+        preferredLocale:
+          type: string
+          enum:
+            - en
+            - bn
+    SubscriptionInput:
+      type: object
+      required:
+        - subscriptionId
+        - planVersionId
+        - term
+      properties:
+        subscriptionId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        planVersionId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        term:
+          type: string
+          enum:
+            - MONTHLY
+            - ANNUAL
+        billingBasis:
+          type: string
+          enum:
+            - FLAT
+            - PER_BRANCH
+            - PER_TERMINAL
+        trialDays:
+          type: integer
+          description: Overrides the plan version's trial length; 0 = no trial.
+          minimum: 0
+          maximum: 90
+        startsAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    CreateTenantRequest:
+      type: object
+      required:
+        - id
+        - slug
+        - legalName
+        - tradeName
+        - owner
+        - subscription
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        slug:
+          type: string
+          pattern: ^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$
+        legalName:
+          type: string
+        tradeName:
+          type: string
+        countryCode:
+          type: string
+          default: BD
+        currency:
+          $ref: ./common.yaml#/components/schemas/CurrencyCode
+        timeZone:
+          type: string
+          default: Asia/Dhaka
+        defaultLocale:
+          type: string
+          enum:
+            - en
+            - bn
+        vatBin:
+          type: string
+        owner:
+          $ref: "#/components/schemas/OwnerInput"
+        subscription:
+          $ref: "#/components/schemas/SubscriptionInput"
+        businessTemplateCode:
+          type: string
+          description: Business template applied at onboarding (FR-PLT-012, FR-CFG-010), e.g. CASUAL_DINING.
+    UpdateTenantRequest:
+      type: object
+      properties:
+        legalName:
+          type: string
+        tradeName:
+          type: string
+        timeZone:
+          type: string
+        defaultLocale:
+          type: string
+          enum:
+            - en
+            - bn
+        vatBin:
+          type:
+            - string
+            - "null"
+    ReasonRequest:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+    Feature:
+      type: object
+      required:
+        - code
+        - kind
+        - name
+        - availableWhenExpired
+      properties:
+        code:
+          type: string
+          description: Entitlement key, e.g. module.kds, channel.qr, limit.branches.
+        kind:
+          type: string
+          enum:
+            - MODULE
+            - CHANNEL
+            - LIMIT
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        description:
+          type:
+            - string
+            - "null"
+        availableWhenExpired:
+          type: boolean
+          description: Stays usable in restricted mode (e.g. reports, export).
+    Plan:
+      type: object
+      required:
+        - id
+        - code
+        - name
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        code:
+          type: string
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        description:
+          type:
+            - string
+            - "null"
+        archivedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        versions:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlanVersion"
+    CreatePlanRequest:
+      type: object
+      required:
+        - id
+        - code
+        - name
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        code:
+          type: string
+          pattern: ^[A-Z][A-Z0-9_]{1,31}$
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        description:
+          type: string
+    PlanFeature:
+      type: object
+      required:
+        - featureCode
+      properties:
+        featureCode:
+          type: string
+        limitValue:
+          type:
+            - integer
+            - "null"
+          description: Limit for LIMIT features; null = unlimited.
+          minimum: 0
+    PlanVersion:
+      type: object
+      description: Immutable once PUBLISHED; tenants keep their version until migrated (FR-PLT-003 AC-1).
+      required:
+        - id
+        - planId
+        - versionNo
+        - status
+        - trialDays
+        - currency
+        - monthlyPrice
+        - features
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        planId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        versionNo:
+          type: integer
+          minimum: 1
+        status:
+          type: string
+          enum:
+            - DRAFT
+            - PUBLISHED
+            - RETIRED
+        trialDays:
+          type: integer
+          minimum: 0
+        currency:
+          $ref: ./common.yaml#/components/schemas/CurrencyCode
+        monthlyPrice:
+          $ref: ./common.yaml#/components/schemas/Money
+        annualPrice:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+            - type: "null"
+        features:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlanFeature"
+        publishedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+    UpsertPlanVersionRequest:
+      type: object
+      required:
+        - id
+        - trialDays
+        - currency
+        - monthlyPrice
+        - features
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        trialDays:
+          type: integer
+          minimum: 0
+          maximum: 90
+        currency:
+          $ref: ./common.yaml#/components/schemas/CurrencyCode
+        monthlyPrice:
+          $ref: ./common.yaml#/components/schemas/Money
+        annualPrice:
+          $ref: ./common.yaml#/components/schemas/Money
+        features:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlanFeature"
+    Subscription:
+      type: object
+      required:
+        - id
+        - planVersionId
+        - term
+        - status
+        - billingBasis
+        - startsAt
+        - isAutoRenew
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        planVersionId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        term:
+          type: string
+          enum:
+            - MONTHLY
+            - ANNUAL
+        status:
+          type: string
+          enum:
+            - TRIAL
+            - ACTIVE
+            - PAST_DUE
+            - GRACE
+            - EXPIRED
+            - CANCELLED
+        billingBasis:
+          type: string
+          enum:
+            - FLAT
+            - PER_BRANCH
+            - PER_TERMINAL
+        startsAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        trialEndsAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        currentPeriodEndsAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        graceEndsAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        isAutoRenew:
+          type: boolean
+        cancelledAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        version:
+          $ref: ./common.yaml#/components/schemas/Version
+    ChangeSubscriptionRequest:
+      type: object
+      required:
+        - planVersionId
+        - term
+        - reason
+      properties:
+        planVersionId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        term:
+          type: string
+          enum:
+            - MONTHLY
+            - ANNUAL
+        billingBasis:
+          type: string
+          enum:
+            - FLAT
+            - PER_BRANCH
+            - PER_TERMINAL
+        isAutoRenew:
+          type: boolean
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - PAST_DUE
+          description: Manual status correction by platform finance (e.g. payment received, FR-PLT-004).
+        effective:
+          type: string
+          enum:
+            - IMMEDIATE
+            - NEXT_PERIOD
+        reason:
+          type: string
+    CancelSubscriptionRequest:
+      type: object
+      required:
+        - reason
+        - atPeriodEnd
+      properties:
+        reason:
+          type: string
+        atPeriodEnd:
+          type: boolean
+    EntitlementOverride:
+      type: object
+      required:
+        - id
+        - featureCode
+        - reason
+        - startsAt
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        featureCode:
+          type: string
+        isEnabled:
+          type:
+            - boolean
+            - "null"
+        limitDelta:
+          type:
+            - integer
+            - "null"
+        reason:
+          type: string
+        startsAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        expiresAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        revokedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+    CreateEntitlementOverrideRequest:
+      type: object
+      description: Exactly one of isEnabled or limitDelta.
+      required:
+        - id
+        - featureCode
+        - reason
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        featureCode:
+          type: string
+        isEnabled:
+          type: boolean
+          description: Add-on / removal of a MODULE or CHANNEL.
+        limitDelta:
+          type: integer
+          description: Change of a LIMIT, e.g. +2 devices.
+        reason:
+          type: string
+        startsAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        expiresAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    EffectiveFeature:
+      type: object
+      required:
+        - code
+        - kind
+        - enabled
+      properties:
+        code:
+          type: string
+        kind:
+          type: string
+          enum:
+            - MODULE
+            - CHANNEL
+            - LIMIT
+        enabled:
+          type: boolean
+        limit:
+          type:
+            - integer
+            - "null"
+        used:
+          type:
+            - integer
+            - "null"
+          description: Current usage for LIMIT features (branches, devices per role, users).
+    Entitlements:
+      type: object
+      required:
+        - tenantId
+        - snapshotVersion
+        - subscriptionStatus
+        - readOnly
+        - features
+        - computedAt
+      properties:
+        tenantId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        snapshotVersion:
+          type: integer
+        subscriptionStatus:
+          type: string
+          enum:
+            - TRIAL
+            - ACTIVE
+            - PAST_DUE
+            - GRACE
+            - EXPIRED
+            - CANCELLED
+        tenantStatus:
+          $ref: "#/components/schemas/TenantStatus"
+        validUntil:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        graceEndsAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        readOnly:
+          type: boolean
+          description: "true when the tenant is SUSPENDED or the subscription is EXPIRED: reads and exports work, writes are rejected (FR-PLT-002, FR-PLT-007)."
+        features:
+          type: array
+          items:
+            $ref: "#/components/schemas/EffectiveFeature"
+        computedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    SupportAccessGrant:
+      type: object
+      required:
+        - id
+        - tenantId
+        - accessLevel
+        - reason
+        - requestedDurationMinutes
+        - status
+        - isEmergency
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        tenantId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        requestedByPlatformUserId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        requestedByName:
+          type: string
+        accessLevel:
+          type: string
+          enum:
+            - READ_ONLY
+            - READ_WRITE
+        branchIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+          description: Empty = all branches.
+        reason:
+          type: string
+        ticketRef:
+          type:
+            - string
+            - "null"
+        requestedDurationMinutes:
+          type: integer
+          minimum: 15
+          maximum: 480
+        status:
+          type: string
+          enum:
+            - REQUESTED
+            - APPROVED
+            - REJECTED
+            - REVOKED
+            - EXPIRED
+        isEmergency:
+          type: boolean
+        approvedByUserId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        decidedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        startsAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        expiresAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        revokedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        version:
+          $ref: ./common.yaml#/components/schemas/Version
+    RequestSupportAccessRequest:
+      type: object
+      required:
+        - id
+        - accessLevel
+        - reason
+        - durationMinutes
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        accessLevel:
+          type: string
+          enum:
+            - READ_ONLY
+            - READ_WRITE
+        branchIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+        reason:
+          type: string
+          minLength: 10
+        ticketRef:
+          type: string
+        durationMinutes:
+          type: integer
+          minimum: 15
+          maximum: 480
+        isEmergency:
+          type: boolean
+          description: Emergency access needs a second platform approver instead of the tenant (dual approval); the owner is notified.
+    DecideSupportAccessRequest:
+      type: object
+      properties:
+        durationMinutes:
+          type: integer
+          description: Approver may shorten the window.
+          minimum: 15
+          maximum: 480
+        note:
+          type: string
+    PlatformLoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+    PlatformLoginChallenge:
+      type: object
+      required:
+        - challengeId
+        - mfaMethods
+        - expiresAt
+      properties:
+        challengeId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        mfaMethods:
+          type: array
+          items:
+            type: string
+            enum:
+              - TOTP
+              - WEBAUTHN
+        expiresAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    VerifyMfaRequest:
+      type: object
+      required:
+        - challengeId
+        - method
+      properties:
+        challengeId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        method:
+          type: string
+          enum:
+            - TOTP
+            - WEBAUTHN
+        code:
+          type: string
+          pattern: ^[0-9]{6}$
+        assertion:
+          type: object
+          additionalProperties: true
+          description: WebAuthn assertion (R1 optional).
+    PlatformSession:
+      type: object
+      required:
+        - platformUserId
+        - displayName
+        - role
+        - idleExpiresAt
+        - absoluteExpiresAt
+      properties:
+        platformUserId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        displayName:
+          type: string
+        role:
+          type: string
+          enum:
+            - PLATFORM_SUPER_ADMIN
+            - PLATFORM_SUPPORT
+            - PLATFORM_FINANCE
+        idleExpiresAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        absoluteExpiresAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        activeSupportGrantId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+    OnboardingStep:
+      type: object
+      required:
+        - code
+        - status
+      properties:
+        code:
+          type: string
+          enum:
+            - COMPANY
+            - BRAND
+            - BRANCH
+            - TAX
+            - FLOOR_PLAN
+            - STATIONS_PRINTERS
+            - MENU
+            - STAFF
+            - DEVICES
+            - PAYMENTS
+            - TEST_ORDER
+        status:
+          type: string
+          enum:
+            - DONE
+            - PENDING
+            - SKIPPED
+            - BLOCKED
+        detail:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/I18nText
+            - type: "null"
+    OnboardingStatus:
+      type: object
+      required:
+        - steps
+        - readyToGoLive
+      properties:
+        steps:
+          type: array
+          items:
+            $ref: "#/components/schemas/OnboardingStep"
+        readyToGoLive:
+          type: boolean
+          description: All steps done and a test order fired and paid (FR-PLT-012 AC-1).

@@ -1,0 +1,273 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/billing.credit_note.issued/v1",
+  "title": "Credit note issued",
+  "description": "Mushak 6.7 credit note for a refund or a buyer correction.",
+  "x-fr-ids": [
+    "FR-BIL-006",
+    "FR-BIL-008",
+    "FR-RPT-005",
+    "FR-RPT-006"
+  ],
+  "x-producer": "billing",
+  "x-consumers": [
+    "reporting",
+    "integrations",
+    "sync"
+  ],
+  "x-aggregate": "credit_note",
+  "x-realtime-rooms": [
+    "none"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "billing.credit_note.issued"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "creditNoteId",
+            "invoiceId",
+            "businessDayId",
+            "documentForm",
+            "reasonKind",
+            "issuedAt",
+            "totals"
+          ],
+          "properties": {
+            "creditNoteId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "invoiceId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "invoiceNo": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "businessDayId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "seriesId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "creditNoteNo": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "documentForm": {
+              "enum": [
+                "MUSHAK_6_7",
+                "TRAINING_CREDIT_NOTE"
+              ]
+            },
+            "reasonKind": {
+              "enum": [
+                "REFUND",
+                "BUYER_CORRECTION",
+                "OTHER_CORRECTION"
+              ]
+            },
+            "reasonCode": {
+              "type": "string"
+            },
+            "refundId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "replacementInvoiceId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "issuedAt": {
+              "type": "string",
+              "description": "date-time"
+            },
+            "approvalId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "totals": {
+              "type": "object",
+              "required": [
+                "valueExclVat",
+                "vat",
+                "sd",
+                "totalInclVat"
+              ],
+              "properties": {
+                "valueExclVat": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "vat": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "sd": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "totalInclVat": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                }
+              }
+            },
+            "taxLines": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "taxComponent",
+                  "taxCategoryCode",
+                  "ratePercent",
+                  "taxableBase",
+                  "tax"
+                ],
+                "properties": {
+                  "taxComponent": {
+                    "enum": [
+                      "VAT",
+                      "SD"
+                    ]
+                  },
+                  "taxCategoryCode": {
+                    "type": "string"
+                  },
+                  "ratePercent": {
+                    "type": "number"
+                  },
+                  "taxableBase": {
+                    "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                  },
+                  "tax": {
+                    "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                  }
+                }
+              }
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events of a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a5b0-7e1c-7a00-8000-000000000127",
+      "type": "billing.credit_note.issued",
+      "version": 1,
+      "tenantId": "0193a5b0-0000-7000-8000-00000000000a",
+      "branchId": "0193a5b0-0000-7000-8000-0000000000b1",
+      "aggregate": {
+        "type": "credit_note",
+        "id": "0193a5b0-7e1c-7a00-8000-000000000126",
+        "version": 1
+      },
+      "occurredAt": "2026-12-21T08:15:00Z",
+      "publishedAt": "2026-12-21T08:15:01Z",
+      "correlationId": "0193a5b0-7e1c-7a00-8000-000000000128",
+      "causationId": "0193a5b0-7e1c-7a00-8000-000000000129",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "deviceId": "0193a5b0-0000-7000-8000-0000000000d1",
+        "channel": "POS"
+      },
+      "payload": {
+        "creditNoteId": "0193a5b0-7e1c-7a00-8000-000000000126",
+        "invoiceId": "0193a5b0-7e1c-7a00-8000-000000000130",
+        "invoiceNo": "DHK1-R2-000100",
+        "businessDayId": "0193a5b0-7e1c-7a00-8000-000000000131",
+        "seriesId": "0193a5b0-7e1c-7a00-8000-000000000132",
+        "creditNoteNo": "DHK1-CN-000045",
+        "documentForm": "MUSHAK_6_7",
+        "reasonKind": "REFUND",
+        "reasonCode": "WRONG_ITEM",
+        "refundId": "0193a5b0-7e1c-7a00-8000-000000000133",
+        "replacementInvoiceId": null,
+        "issuedAt": "2026-12-21T08:15:00Z",
+        "approvalId": "0193a5b0-7e1c-7a00-8000-000000000134",
+        "totals": {
+          "valueExclVat": {
+            "amount": 19048,
+            "currency": "BDT"
+          },
+          "vat": {
+            "amount": 952,
+            "currency": "BDT"
+          },
+          "sd": {
+            "amount": 0,
+            "currency": "BDT"
+          },
+          "totalInclVat": {
+            "amount": 20000,
+            "currency": "BDT"
+          }
+        },
+        "taxLines": [
+          {
+            "taxComponent": "VAT",
+            "taxCategoryCode": "FOOD_STD",
+            "ratePercent": 5,
+            "taxableBase": {
+              "amount": 19048,
+              "currency": "BDT"
+            },
+            "tax": {
+              "amount": 952,
+              "currency": "BDT"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

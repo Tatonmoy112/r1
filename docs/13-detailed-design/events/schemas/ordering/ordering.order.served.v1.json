@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/ordering.order.served/v1",
+  "title": "All items of the order served (fulfillment SERVED)",
+  "description": "Producer: ord module (ORD/DIN/QR).",
+  "x-fr-ids": [
+    "FR-ORD-022",
+    "FR-WTR-007"
+  ],
+  "x-producer": "ordering",
+  "x-consumers": [
+    "realtime",
+    "reporting"
+  ],
+  "x-aggregate": "order",
+  "x-realtime-rooms": [
+    "t:b",
+    "t:b:tbl",
+    "t:b:sess"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "ordering.order.served"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "orderId",
+            "status"
+          ],
+          "properties": {
+            "orderId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "orderNo": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "diningSessionId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "sessionRoundNo": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tableId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tableLabel": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "channel": {
+              "type": "string",
+              "enum": [
+                "QR",
+                "KIOSK",
+                "POS",
+                "WAITER",
+                "ONLINE",
+                "PHONE",
+                "AGGREGATOR"
+              ]
+            },
+            "fulfillmentType": {
+              "type": "string",
+              "enum": [
+                "DINE_IN",
+                "TAKEAWAY",
+                "SCHEDULED_PICKUP",
+                "DELIVERY",
+                "CURBSIDE",
+                "ROOM_SERVICE"
+              ]
+            },
+            "businessDayId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "isTraining": {
+              "type": "boolean"
+            },
+            "status": {
+              "type": "string"
+            },
+            "fulfillmentStatus": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01937a20-0000-7000-8000-000000000007",
+      "type": "ordering.order.served",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000002",
+      "aggregate": {
+        "type": "order",
+        "id": "01937a10-1111-7000-8000-000000000101",
+        "version": 3
+      },
+      "occurredAt": "2027-01-10T13:05:12Z",
+      "publishedAt": "2027-01-10T13:05:12.480Z",
+      "correlationId": "01937a10-8888-7000-8000-000000000d01",
+      "causationId": "01937a10-7777-7000-8000-000000000b01",
+      "actor": {
+        "kind": "USER",
+        "userId": "01936f4e-0000-7000-8000-000000000501",
+        "deviceId": "01936f4e-0000-7000-8000-000000000101",
+        "channel": "WAITER"
+      },
+      "payload": {
+        "orderId": "01937a10-1111-7000-8000-000000000101",
+        "orderNo": "42",
+        "diningSessionId": "01937a10-3333-7000-8000-000000000301",
+        "sessionRoundNo": 2,
+        "tableId": "01936f4e-0000-7000-8000-000000000401",
+        "tableLabel": "T05",
+        "channel": "WAITER",
+        "fulfillmentType": "DINE_IN",
+        "businessDayId": "01936f4e-0000-7000-8000-000000000c01",
+        "isTraining": false,
+        "status": "IN_PROGRESS",
+        "fulfillmentStatus": "SERVED"
+      }
+    }
+  ]
+}

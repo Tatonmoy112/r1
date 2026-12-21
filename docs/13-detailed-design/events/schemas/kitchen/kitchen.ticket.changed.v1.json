@@ -1,0 +1,278 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/kitchen.ticket.changed/v1",
+  "title": "Change or void added to a kitchen ticket",
+  "description": "Ordering voided or modified an item already fired (ordering.item.voided / ordering.item.updated): change lines are appended, struck through on the KDS with a VOID/CHANGED banner and an acknowledgement prompt, and a CHANGE_KOT is queued for printer stations (FR-KIT-005). Voided items leave the all-ready calculation. Producer: kit module (edge agent in LAN_ONLY).",
+  "x-fr-ids": [
+    "FR-KIT-005",
+    "FR-KIT-015"
+  ],
+  "x-producer": "kitchen",
+  "x-consumers": [
+    "realtime",
+    "sync",
+    "reporting"
+  ],
+  "x-aggregate": "kitchen_ticket",
+  "x-realtime-rooms": [
+    "t:b:st",
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "kitchen.ticket.changed"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "ticketId",
+            "orderId",
+            "stationId",
+            "fireNo",
+            "status",
+            "changeLines"
+          ],
+          "properties": {
+            "ticketId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "orderId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "stationId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "fireNo": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "NEW",
+                "IN_PROGRESS",
+                "DONE",
+                "RECALLED",
+                "CANCELLED"
+              ]
+            },
+            "changeLines": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "ticketItemId",
+                  "orderItemId",
+                  "quantity",
+                  "status",
+                  "display"
+                ],
+                "properties": {
+                  "ticketItemId": {
+                    "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                  },
+                  "orderItemId": {
+                    "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                  },
+                  "componentKey": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "FIRED",
+                      "PREPARING",
+                      "READY",
+                      "SERVED",
+                      "VOIDED"
+                    ]
+                  },
+                  "display": {
+                    "type": "object",
+                    "required": [
+                      "name"
+                    ],
+                    "properties": {
+                      "name": {
+                        "$ref": "https://schemas.r1.local/events/envelope#/$defs/I18nText"
+                      },
+                      "variantName": {
+                        "oneOf": [
+                          {
+                            "$ref": "https://schemas.r1.local/events/envelope#/$defs/I18nText"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "modifiers": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "https://schemas.r1.local/events/envelope#/$defs/I18nText"
+                        }
+                      },
+                      "note": {
+                        "oneOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "allergenCodes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "seatNo": {
+                        "oneOf": [
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "routingSource": {
+                    "type": "string",
+                    "enum": [
+                      "PRODUCT",
+                      "CATEGORY",
+                      "BRANCH_DEFAULT",
+                      "COMPONENT",
+                      "FALLBACK"
+                    ]
+                  },
+                  "isChange": {
+                    "type": "boolean"
+                  },
+                  "changeKind": {
+                    "enum": [
+                      "VOID",
+                      "CHANGE",
+                      null
+                    ]
+                  },
+                  "changeOfTicketItemId": {
+                    "oneOf": [
+                      {
+                        "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "isRemake": {
+                    "type": "boolean"
+                  },
+                  "requiresAck": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "minItems": 1
+            },
+            "changeKotPrintJobId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "isTraining": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01937a40-0000-7000-8000-000000000009",
+      "type": "kitchen.ticket.changed",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000002",
+      "aggregate": {
+        "type": "kitchen_ticket",
+        "id": "01937a30-5555-7000-8000-000000000501",
+        "version": 3
+      },
+      "occurredAt": "2027-01-10T13:25:00Z",
+      "publishedAt": "2027-01-10T13:25:00.350Z",
+      "correlationId": "01937a10-8888-7000-8000-000000000d01",
+      "causationId": "01937a10-7777-7000-8000-000000000b01",
+      "actor": {
+        "kind": "USER",
+        "userId": "01936f4e-0000-7000-8000-000000000501",
+        "deviceId": "01936f4e-0000-7000-8000-000000000101",
+        "channel": "POS"
+      },
+      "payload": {
+        "ticketId": "01937a30-5555-7000-8000-000000000501",
+        "orderId": "01937a10-4444-7000-8000-000000000401",
+        "stationId": "01936f4e-0000-7000-8000-000000000601",
+        "fireNo": 1,
+        "status": "IN_PROGRESS",
+        "changeLines": [
+          {
+            "ticketItemId": "01937a30-5555-7000-8000-000000000512",
+            "orderItemId": "01937a10-4444-7000-8000-000000000411",
+            "componentKey": null,
+            "quantity": 1,
+            "status": "VOIDED",
+            "display": {
+              "name": {
+                "en": "Chicken Burger",
+                "bn": "চিকেন বার্গার"
+              },
+              "modifiers": [],
+              "note": "guest left",
+              "allergenCodes": []
+            },
+            "routingSource": "PRODUCT",
+            "isChange": true,
+            "changeKind": "VOID",
+            "changeOfTicketItemId": "01937a30-5555-7000-8000-000000000511",
+            "isRemake": false,
+            "requiresAck": true
+          }
+        ],
+        "changeKotPrintJobId": "01937a30-6666-7000-8000-000000000601",
+        "isTraining": false
+      }
+    }
+  ]
+}

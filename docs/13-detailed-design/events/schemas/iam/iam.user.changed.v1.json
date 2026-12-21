@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/iam.user.changed/v1",
+  "title": "Staff user changed",
+  "description": "Profile, contact, branches or activation changed.",
+  "x-fr-ids": [
+    "FR-IAM-013"
+  ],
+  "x-producer": "iam",
+  "x-consumers": [
+    "sync"
+  ],
+  "x-aggregate": "app_user",
+  "x-realtime-rooms": [
+    "none"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "iam.user.changed"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "userId",
+            "displayName",
+            "status",
+            "branchIds"
+          ],
+          "properties": {
+            "userId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "displayName": {
+              "type": "string"
+            },
+            "status": {
+              "enum": [
+                "INVITED",
+                "ACTIVE",
+                "DEACTIVATED"
+              ]
+            },
+            "branchIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-1066-7102-8102-000000000102",
+      "type": "iam.user.changed",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": null,
+      "aggregate": {
+        "type": "app_user",
+        "id": "0193a1b2-0003-7003-8003-000000000003",
+        "version": 2
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1322-7802-8802-000000000802",
+      "causationId": "0193a1b2-1386-7902-8902-000000000902",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "displayName": "Rahim",
+        "status": "ACTIVE",
+        "branchIds": [
+          "0193a1b2-0002-7002-8002-000000000002"
+        ]
+      }
+    }
+  ]
+}

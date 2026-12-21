@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/iam.device_pin.locked_out/v1",
+  "title": "User locked on a device after wrong PINs",
+  "description": "5 wrong PINs locked the user on this device; the branch manager is notified (FR-IAM-002 AC-2).",
+  "x-fr-ids": [
+    "FR-IAM-002"
+  ],
+  "x-producer": "iam",
+  "x-consumers": [
+    "notifications",
+    "audit"
+  ],
+  "x-aggregate": "app_user",
+  "x-realtime-rooms": [
+    "none"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "iam.device_pin.locked_out"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "userId",
+            "deviceId",
+            "failedCount",
+            "lockedUntil"
+          ],
+          "properties": {
+            "userId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "deviceId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "failedCount": {
+              "type": "integer"
+            },
+            "lockedUntil": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-106c-7108-8108-000000000108",
+      "type": "iam.device_pin.locked_out",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": "0193a1b2-0002-7002-8002-000000000002",
+      "aggregate": {
+        "type": "app_user",
+        "id": "0193a1b2-0003-7003-8003-000000000003",
+        "version": 2
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1328-7808-8808-000000000808",
+      "causationId": "0193a1b2-138c-7908-8908-000000000908",
+      "actor": {
+        "kind": "DEVICE",
+        "userId": null,
+        "deviceId": "0193a1b2-0011-7011-8011-000000000011",
+        "channel": "POS"
+      },
+      "payload": {
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "deviceId": "0193a1b2-0011-7011-8011-000000000011",
+        "failedCount": 5,
+        "lockedUntil": "2027-01-15T08:45:00Z"
+      }
+    }
+  ]
+}

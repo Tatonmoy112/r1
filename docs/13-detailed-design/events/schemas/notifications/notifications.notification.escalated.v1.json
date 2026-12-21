@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/notifications.notification.escalated/v1",
+  "title": "Staff notification escalated",
+  "description": "Not acknowledged in time (escalation setting of the type); a new notification at the next level targets the escalation role.",
+  "x-fr-ids": [
+    "FR-NTF-001"
+  ],
+  "x-producer": "notifications",
+  "x-consumers": [
+    "realtime",
+    "reporting"
+  ],
+  "x-aggregate": "notification",
+  "x-realtime-rooms": [
+    "t:b:user",
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "notifications.notification.escalated"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "notificationId",
+            "escalatedNotificationId",
+            "typeCode",
+            "escalationLevel",
+            "targetKind"
+          ],
+          "properties": {
+            "notificationId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "escalatedNotificationId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "typeCode": {
+              "type": "string"
+            },
+            "escalationLevel": {
+              "type": "integer"
+            },
+            "targetKind": {
+              "enum": [
+                "USER",
+                "ROLE_IN_BRANCH",
+                "DEVICE",
+                "STATION"
+              ]
+            },
+            "targetUserId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "targetRoleCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "targetDeviceId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "targetStationId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-1067-7103-8103-000000000103",
+      "type": "notifications.notification.escalated",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": "0193a1b2-0002-7002-8002-000000000002",
+      "aggregate": {
+        "type": "notification",
+        "id": "0193a1b2-0040-7040-8040-000000000040",
+        "version": 2
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1323-7803-8803-000000000803",
+      "causationId": "0193a1b2-1387-7903-8903-000000000903",
+      "actor": {
+        "kind": "SYSTEM",
+        "userId": null,
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "notificationId": "0193a1b2-0040-7040-8040-000000000040",
+        "escalatedNotificationId": "0193a1b2-0044-7044-8044-000000000044",
+        "typeCode": "QR_ORDER_TO_ACCEPT",
+        "escalationLevel": 1,
+        "targetKind": "ROLE_IN_BRANCH",
+        "targetUserId": null,
+        "targetRoleCode": "BRANCH_MANAGER",
+        "targetDeviceId": null,
+        "targetStationId": null
+      }
+    }
+  ]
+}

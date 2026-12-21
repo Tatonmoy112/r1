@@ -15,10 +15,10 @@ Sizes are **[Assumption R-405]** relative estimates. They will be re-estimated i
 | ID | Work package | Output | Depends on | Size |
 |---|---|---|---|---|
 | D-01 | Resolve blocking open questions (tax, fiscal device, payment timing, hardware) — ✅ **done 2026-12-21** (CR-001); pilot discovery (Q-109) and go-live gates G-TAX/G-LEGAL/G-SITE/G-ACCT follow | Answers recorded in [open-questions](open-questions.md); discovery report; CRs if discovery changes the reference pilot profile | APR-002 | M |
-| D-02 | Physical data model per bounded context | Logical/physical ERD, data dictionary, RLS policies, index plan, retention rules | D-01, [conceptual-erd](../06-domain-model/conceptual-erd.md) | L |
-| D-03 | API contracts | OpenAPI for R1 commands/queries; error model; idempotency headers; pagination standard | D-02 | L |
-| D-04 | Domain event catalog | Event schemas and versioning for outbox/realtime | D-02 | M |
-| D-05 | Offline sync protocol spec | Command envelope, replay, dedupe, conflict rules, number ranges, edge-agent API | D-03, D-04, [offline-and-sync](../07-architecture/offline-and-sync.md) | L |
+| D-02 | Physical data model per bounded context — ✅ **Done (APR-007)** ([data-model](../13-detailed-design/data-model/README.md)) | Logical/physical ERD, data dictionary, RLS policies, index plan, retention rules | D-01, [conceptual-erd](../06-domain-model/conceptual-erd.md) | L |
+| D-03 | API contracts — ✅ **Done (APR-007)** ([api-guide](../13-detailed-design/api/api-guide.md)) | OpenAPI for R1 commands/queries; error model; idempotency headers; pagination standard | D-02 | L |
+| D-04 | Domain event catalog — ✅ **Done (APR-007)** ([event-catalog](../13-detailed-design/events/event-catalog.md)) | Event schemas and versioning for outbox/realtime | D-02 | M |
+| D-05 | Offline sync protocol spec — ✅ **Done (APR-007)** ([offline-sync-protocol](../13-detailed-design/sync/offline-sync-protocol.md)) | Command envelope, replay, dedupe, conflict rules, number ranges, edge-agent API | D-03, D-04, [offline-and-sync](../07-architecture/offline-and-sync.md) | L |
 | D-06 | UX: screen flows, wireframes, clickable prototypes | Admin, ops (POS/waiter/KDS/expo), storefront (QR) | [app-and-screen-inventory](../09-ui-ux/app-and-screen-inventory.md) | L |
 | D-07 | Design system package spec | Tokens, admin and touch density, Bengali font, component list | [design-system](../09-ui-ux/design-system.md) | M |
 | D-08 | R1 test cases | `TC-…` for all R1 P0/P1 FRs and linked ECs | D-02..D-06 | L |

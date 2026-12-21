@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/org.device.revoked/v1",
+  "title": "Device revoked",
+  "description": "The credential is revoked; sockets are force-disconnected; the device uploads its outbox then wipes (FR-ORG-009 AC-1). Device user sessions end.",
+  "x-fr-ids": [
+    "FR-ORG-009"
+  ],
+  "x-producer": "org",
+  "x-consumers": [
+    "realtime",
+    "sync",
+    "notifications",
+    "iam",
+    "cash"
+  ],
+  "x-aggregate": "device",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "org.device.revoked"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "deviceId",
+            "branchId",
+            "roleMode",
+            "name",
+            "reason"
+          ],
+          "properties": {
+            "deviceId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "branchId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "roleMode": {
+              "enum": [
+                "POS",
+                "WAITER",
+                "KDS",
+                "EXPO",
+                "ORDER_DISPLAY",
+                "KIOSK",
+                "EDGE_AGENT"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-1072-7114-8114-000000000114",
+      "type": "org.device.revoked",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": "0193a1b2-0002-7002-8002-000000000002",
+      "aggregate": {
+        "type": "device",
+        "id": "0193a1b2-1202-7514-8514-000000000514",
+        "version": 2
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-132e-7814-8814-000000000814",
+      "causationId": "0193a1b2-1392-7914-8914-000000000914",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "deviceId": "0193a1b2-0011-7011-8011-000000000011",
+        "branchId": "0193a1b2-0002-7002-8002-000000000002",
+        "roleMode": "WAITER",
+        "name": "Waiter tablet 2",
+        "reason": "Stolen"
+      }
+    }
+  ]
+}

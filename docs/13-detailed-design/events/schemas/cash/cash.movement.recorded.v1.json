@@ -1,0 +1,193 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/cash.movement.recorded/v1",
+  "title": "Cash movement recorded",
+  "description": "Any signed drawer movement: float, cash sale, sale void, refund, paid-in/out, no-sale, correction.",
+  "x-fr-ids": [
+    "FR-CSH-003",
+    "FR-CSH-004",
+    "FR-RPT-005",
+    "FR-RPT-007"
+  ],
+  "x-producer": "cash",
+  "x-consumers": [
+    "reporting",
+    "audit",
+    "sync"
+  ],
+  "x-aggregate": "shift",
+  "x-realtime-rooms": [
+    "none"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "cash.movement.recorded"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "movementId",
+            "shiftId",
+            "registerId",
+            "kind",
+            "amount",
+            "occurredAt"
+          ],
+          "properties": {
+            "movementId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "shiftId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "registerId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "businessDayId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "kind": {
+              "enum": [
+                "OPENING_FLOAT",
+                "CASH_SALE",
+                "CASH_SALE_VOID",
+                "CASH_REFUND",
+                "PAID_IN",
+                "PAID_OUT",
+                "DROP",
+                "NO_SALE",
+                "CORRECTION"
+              ]
+            },
+            "amount": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+            },
+            "reasonCode": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "paymentId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "refundId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reversesMovementId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "approvalId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "approvedByUserId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "createdByUserId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "occurredAt": {
+              "type": "string",
+              "description": "date-time"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events of a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a5b0-7e1c-7a00-8000-000000000052",
+      "type": "cash.movement.recorded",
+      "version": 1,
+      "tenantId": "0193a5b0-0000-7000-8000-00000000000a",
+      "branchId": "0193a5b0-0000-7000-8000-0000000000b1",
+      "aggregate": {
+        "type": "shift",
+        "id": "0193a5b0-7e1c-7a00-8000-000000000051",
+        "version": 2
+      },
+      "occurredAt": "2026-12-21T08:15:00Z",
+      "publishedAt": "2026-12-21T08:15:01Z",
+      "correlationId": "0193a5b0-7e1c-7a00-8000-000000000053",
+      "causationId": "0193a5b0-7e1c-7a00-8000-000000000054",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "deviceId": "0193a5b0-0000-7000-8000-0000000000d1",
+        "channel": "POS"
+      },
+      "payload": {
+        "movementId": "0193a5b0-7e1c-7a00-8000-000000000055",
+        "shiftId": "0193a5b0-7e1c-7a00-8000-000000000051",
+        "registerId": "0193a5b0-7e1c-7a00-8000-000000000056",
+        "businessDayId": "0193a5b0-7e1c-7a00-8000-000000000057",
+        "kind": "PAID_OUT",
+        "amount": {
+          "amount": -30000,
+          "currency": "BDT"
+        },
+        "reasonCode": "ICE_PURCHASE",
+        "paymentId": null,
+        "refundId": null,
+        "reversesMovementId": null,
+        "approvalId": null,
+        "approvedByUserId": null,
+        "createdByUserId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "occurredAt": "2026-12-21T08:15:00Z"
+      }
+    }
+  ]
+}

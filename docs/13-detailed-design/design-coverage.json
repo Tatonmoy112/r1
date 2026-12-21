@@ -1,0 +1,1521 @@
+{
+ "FR-PLT-001": {
+  "tables": 3,
+  "operations": 4,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PLT-002": {
+  "tables": 1,
+  "operations": 4,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PLT-003": {
+  "tables": 5,
+  "operations": 7,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PLT-004": {
+  "tables": 1,
+  "operations": 4,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PLT-005": {
+  "tables": 4,
+  "operations": 7,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PLT-006": {
+  "tables": 5,
+  "operations": 5,
+  "events": 4,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PLT-007": {
+  "tables": 3,
+  "operations": 3,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PLT-011": {
+  "tables": 4,
+  "operations": 10,
+  "events": 4,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PLT-012": {
+  "tables": 3,
+  "operations": 5,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PLT-016": {
+  "tables": 10,
+  "operations": 6,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORG-001": {
+  "tables": 1,
+  "operations": 7,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORG-002": {
+  "tables": 6,
+  "operations": 14,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORG-003": {
+  "tables": 1,
+  "operations": 3,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORG-004": {
+  "tables": 2,
+  "operations": 7,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORG-005": {
+  "tables": 1,
+  "operations": 4,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORG-006": {
+  "tables": 3,
+  "operations": 7,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORG-007": {
+  "tables": 4,
+  "operations": 4,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORG-008": {
+  "tables": 2,
+  "operations": 3,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORG-009": {
+  "tables": 3,
+  "operations": 7,
+  "events": 3,
+  "protocol": 2,
+  "exception": false
+ },
+ "FR-ORG-010": {
+  "tables": 1,
+  "operations": 6,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-IAM-001": {
+  "tables": 4,
+  "operations": 3,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-IAM-002": {
+  "tables": 3,
+  "operations": 5,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-IAM-003": {
+  "tables": 5,
+  "operations": 8,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-IAM-004": {
+  "tables": 2,
+  "operations": 9,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-IAM-005": {
+  "tables": 1,
+  "operations": 3,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-IAM-006": {
+  "tables": 1,
+  "operations": 1,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-IAM-007": {
+  "tables": 3,
+  "operations": 5,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-IAM-008": {
+  "tables": 4,
+  "operations": 8,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-IAM-011": {
+  "tables": 0,
+  "operations": 2,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-IAM-012": {
+  "tables": 4,
+  "operations": 5,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-IAM-013": {
+  "tables": 3,
+  "operations": 10,
+  "events": 3,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CFG-001": {
+  "tables": 3,
+  "operations": 6,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CFG-002": {
+  "tables": 3,
+  "operations": 6,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CFG-003": {
+  "tables": 0,
+  "operations": 2,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CFG-004": {
+  "tables": 2,
+  "operations": 2,
+  "events": 3,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CFG-005": {
+  "tables": 1,
+  "operations": 2,
+  "events": 3,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CFG-006": {
+  "tables": 4,
+  "operations": 3,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CFG-007": {
+  "tables": 3,
+  "operations": 5,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CFG-008": {
+  "tables": 2,
+  "operations": 3,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CFG-009": {
+  "tables": 2,
+  "operations": 5,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CFG-010": {
+  "tables": 2,
+  "operations": 2,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CFG-011": {
+  "tables": 0,
+  "operations": 1,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CFG-013": {
+  "tables": 0,
+  "operations": 4,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CFG-014": {
+  "tables": 1,
+  "operations": 5,
+  "events": 3,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CAT-001": {
+  "tables": 4,
+  "operations": 7,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CAT-002": {
+  "tables": 3,
+  "operations": 11,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CAT-003": {
+  "tables": 2,
+  "operations": 8,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CAT-004": {
+  "tables": 2,
+  "operations": 3,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CAT-005": {
+  "tables": 4,
+  "operations": 8,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CAT-008": {
+  "tables": 2,
+  "operations": 10,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CAT-009": {
+  "tables": 2,
+  "operations": 8,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CAT-010": {
+  "tables": 1,
+  "operations": 4,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CAT-012": {
+  "tables": 4,
+  "operations": 9,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CAT-016": {
+  "tables": 2,
+  "operations": 7,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PRC-001": {
+  "tables": 4,
+  "operations": 10,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PRC-003": {
+  "tables": 8,
+  "operations": 17,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PRC-004": {
+  "tables": 1,
+  "operations": 5,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PRC-005": {
+  "tables": 2,
+  "operations": 5,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PRC-006": {
+  "tables": 3,
+  "operations": 10,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PRC-008": {
+  "tables": 3,
+  "operations": 6,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PRC-011": {
+  "tables": 4,
+  "operations": 2,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PRC-012": {
+  "tables": 2,
+  "operations": 4,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PRC-013": {
+  "tables": 5,
+  "operations": 1,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PRC-014": {
+  "tables": 2,
+  "operations": 1,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORD-001": {
+  "tables": 2,
+  "operations": 4,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORD-002": {
+  "tables": 1,
+  "operations": 4,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORD-003": {
+  "tables": 0,
+  "operations": 3,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORD-004": {
+  "tables": 3,
+  "operations": 2,
+  "events": 3,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORD-005": {
+  "tables": 1,
+  "operations": 4,
+  "events": 3,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORD-006": {
+  "tables": 1,
+  "operations": 2,
+  "events": 3,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORD-007": {
+  "tables": 2,
+  "operations": 2,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORD-008": {
+  "tables": 1,
+  "operations": 2,
+  "events": 3,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORD-009": {
+  "tables": 2,
+  "operations": 1,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORD-010": {
+  "tables": 1,
+  "operations": 1,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORD-011": {
+  "tables": 1,
+  "operations": 3,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORD-012": {
+  "tables": 1,
+  "operations": 3,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORD-013": {
+  "tables": 2,
+  "operations": 1,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORD-014": {
+  "tables": 1,
+  "operations": 2,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORD-015": {
+  "tables": 1,
+  "operations": 1,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORD-016": {
+  "tables": 3,
+  "operations": 2,
+  "events": 2,
+  "protocol": 1,
+  "exception": false
+ },
+ "FR-ORD-017": {
+  "tables": 3,
+  "operations": 1,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORD-019": {
+  "tables": 1,
+  "operations": 4,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORD-020": {
+  "tables": 0,
+  "operations": 1,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORD-021": {
+  "tables": 4,
+  "operations": 3,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORD-022": {
+  "tables": 1,
+  "operations": 2,
+  "events": 3,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORD-023": {
+  "tables": 0,
+  "operations": 1,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORD-024": {
+  "tables": 0,
+  "operations": 2,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-ORD-026": {
+  "tables": 3,
+  "operations": 2,
+  "events": 3,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-DIN-001": {
+  "tables": 0,
+  "operations": 3,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-DIN-002": {
+  "tables": 2,
+  "operations": 2,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-DIN-003": {
+  "tables": 1,
+  "operations": 3,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-DIN-004": {
+  "tables": 3,
+  "operations": 1,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-DIN-005": {
+  "tables": 2,
+  "operations": 3,
+  "events": 1,
+  "protocol": 1,
+  "exception": false
+ },
+ "FR-DIN-006": {
+  "tables": 0,
+  "operations": 2,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-DIN-007": {
+  "tables": 3,
+  "operations": 3,
+  "events": 4,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-DIN-008": {
+  "tables": 1,
+  "operations": 3,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-DIN-009": {
+  "tables": 1,
+  "operations": 4,
+  "events": 3,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-KIT-001": {
+  "tables": 8,
+  "operations": 10,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-KIT-002": {
+  "tables": 6,
+  "operations": 3,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-KIT-003": {
+  "tables": 3,
+  "operations": 2,
+  "events": 4,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-KIT-004": {
+  "tables": 2,
+  "operations": 2,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-KIT-005": {
+  "tables": 2,
+  "operations": 3,
+  "events": 3,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-KIT-006": {
+  "tables": 2,
+  "operations": 7,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-KIT-007": {
+  "tables": 1,
+  "operations": 2,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-KIT-009": {
+  "tables": 0,
+  "operations": 1,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-KIT-010": {
+  "tables": 0,
+  "operations": 3,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-KIT-011": {
+  "tables": 2,
+  "operations": 0,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-KIT-012": {
+  "tables": 2,
+  "operations": 1,
+  "events": 3,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-KIT-015": {
+  "tables": 1,
+  "operations": 7,
+  "events": 7,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-BIL-001": {
+  "tables": 4,
+  "operations": 6,
+  "events": 3,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-BIL-002": {
+  "tables": 4,
+  "operations": 4,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-BIL-003": {
+  "tables": 1,
+  "operations": 1,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-BIL-004": {
+  "tables": 2,
+  "operations": 1,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-BIL-005": {
+  "tables": 9,
+  "operations": 9,
+  "events": 4,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-BIL-006": {
+  "tables": 6,
+  "operations": 6,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-BIL-008": {
+  "tables": 3,
+  "operations": 2,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-BIL-009": {
+  "tables": 1,
+  "operations": 2,
+  "events": 1,
+  "protocol": 1,
+  "exception": false
+ },
+ "FR-BIL-010": {
+  "tables": 1,
+  "operations": 2,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-BIL-011": {
+  "tables": 2,
+  "operations": 0,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-BIL-012": {
+  "tables": 1,
+  "operations": 4,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PAY-001": {
+  "tables": 2,
+  "operations": 4,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PAY-002": {
+  "tables": 2,
+  "operations": 1,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PAY-003": {
+  "tables": 2,
+  "operations": 4,
+  "events": 3,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PAY-004": {
+  "tables": 2,
+  "operations": 5,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PAY-005": {
+  "tables": 1,
+  "operations": 2,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PAY-007": {
+  "tables": 4,
+  "operations": 5,
+  "events": 3,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PAY-008": {
+  "tables": 2,
+  "operations": 2,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PAY-010": {
+  "tables": 8,
+  "operations": 6,
+  "events": 4,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-PAY-011": {
+  "tables": 2,
+  "operations": 1,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CSH-001": {
+  "tables": 1,
+  "operations": 7,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CSH-002": {
+  "tables": 4,
+  "operations": 3,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CSH-003": {
+  "tables": 1,
+  "operations": 4,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CSH-004": {
+  "tables": 2,
+  "operations": 1,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CSH-005": {
+  "tables": 3,
+  "operations": 7,
+  "events": 4,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CSH-006": {
+  "tables": 1,
+  "operations": 2,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CSH-007": {
+  "tables": 2,
+  "operations": 6,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CSH-008": {
+  "tables": 4,
+  "operations": 11,
+  "events": 4,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-QR-001": {
+  "tables": 1,
+  "operations": 3,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-QR-002": {
+  "tables": 0,
+  "operations": 2,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-QR-003": {
+  "tables": 0,
+  "operations": 1,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-QR-004": {
+  "tables": 2,
+  "operations": 2,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-QR-005": {
+  "tables": 1,
+  "operations": 6,
+  "events": 3,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-QR-006": {
+  "tables": 1,
+  "operations": 2,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-QR-007": {
+  "tables": 0,
+  "operations": 2,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-QR-008": {
+  "tables": 0,
+  "operations": 3,
+  "events": 3,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-QR-009": {
+  "tables": 0,
+  "operations": 1,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-QR-010": {
+  "tables": 1,
+  "operations": 3,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-QR-011": {
+  "tables": 0,
+  "operations": 2,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-QR-014": {
+  "tables": 0,
+  "operations": 5,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-QR-016": {
+  "tables": 0,
+  "operations": 1,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-QR-017": {
+  "tables": 2,
+  "operations": 0,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-POS-001": {
+  "tables": 0,
+  "operations": 1,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-POS-002": {
+  "tables": 0,
+  "operations": 1,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-POS-003": {
+  "tables": 0,
+  "operations": 3,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-POS-004": {
+  "tables": 0,
+  "operations": 3,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-POS-005": {
+  "tables": 0,
+  "operations": 4,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-POS-006": {
+  "tables": 0,
+  "operations": 3,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-POS-007": {
+  "tables": 1,
+  "operations": 3,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-POS-008": {
+  "tables": 0,
+  "operations": 3,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-POS-009": {
+  "tables": 0,
+  "operations": 0,
+  "events": 0,
+  "protocol": 0,
+  "exception": true
+ },
+ "FR-POS-010": {
+  "tables": 0,
+  "operations": 2,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-POS-011": {
+  "tables": 1,
+  "operations": 0,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-POS-012": {
+  "tables": 0,
+  "operations": 8,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-POS-013": {
+  "tables": 0,
+  "operations": 5,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-POS-015": {
+  "tables": 0,
+  "operations": 2,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-WTR-001": {
+  "tables": 1,
+  "operations": 2,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-WTR-002": {
+  "tables": 0,
+  "operations": 1,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-WTR-003": {
+  "tables": 0,
+  "operations": 2,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-WTR-004": {
+  "tables": 0,
+  "operations": 2,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-WTR-005": {
+  "tables": 0,
+  "operations": 1,
+  "events": 3,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-WTR-006": {
+  "tables": 0,
+  "operations": 2,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-WTR-007": {
+  "tables": 0,
+  "operations": 1,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-WTR-008": {
+  "tables": 0,
+  "operations": 3,
+  "events": 3,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-WTR-009": {
+  "tables": 0,
+  "operations": 1,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-WTR-010": {
+  "tables": 0,
+  "operations": 1,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-WTR-011": {
+  "tables": 0,
+  "operations": 2,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-WTR-012": {
+  "tables": 0,
+  "operations": 0,
+  "events": 0,
+  "protocol": 0,
+  "exception": true
+ },
+ "FR-TKW-001": {
+  "tables": 1,
+  "operations": 3,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-TKW-002": {
+  "tables": 3,
+  "operations": 2,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-TKW-003": {
+  "tables": 2,
+  "operations": 1,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-TKW-004": {
+  "tables": 1,
+  "operations": 4,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-TKW-006": {
+  "tables": 1,
+  "operations": 4,
+  "events": 3,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-TKW-008": {
+  "tables": 0,
+  "operations": 1,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CUS-001": {
+  "tables": 1,
+  "operations": 4,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CUS-002": {
+  "tables": 1,
+  "operations": 1,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-CUS-008": {
+  "tables": 3,
+  "operations": 11,
+  "events": 4,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-RPT-001": {
+  "tables": 1,
+  "operations": 1,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-RPT-002": {
+  "tables": 2,
+  "operations": 1,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-RPT-003": {
+  "tables": 2,
+  "operations": 1,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-RPT-004": {
+  "tables": 3,
+  "operations": 2,
+  "events": 4,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-RPT-005": {
+  "tables": 4,
+  "operations": 2,
+  "events": 6,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-RPT-006": {
+  "tables": 3,
+  "operations": 2,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-RPT-007": {
+  "tables": 2,
+  "operations": 1,
+  "events": 3,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-RPT-011": {
+  "tables": 2,
+  "operations": 1,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-RPT-013": {
+  "tables": 1,
+  "operations": 2,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-RPT-014": {
+  "tables": 3,
+  "operations": 3,
+  "events": 0,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-NTF-001": {
+  "tables": 4,
+  "operations": 4,
+  "events": 3,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-AUD-001": {
+  "tables": 6,
+  "operations": 3,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-AUD-002": {
+  "tables": 2,
+  "operations": 4,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-AUD-003": {
+  "tables": 4,
+  "operations": 9,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-AUD-005": {
+  "tables": 0,
+  "operations": 3,
+  "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-AUD-006": {
+  "tables": 2,
+  "operations": 5,
+  "events": 4,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-INT-001": {
+  "tables": 2,
+  "operations": 2,
+  "events": 1,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-INT-002": {
+  "tables": 1,
+  "operations": 1,
+  "events": 0,
+  "protocol": 1,
+  "exception": false
+ },
+ "FR-INT-003": {
+  "tables": 0,
+  "operations": 0,
+  "events": 0,
+  "protocol": 0,
+  "exception": true
+ },
+ "FR-SYN-001": {
+  "tables": 4,
+  "operations": 2,
+  "events": 0,
+  "protocol": 3,
+  "exception": false
+ },
+ "FR-SYN-002": {
+  "tables": 1,
+  "operations": 1,
+  "events": 2,
+  "protocol": 3,
+  "exception": false
+ },
+ "FR-SYN-003": {
+  "tables": 1,
+  "operations": 1,
+  "events": 0,
+  "protocol": 2,
+  "exception": false
+ },
+ "FR-SYN-004": {
+  "tables": 2,
+  "operations": 2,
+  "events": 1,
+  "protocol": 2,
+  "exception": false
+ },
+ "FR-SYN-005": {
+  "tables": 1,
+  "operations": 0,
+  "events": 0,
+  "protocol": 4,
+  "exception": false
+ },
+ "FR-SYN-006": {
+  "tables": 4,
+  "operations": 4,
+  "events": 1,
+  "protocol": 3,
+  "exception": false
+ },
+ "FR-SYN-007": {
+  "tables": 3,
+  "operations": 1,
+  "events": 1,
+  "protocol": 5,
+  "exception": false
+ },
+ "FR-SYN-008": {
+  "tables": 6,
+  "operations": 1,
+  "events": 4,
+  "protocol": 3,
+  "exception": false
+ },
+ "FR-SYN-009": {
+  "tables": 3,
+  "operations": 5,
+  "events": 3,
+  "protocol": 2,
+  "exception": false
+ },
+ "FR-SYN-010": {
+  "tables": 6,
+  "operations": 3,
+  "events": 0,
+  "protocol": 2,
+  "exception": false
+ },
+ "FR-SYN-011": {
+  "tables": 4,
+  "operations": 3,
+  "events": 3,
+  "protocol": 2,
+  "exception": false
+ },
+ "FR-SYN-012": {
+  "tables": 3,
+  "operations": 7,
+  "events": 1,
+  "protocol": 2,
+  "exception": false
+ }
+}

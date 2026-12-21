@@ -1,0 +1,368 @@
+# Kitchen (KIT) and takeaway handover (TKW) components — referenced from ../paths/kit.yaml.
+# DDL: data-model/sql/130_kit.sql, data-model/kit.md. States: data-model/state-machines.md (kitchen_ticket, ticket_item, print_job, pickup_task).
+x-error-codes:
+  - { code: KITCHEN_TICKET_RECALL_WINDOW_EXPIRED, http: 409, meaning: "The ticket was bumped longer ago than the station's recall window (kitchen.recall_window_minutes).", fr: [FR-KIT-004] }
+  - { code: KITCHEN_TICKET_NOT_RECALLABLE, http: 409, meaning: "Only a DONE ticket can be recalled.", fr: [FR-KIT-004] }
+  - { code: KITCHEN_TICKET_CANCELLED, http: 409, meaning: "The ticket was cancelled (all its items voided); it can no longer be bumped.", fr: [FR-KIT-003, FR-KIT-005] }
+  - { code: KITCHEN_CHANGE_NOT_ACKNOWLEDGED, http: 409, meaning: "The ticket carries a change or void line that requires acknowledgement before it is bumped (BR-KIT-007).", fr: [FR-KIT-005] }
+  - { code: KITCHEN_ITEM_FINAL, http: 409, meaning: "The ticket item is SERVED or VOIDED and cannot change.", fr: [FR-KIT-003] }
+  - { code: KITCHEN_STATION_NOT_BOUND, http: 403, meaning: "The KDS device is not bound to the ticket's station (expo devices see all stations of their branch).", fr: [FR-KIT-002, FR-KIT-009] }
+  - { code: PRINT_JOB_NOT_RETRYABLE, http: 409, meaning: "Only a FAILED print job can be retried.", fr: [FR-KIT-006] }
+  - { code: PRINT_JOB_FINAL, http: 409, meaning: "The print job is PRINTED or CANCELLED; its status can no longer change.", fr: [FR-KIT-006] }
+  - { code: PICKUP_ALREADY_COLLECTED, http: 409, meaning: "The order was already handed over; the response tells who and when (FR-TKW-006 AC-3).", fr: [FR-TKW-006] }
+  - { code: PICKUP_NOT_READY, http: 409, meaning: "Not every item is READY; hand over early with a reason instead (fulfillment.pickup.early_handover).", fr: [FR-TKW-006] }
+  - { code: PICKUP_PAYMENT_REQUIRED, http: 409, meaning: "Balance due is not zero; takeaway orders are paid before handover (BR-TKW-002).", fr: [FR-TKW-006, FR-TKW-001] }
+  - { code: PICKUP_VERIFICATION_FAILED, http: 422, meaning: "The token, phone or order number given does not match the pickup task.", fr: [FR-TKW-006] }
+  - { code: PICKUP_NOT_COLLECTABLE, http: 409, meaning: "The pickup task is CANCELLED or WRITTEN_OFF.", fr: [FR-TKW-006] }
+components:
+  schemas:
+    TicketStatus: { type: string, enum: [NEW, IN_PROGRESS, DONE, RECALLED, CANCELLED] }
+    TicketItemStatus: { type: string, enum: [FIRED, PREPARING, READY, SERVED, VOIDED] }
+    PrintJobKind: { type: string, enum: [KOT, CHANGE_KOT, RECEIPT, PRE_BILL, VAT_INVOICE, CREDIT_NOTE, TOKEN, X_REPORT, Z_REPORT, TEST, DRAWER_KICK] }
+    PrintJobStatus: { type: string, enum: [QUEUED, SENT, PRINTED, FAILED, CANCELLED] }
+    PickupStatus: { type: string, enum: [PENDING, READY, COLLECTED, WRITTEN_OFF, CANCELLED] }
+    TicketItem:
+      type: object
+      required: [id, orderItemId, status, quantity, display, routingSource, isChange, isRemake, requiresAck]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        orderItemId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        componentKey: { type: [string, "null"], description: "Combo/split-routing component (ComponentRoute.componentKey)." }
+        status: { $ref: "#/components/schemas/TicketItemStatus" }
+        quantity: { type: integer, minimum: 1 }
+        display:
+          type: object
+          description: display_snapshot — what the cook reads, frozen at fire time in the kitchen language.
+          required: [name]
+          properties:
+            name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+            variantName: { $ref: "./common.yaml#/components/schemas/I18nText" }
+            modifiers: { type: array, items: { $ref: "./common.yaml#/components/schemas/I18nText" } }
+            note: { type: [string, "null"], maxLength: 200 }
+            allergenCodes: { type: array, items: { type: string } }
+            seatNo: { type: [integer, "null"] }
+        routingSource: { type: string, enum: [PRODUCT, CATEGORY, BRANCH_DEFAULT, COMPONENT, FALLBACK] }
+        isChange: { type: boolean }
+        changeKind: { type: [string, "null"], enum: [VOID, CHANGE, null] }
+        changeOfTicketItemId: { type: [string, "null"], format: uuid }
+        isRemake: { type: boolean }
+        requiresAck: { type: boolean }
+        acknowledgedAt: { type: [string, "null"], format: date-time }
+        acknowledgedByUserId: { type: [string, "null"], format: uuid }
+        startedAt: { type: [string, "null"], format: date-time }
+        readyAt: { type: [string, "null"], format: date-time }
+        servedAt: { type: [string, "null"], format: date-time }
+    KitchenTicket:
+      type: object
+      required: [id, branchId, stationId, orderId, fireNo, status, priority, createdVia, header, items, firedAt, recallCount, version]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        branchId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        stationId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        orderId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        fireNo: { type: integer, minimum: 1, description: "Nth fire of the order at this station (course fires, additions)." }
+        status: { $ref: "#/components/schemas/TicketStatus" }
+        priority: { type: string, enum: [NORMAL, RUSH], description: "RUSH is set by kitchen.ticket.prioritize (R2); R1 tickets are NORMAL." }
+        createdVia: { type: string, enum: [CLOUD, EDGE], description: "EDGE = created by the edge agent in LAN-only mode." }
+        header:
+          type: object
+          description: Snapshot of the order header at fire time.
+          required: [orderNo, channel, fulfillmentType]
+          properties:
+            orderNo: { type: string }
+            pickupToken: { type: [string, "null"] }
+            tableLabel: { type: [string, "null"] }
+            channel: { $ref: "./common.yaml#/components/schemas/Channel" }
+            fulfillmentType: { $ref: "./common.yaml#/components/schemas/FulfillmentType" }
+            courseCode: { type: [string, "null"] }
+            guestCount: { type: [integer, "null"] }
+            promisedAt: { type: [string, "null"], format: date-time }
+            serverName: { type: [string, "null"] }
+        items: { type: array, items: { $ref: "#/components/schemas/TicketItem" } }
+        firedAt: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+        startedAt: { type: [string, "null"], format: date-time }
+        doneAt: { type: [string, "null"], format: date-time }
+        recallCount: { type: integer, minimum: 0 }
+        agingLevel: { type: string, enum: [OK, WARNING, LATE], readOnly: true, description: "From the station's aging thresholds at read time (FR-KIT-010)." }
+        version: { $ref: "./common.yaml#/components/schemas/Version" }
+    BumpTicketRequest:
+      type: object
+      description: |
+        Bump = mark done. A NEW ticket can be started first (status IN_PROGRESS) when the station uses two-step bumping.
+        `at` is the device time of the tap; it is stored for LAN-mode replay ordering, and the server time is authoritative.
+      properties:
+        action: { type: string, enum: [START, DONE], default: DONE }
+        at: { type: [string, "null"], format: date-time }
+    BumpTicketItemRequest:
+      type: object
+      properties:
+        action: { type: string, enum: [START, READY, UNREADY], default: READY, description: "UNREADY = READY → PREPARING (undo by mistake)." }
+        at: { type: [string, "null"], format: date-time }
+    RecallTicketRequest:
+      type: object
+      properties:
+        at: { type: [string, "null"], format: date-time }
+    AcknowledgeChangeRequest:
+      type: object
+      required: [ticketItemIds]
+      properties:
+        ticketItemIds: { type: array, minItems: 1, items: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    ReprintTicketRequest:
+      type: object
+      required: [reasonCode]
+      properties:
+        reasonCode: { type: string, description: "aud.reason_code with actionType REPRINT." }
+        printerId: { type: [string, "null"], format: uuid, description: "Default: the station's KOT printer." }
+    ExpoOrder:
+      type: object
+      description: One order on the expo screen, with the progress of each station (FR-KIT-009).
+      required: [orderId, orderNo, fulfillmentType, stations, allReady]
+      properties:
+        orderId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        orderNo: { type: string }
+        pickupToken: { type: [string, "null"] }
+        tableLabel: { type: [string, "null"] }
+        fulfillmentType: { $ref: "./common.yaml#/components/schemas/FulfillmentType" }
+        promisedAt: { type: [string, "null"], format: date-time }
+        stations:
+          type: array
+          items:
+            type: object
+            required: [stationId, stationName, ticketId, status, itemsTotal, itemsReady]
+            properties:
+              stationId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+              stationName: { type: string }
+              ticketId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+              status: { $ref: "#/components/schemas/TicketStatus" }
+              itemsTotal: { type: integer }
+              itemsReady: { type: integer }
+        allReady: { type: boolean }
+        oldestFiredAt: { type: [string, "null"], format: date-time }
+    KdsConfig:
+      type: object
+      description: Configuration a KDS or expo device downloads at pairing and on change (cached for LAN mode).
+      required: [deviceId, branchId, mode, stations, agingThresholds, recallWindowMinutes, language, twoStepBump]
+      properties:
+        deviceId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        branchId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        mode: { type: string, enum: [STATION, EXPO] }
+        stations:
+          type: array
+          items:
+            type: object
+            required: [stationId, name, stationTypeCode]
+            properties:
+              stationId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+              name: { type: string }
+              stationTypeCode: { type: string }
+              kotPrinterId: { type: [string, "null"], format: uuid }
+        agingThresholds:
+          type: object
+          required: [warningMinutes, lateMinutes]
+          properties:
+            warningMinutes: { type: integer, minimum: 1 }
+            lateMinutes: { type: integer, minimum: 1 }
+        recallWindowMinutes: { type: integer, minimum: 0, description: "Default 30 (FR-KIT-004)." }
+        stationMode: { type: string, enum: [KDS_ONLY, PRINT_ONLY, KDS_AND_PRINT], description: "FR-KIT-006." }
+        showHeldPreview: { type: boolean, default: false, description: "'Coming next' preview of held courses (FR-KIT-007)." }
+        twoStepBump: { type: boolean, description: "Ticket must be started before done." }
+        language: { type: string, enum: [en, bn] }
+        showModifiersInBn: { type: boolean }
+        soundOnNewTicket: { type: boolean }
+        edgeAgentUrl: { type: [string, "null"], format: uri, description: "LAN endpoint of the branch edge agent (offline-and-sync §3)." }
+    PrintJob:
+      type: object
+      required: [id, branchId, printerId, kind, sourceType, sourceId, status, dedupeKey, isReprint, attempts, language, createdAt]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        branchId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        printerId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        kind: { $ref: "#/components/schemas/PrintJobKind" }
+        sourceType: { type: string, enum: [KITCHEN_TICKET, TICKET_ITEM, CHECK, INVOICE, CREDIT_NOTE, PAYMENT, SHIFT, PICKUP_TASK, PRINTER] }
+        sourceId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        status: { $ref: "#/components/schemas/PrintJobStatus" }
+        dedupeKey: { type: string, description: "The agent prints a dedupeKey at most once unless isReprint (FR-KIT-006: job id derived from ticket id and version)." }
+        isReprint: { type: boolean }
+        reprintNo: { type: [integer, "null"] }
+        attempts: { type: integer, minimum: 0 }
+        lastError: { type: [string, "null"] }
+        language: { type: string, enum: [en, bn] }
+        spooledByAgentId: { type: [string, "null"], format: uuid }
+        createdAt: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+        sentAt: { type: [string, "null"], format: date-time }
+        printedAt: { type: [string, "null"], format: date-time }
+    PrintJobWithDocument:
+      allOf:
+        - { $ref: "#/components/schemas/PrintJob" }
+        - type: object
+          required: [document]
+          properties:
+            document:
+              type: object
+              description: Render-ready document; the agent converts it to ESC/POS for the printer profile (integrations-and-hardware §printing).
+              required: [format, body]
+              properties:
+                format: { type: string, enum: [R1_PRINT_V1] }
+                body: { type: object, additionalProperties: true }
+                copies: { type: integer, minimum: 1, default: 1 }
+                cutAfter: { type: boolean, default: true }
+                openDrawer: { type: boolean, default: false }
+    ReportPrintJobRequest:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [SENT, PRINTED, FAILED] }
+        error: { type: [string, "null"], maxLength: 500, description: "Printer/agent error text when FAILED (paper out, offline, …)." }
+        at: { type: [string, "null"], format: date-time }
+    PickupTask:
+      type: object
+      required: [id, branchId, orderId, orderNo, fulfillmentType, status, isEarlyHandover, version]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        branchId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        orderId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        orderNo: { type: string }
+        pickupToken: { type: [string, "null"] }
+        fulfillmentType: { type: string, enum: [TAKEAWAY, SCHEDULED_PICKUP] }
+        status: { $ref: "#/components/schemas/PickupStatus" }
+        customerDisplayName: { type: [string, "null"] }
+        customerPhoneMasked: { type: [string, "null"], examples: ["01*******89"] }
+        promisedAt: { type: [string, "null"], format: date-time }
+        packingNote: { type: [string, "null"], maxLength: 200 }
+        itemsTotal: { type: integer }
+        itemsReady: { type: integer }
+        balanceDue: { $ref: "./common.yaml#/components/schemas/Money" }
+        readyAt: { type: [string, "null"], format: date-time }
+        collectedAt: { type: [string, "null"], format: date-time }
+        collectedByUserId: { type: [string, "null"], format: uuid }
+        verificationMethod: { type: [string, "null"], enum: [TOKEN, PHONE, ORDER_NO, NAME, null] }
+        isEarlyHandover: { type: boolean }
+        earlyHandoverReasonCode: { type: [string, "null"] }
+        version: { $ref: "./common.yaml#/components/schemas/Version" }
+    CollectPickupRequest:
+      type: object
+      required: [verificationMethod]
+      properties:
+        verificationMethod: { type: string, enum: [TOKEN, PHONE, ORDER_NO, NAME] }
+        verificationValue: { type: [string, "null"], maxLength: 40, description: "Token, last digits of phone or order number as told by the customer; NAME needs none." }
+        at: { type: [string, "null"], format: date-time }
+    EarlyHandoverRequest:
+      allOf:
+        - { $ref: "#/components/schemas/CollectPickupRequest" }
+        - type: object
+          required: [reasonCode]
+          properties:
+            reasonCode: { type: string, description: "aud.reason_code with actionType EARLY_HANDOVER." }
+            note: { type: [string, "null"], maxLength: 200 }
+  responses:
+    TicketResponse:
+      description: Kitchen ticket
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/KitchenTicket" } } }
+    TicketListResponse:
+      description: Kitchen tickets
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/KitchenTicket" } }
+                  meta: { $ref: "./common.yaml#/components/schemas/PageMeta" }
+    ExpoResponse:
+      description: Expo view of open orders
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/ExpoOrder" } } } }
+    KdsConfigResponse:
+      description: KDS device configuration
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/KdsConfig" } } }
+    PrintJobResponse:
+      description: Print job
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/PrintJob" } } }
+    PrintJobListResponse:
+      description: Print jobs
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/PrintJob" } }
+                  meta: { $ref: "./common.yaml#/components/schemas/PageMeta" }
+    DevicePrintJobListResponse:
+      description: Queued print jobs with render-ready documents
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/PrintJobWithDocument" } }
+                  meta: { $ref: "./common.yaml#/components/schemas/PageMeta" }
+    PickupResponse:
+      description: Pickup task
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/PickupTask" } } }
+    PickupListResponse:
+      description: Pickup tasks
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/PickupTask" } }
+                  meta: { $ref: "./common.yaml#/components/schemas/PageMeta" }
+  parameters:
+    TicketId: { name: ticketId, in: path, required: true, schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    TicketItemId: { name: ticketItemId, in: path, required: true, schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    PrintJobId: { name: printJobId, in: path, required: true, schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    PickupId: { name: pickupId, in: path, required: true, schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    BranchIdQuery: { name: branchId, in: query, required: false, schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    StationIdQuery: { name: stationId, in: query, required: false, description: "Default for KDS devices: the bound station(s).", schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    TicketStatusQuery:
+      name: status
+      in: query
+      required: false
+      description: Default NEW,IN_PROGRESS,RECALLED (open tickets).
+      style: form
+      explode: false
+      schema: { type: array, items: { $ref: "#/components/schemas/TicketStatus" } }
+    ChangedSince: { name: changedSince, in: query, required: false, description: "Delta sync after reconnect.", schema: { $ref: "./common.yaml#/components/schemas/Timestamp" } }
+    PrintJobStatusQuery: { name: status, in: query, required: false, schema: { $ref: "#/components/schemas/PrintJobStatus" } }
+    PrinterIdQuery: { name: printerId, in: query, required: false, schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    PickupStatusQuery:
+      name: status
+      in: query
+      required: false
+      description: Default PENDING,READY.
+      style: form
+      explode: false
+      schema: { type: array, items: { $ref: "#/components/schemas/PickupStatus" } }
+    PickupSearch: { name: q, in: query, required: false, description: "Token, order number or last 4+ digits of the phone (FR-TKW-006).", schema: { type: string, minLength: 2, maxLength: 40 } }

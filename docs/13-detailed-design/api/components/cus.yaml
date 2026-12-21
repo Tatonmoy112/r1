@@ -1,0 +1,407 @@
+# Components of CUS (D-03, Phase 2 Wave A). Conventions: ../../design-conventions.md §2, ../api-guide.md.
+# x-error-codes feeds api-guide §4.2 (generated).
+x-error-codes:
+  - code: CUSTOMER_PHONE_INVALID
+    http: 422
+    meaning: Not a valid mobile number after E.164 normalization (+880…, pattern [Verify])
+    fr:
+      - FR-CUS-001
+      - FR-POS-008
+  - code: CUSTOMER_PHONE_EXISTS
+    http: 409
+    meaning: An ACTIVE profile with this phone exists; details carry its id
+    fr:
+      - FR-CUS-001
+  - code: CUSTOMER_ANONYMIZED
+    http: 409
+    meaning: The profile was anonymized and cannot be changed
+    fr:
+      - FR-CUS-008
+  - code: CUSTOMER_REQUEST_INVALID_TRANSITION
+    http: 409
+    meaning: The data-subject request is not in a state that allows this action
+    fr:
+      - FR-CUS-008
+  - code: CUSTOMER_REQUEST_TYPE_MISMATCH
+    http: 422
+    meaning: The action does not match the request type (erasure vs export)
+    fr:
+      - FR-CUS-008
+components:
+  parameters:
+    CustomerId:
+      name: customerId
+      in: path
+      required: true
+      description: Customer id.
+      schema:
+        type: string
+        format: uuid
+    RequestId:
+      name: requestId
+      in: path
+      required: true
+      description: Data-subject request id.
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    ConsentState:
+      type: object
+      required:
+        - purpose
+        - isGranted
+        - occurredAt
+      properties:
+        purpose:
+          type: string
+          enum:
+            - MARKETING_SMS
+            - MARKETING_EMAIL
+            - RECEIPT_SMS
+        isGranted:
+          type: boolean
+        occurredAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    Customer:
+      type: object
+      description: Tenant-scoped customer profile (cus.customer_profile, FR-CUS-001).
+      required:
+        - id
+        - status
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        phone:
+          oneOf:
+            - type: string
+              description: E.164. Masked (e.g. +88017******78) unless the caller has customers.profile.view_pii.
+            - type: "null"
+        displayName:
+          oneOf:
+            - type: string
+            - type: "null"
+        email:
+          oneOf:
+            - type: string
+              description: Masked unless customers.profile.view_pii.
+            - type: "null"
+        preferredLocale:
+          oneOf:
+            - type: string
+              enum:
+                - en
+                - bn
+            - type: "null"
+        notes:
+          oneOf:
+            - type: string
+              description: Returned only with customers.profile.edit or view_history (may hold allergies; personal-sensitive).
+            - type: "null"
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - ANONYMIZED
+        firstSeenBranchId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        sourceChannel:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Channel
+            - type: "null"
+        anonymizedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        consents:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConsentState"
+          description: Latest consent per purpose; absent purpose = not consented.
+        createdAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        version: &a1
+          $ref: ./common.yaml#/components/schemas/Version
+    ConsentInput:
+      type: object
+      required:
+        - consentId
+        - purpose
+        - isGranted
+        - sourceChannel
+        - wordingVersion
+        - occurredAt
+      properties:
+        consentId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7.
+        purpose:
+          type: string
+          enum:
+            - MARKETING_SMS
+            - MARKETING_EMAIL
+            - RECEIPT_SMS
+        isGranted:
+          type: boolean
+        sourceChannel:
+          type: string
+          enum:
+            - POS
+            - WAITER
+            - QR
+            - KIOSK
+            - ONLINE
+            - PHONE
+            - ADMIN_WEB
+            - IMPORT
+        wordingVersion:
+          type: string
+          description: Version of the consent text shown.
+        occurredAt:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+          description: When it happened on the device (differs from server time for offline replays, FR-SYN-008).
+    Consent:
+      type: object
+      required:
+        - id
+        - customerId
+        - purpose
+        - isGranted
+        - sourceChannel
+        - wordingVersion
+        - occurredAt
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        customerId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        purpose:
+          type: string
+          enum:
+            - MARKETING_SMS
+            - MARKETING_EMAIL
+            - RECEIPT_SMS
+        isGranted:
+          type: boolean
+        sourceChannel:
+          type: string
+        wordingVersion:
+          type: string
+        recordedByUserId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        occurredAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    CreateCustomerRequest:
+      type: object
+      required:
+        - customerId
+        - phone
+      properties:
+        customerId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7.
+        phone:
+          type: string
+          description: Any BD format (01712-345678, +8801712345678); normalized to E.164.
+        displayName:
+          type: string
+          maxLength: 120
+        email:
+          type: string
+          format: email
+        preferredLocale:
+          type: string
+          enum:
+            - en
+            - bn
+        notes:
+          type: string
+          maxLength: 1000
+        consents:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConsentInput"
+          description: Consent captured with the profile (FR-POS-008).
+    UpdateCustomerRequest:
+      type: object
+      required: []
+      properties:
+        phone:
+          type: string
+        displayName:
+          oneOf:
+            - type: string
+              maxLength: 120
+            - type: "null"
+        email:
+          oneOf:
+            - type: string
+              format: email
+            - type: "null"
+        preferredLocale:
+          type: string
+          enum:
+            - en
+            - bn
+        notes:
+          oneOf:
+            - type: string
+              maxLength: 1000
+            - type: "null"
+      minProperties: 1
+    CustomerOrderSummary:
+      type: object
+      required:
+        - orderId
+        - branchId
+        - channel
+        - total
+        - status
+        - createdAt
+      properties:
+        orderId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        orderNo:
+          type: string
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        channel:
+          $ref: ./common.yaml#/components/schemas/Channel
+        fulfillmentType:
+          $ref: ./common.yaml#/components/schemas/FulfillmentType
+        total:
+          $ref: ./common.yaml#/components/schemas/Money
+        status:
+          type: string
+        createdAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    DataSubjectRequest:
+      type: object
+      required:
+        - id
+        - requestType
+        - status
+        - receivedVia
+        - receivedAt
+        - dueAt
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        customerId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        requestType:
+          type: string
+          enum:
+            - ERASURE
+            - EXPORT
+        status:
+          type: string
+          enum:
+            - RECEIVED
+            - VERIFIED
+            - IN_PROGRESS
+            - COMPLETED
+            - REJECTED
+        receivedVia:
+          type: string
+          enum:
+            - IN_PERSON
+            - PHONE
+            - EMAIL
+            - ADMIN_WEB
+        receivedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        dueAt:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+          description: SLA due date (NFR-PRIV-002).
+        verifiedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        completedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        rejectionReason:
+          oneOf:
+            - type: string
+            - type: "null"
+        result:
+          oneOf:
+            - type: object
+              description: 'Per-context outcome, e.g. {"cus": "ANONYMIZED", "ord": "ANONYMIZED", "ntf": "ANONYMIZED"}.'
+            - type: "null"
+        export:
+          oneOf:
+            - type: object
+              required:
+                - downloadUrl
+                - expiresAt
+              properties:
+                downloadUrl:
+                  type: string
+                  format: uri
+                expiresAt:
+                  $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        version: *a1
+    CreateDataSubjectRequest:
+      type: object
+      required:
+        - requestId
+        - receivedVia
+        - receivedAt
+      properties:
+        requestId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7.
+        customerId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: If already identified.
+        phone:
+          type: string
+          description: Requester phone, cleared on completion.
+        receivedVia:
+          type: string
+          enum:
+            - IN_PERSON
+            - PHONE
+            - EMAIL
+            - ADMIN_WEB
+        receivedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    VerifyDataSubjectRequest:
+      type: object
+      required:
+        - customerId
+        - identityEvidence
+      properties:
+        customerId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        identityEvidence:
+          type: string
+          description: How the requester's identity was confirmed (no copies of ID documents).
+          maxLength: 500
+    RejectDataSubjectRequest:
+      type: object
+      required:
+        - rejectionReason
+      properties:
+        rejectionReason:
+          type: string
+          minLength: 3
+          maxLength: 500

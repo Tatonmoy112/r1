@@ -1,0 +1,60 @@
+# INTG — hardware tests through the edge agent (D-03, fork A1). Provider accounts (gateways, SMS) are R2.
+x-error-codes:
+  - code: EDGE_AGENT_REQUIRED
+    http: 422
+    meaning: The branch has no active edge agent; silent printing and drawer kicks always go through it (FR-INT-001 AC-5).
+    fr:
+      - FR-INT-001
+      - FR-INT-002
+  - code: PRINTER_INACTIVE
+    http: 422
+    meaning: The printer is archived or inactive.
+    fr:
+      - FR-INT-001
+components:
+  schemas:
+    TestPrintRequest:
+      type: object
+      properties:
+        includeBangla:
+          type: boolean
+          description: Print the EN + BN sample lines (FR-INT-001 AC-2); default true.
+        note:
+          type: string
+    TestDrawerKickRequest:
+      type: object
+      properties:
+        pin:
+          type: string
+          enum:
+            - PIN_2
+            - PIN_5
+          description: ESC/POS drawer connector pin; default PIN_2.
+    HardwareTestJob:
+      type: object
+      required:
+        - printJobId
+        - printerId
+        - kind
+        - status
+        - queuedAt
+      properties:
+        printJobId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        printerId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        kind:
+          type: string
+          enum:
+            - TEST_PAGE
+            - DRAWER_KICK
+        status:
+          type: string
+          enum:
+            - QUEUED
+            - SENT
+            - PRINTED
+            - FAILED
+          description: Poll kit print-job status, or watch org.printer.changed (lastTestPrintOk).
+        queuedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp

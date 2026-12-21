@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/config.enablement.enabled/v1",
+  "title": "Channel/module enabled",
+  "description": "A channel, module or fulfillment type was enabled (dependency check passed) or a drain was cancelled.",
+  "x-fr-ids": [
+    "FR-CFG-004",
+    "FR-CFG-005",
+    "FR-CFG-006"
+  ],
+  "x-producer": "config",
+  "x-consumers": [
+    "ordering",
+    "sync",
+    "realtime"
+  ],
+  "x-aggregate": "branch_enablement",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "config.enablement.enabled"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "settingKey",
+            "dependencyCheckId"
+          ],
+          "properties": {
+            "settingKey": {
+              "type": "string"
+            },
+            "dependencyCheckId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "cancelledDrainOperationId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-1068-7104-8104-000000000104",
+      "type": "config.enablement.enabled",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": "0193a1b2-0002-7002-8002-000000000002",
+      "aggregate": {
+        "type": "branch_enablement",
+        "id": "0193a1b2-11f8-7504-8504-000000000504",
+        "version": 2
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1324-7804-8804-000000000804",
+      "causationId": "0193a1b2-1388-7904-8904-000000000904",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "settingKey": "module.kds.enabled",
+        "dependencyCheckId": "0193a1b2-0021-7021-8021-000000000021",
+        "cancelledDrainOperationId": null
+      }
+    }
+  ]
+}

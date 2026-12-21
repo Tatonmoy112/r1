@@ -1,0 +1,2821 @@
+# ORD + DIN + QR operations (fork A2b, D-03). Keys are full paths; tools/doc-qa/build-openapi.mjs wires them into openapi.yaml.
+# Context error codes: components/ord.yaml x-error-codes. Events: events/schemas/{ordering,dining}/.
+/api/v1/orders:
+  post:
+    tags:
+      - Ordering
+    operationId: ord_submitOrder
+    summary: Submit an order (single intake for staff and device channels)
+    description: "Creates and submits an order with client ids (ADR-008). DINE_IN with a session becomes the session's next round (FR-ORD-006); priced per round at submission (Q-405). Acceptance follows ordering.acceptance_mode / caps (FR-ORD-005). Numbering is assigned by the cloud, or carried from an offline lease (FR-ORD-016). Errors: CHANNEL_DISABLED, ITEM_UNAVAILABLE, MODIFIER_REQUIRED, FULFILLMENT_NOT_ALLOWED, MENU_NOT_ACTIVE, ORDER_PRICE_CHANGED, SESSION_BILL_REQUESTED, SESSION_CLOSED, INVALID_SEAT, CUSTOMER_PHONE_REQUIRED, NOTE_TOO_LONG, BUSINESS_DAY_NOT_OPEN (csh)."
+    x-fr-ids:
+      - FR-ORD-001
+      - FR-ORD-002
+      - FR-ORD-003
+      - FR-ORD-005
+      - FR-ORD-006
+      - FR-ORD-011
+      - FR-ORD-012
+      - FR-ORD-016
+      - FR-ORD-017
+      - FR-ORD-021
+      - FR-ORD-024
+      - FR-DIN-003
+      - FR-POS-002
+      - FR-POS-004
+      - FR-POS-010
+      - FR-WTR-003
+      - FR-WTR-011
+    x-permission: ordering.order.create
+    x-idempotent: true
+    x-audited: false
+    x-offline: device
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/SubmitOrderRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/Order
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "410":
+        $ref: ../components/errors.yaml#/components/responses/Gone
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+  get:
+    tags:
+      - Ordering
+    operationId: ord_listOrders
+    summary: Search orders
+    description: Search by number, table, pickup token, customer phone, status, channel and business date; parked orders with status=DRAFT (FR-POS-003). Results are limited to the user's branch scope, and to own orders without ordering.order.view_all_branch. An exact number match ranks first (FR-ORD-020).
+    x-fr-ids:
+      - FR-ORD-020
+      - FR-POS-003
+    x-permission: ordering.order.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 40
+          description: Order number, pickup token, table label or phone digits.
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            $ref: ../components/ord.yaml#/components/schemas/OrderStatus
+      - name: channel
+        in: query
+        required: false
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Channel
+      - name: fulfillmentType
+        in: query
+        required: false
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/FulfillmentType
+      - name: diningSessionId
+        in: query
+        required: false
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: tableId
+        in: query
+        required: false
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: businessDate
+        in: query
+        required: false
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/LocalDate
+      - name: awaitingAcceptance
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/OrderList
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/orders:draft:
+  post:
+    tags:
+      - Ordering
+    operationId: ord_saveDraft
+    summary: Park an order (create or replace a DRAFT)
+    description: "Persists a parked order as DRAFT so it can be recalled on the same or another POS (FR-POS-003). No number, no kitchen ticket. Errors: ORDER_NOT_DRAFT."
+    x-fr-ids:
+      - FR-POS-003
+      - FR-ORD-001
+    x-permission: ordering.order.create
+    x-idempotent: true
+    x-audited: false
+    x-offline: device
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/SaveDraftRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/Order
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/orders/{orderId}:
+  get:
+    tags:
+      - Ordering
+    operationId: ord_getOrder
+    summary: Get an order with its items
+    description: Includes item snapshots, taxes, discounts and the derived kitchen status (FR-ORD-023). Fulfillment status follows FR-ORD-022.
+    x-fr-ids:
+      - FR-ORD-004
+      - FR-ORD-021
+      - FR-ORD-022
+      - FR-ORD-023
+    x-permission: ordering.order.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/OrderId
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/Order
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+  patch:
+    tags:
+      - Ordering
+    operationId: ord_updateOrder
+    summary: Update order notes, tent number or promised time
+    description: Order-level fields only; items have their own operations. Not allowed once CLOSED/REJECTED/CANCELLED (409 INVALID_TRANSITION).
+    x-fr-ids:
+      - FR-ORD-011
+      - FR-ORD-019
+    x-permission: ordering.order.edit_unsent
+    x-idempotent: true
+    x-audited: false
+    x-offline: device
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/OrderId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/UpdateOrderRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/Order
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/orders/{orderId}/timeline:
+  get:
+    tags:
+      - Ordering
+    operationId: ord_getOrderTimeline
+    summary: Order timeline
+    description: Every transition and action with actor, device, channel, client time and server time, in server order. Read-only by design (FR-ORD-015).
+    x-fr-ids:
+      - FR-ORD-015
+    x-permission: ordering.order.view_timeline
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/OrderId
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/ord.yaml#/components/schemas/OrderTimelineEntry
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/orders/{orderId}:submit:
+  post:
+    tags:
+      - Ordering
+    operationId: ord_submitDraft
+    summary: Submit a parked (DRAFT) order
+    description: "Runs the same validation, pricing, numbering and acceptance as submitOrder. Errors: ORDER_NOT_DRAFT and the submitOrder errors."
+    x-fr-ids:
+      - FR-POS-003
+      - FR-ORD-001
+      - FR-ORD-002
+    x-permission: ordering.order.create
+    x-idempotent: true
+    x-audited: false
+    x-offline: device
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/OrderId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/SubmitDraftRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/Order
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/orders/{orderId}:accept:
+  post:
+    tags:
+      - Ordering
+    operationId: ord_acceptOrder
+    summary: Accept a submitted QR, kiosk or online order
+    description: "SUBMITTED → ACCEPTED; non-held items fire (FR-ORD-005 AC-2). Cloud only: these channels do not exist offline. Errors: ORDER_ACCEPTANCE_NOT_PENDING."
+    x-fr-ids:
+      - FR-ORD-005
+      - FR-QR-008
+      - FR-WTR-006
+    x-permission: ordering.order.accept
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/OrderId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/AcceptOrderRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/Order
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/orders/{orderId}:reject:
+  post:
+    tags:
+      - Ordering
+    operationId: ord_rejectOrder
+    summary: Reject a submitted order with a reason
+    description: "SUBMITTED → REJECTED with a reason whose customer message is shown to the guest (BR-ORD-011). Errors: ORDER_ACCEPTANCE_NOT_PENDING."
+    x-fr-ids:
+      - FR-ORD-005
+      - FR-WTR-006
+      - FR-QR-008
+    x-permission: ordering.order.accept
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/OrderId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/RejectOrderRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/Order
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/orders/{orderId}:cancel:
+  post:
+    tags:
+      - Ordering
+    operationId: ord_cancelOrder
+    summary: Cancel an order with a reason
+    description: "State-dependent policy (FR-ORD-010): IN_PROGRESS needs an approval token; CLOSED is refused (INVALID_TRANSITION). Fired items are voided and the kitchen is notified. Errors: ORDER_HAS_PAYMENTS, APPROVAL_REQUIRED."
+    x-fr-ids:
+      - FR-ORD-010
+      - FR-ORD-004
+    x-permission: ordering.order.cancel
+    x-idempotent: true
+    x-audited: true
+    x-offline: device
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/OrderId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/ApprovalToken
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/CancelOrderRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/Order
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/orders/{orderId}/items:
+  post:
+    tags:
+      - Ordering
+    operationId: ord_addItems
+    summary: Add lines to an open standalone order
+    description: "For takeaway/pickup orders that are not CLOSED. Dine-in sessions add a new round with submitOrder instead (FR-ORD-006). Errors: ITEM_UNAVAILABLE, MODIFIER_REQUIRED, ORDER_PRICE_CHANGED."
+    x-fr-ids:
+      - FR-ORD-006
+      - FR-ORD-003
+      - FR-ORD-019
+    x-permission: ordering.order.create
+    x-idempotent: true
+    x-audited: false
+    x-offline: device
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/OrderId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/AddItemsRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/Order
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/orders/{orderId}/items/{itemId}:
+  patch:
+    tags:
+      - Ordering
+    operationId: ord_updateItem
+    summary: Edit an item (unsent items freely; seat and note later)
+    description: "PENDING/HELD items: quantity, modifiers, course, note, seat. After fire: seat (until billed) and note only; other changes return ITEM_ALREADY_SENT (FR-ORD-008). Errors: INVALID_SEAT, NOTE_TOO_LONG, MODIFIER_REQUIRED."
+    x-fr-ids:
+      - FR-ORD-008
+      - FR-ORD-011
+      - FR-ORD-012
+      - FR-ORD-019
+      - FR-WTR-003
+    x-permission: ordering.order.edit_unsent
+    x-idempotent: true
+    x-audited: false
+    x-offline: device
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/OrderId
+      - $ref: ../components/ord.yaml#/components/parameters/ItemId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/UpdateItemRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/Order
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/orders/{orderId}/items/{itemId}:remove:
+  post:
+    tags:
+      - Ordering
+    operationId: ord_removeItem
+    summary: Remove an unsent item
+    description: "Free removal of a PENDING/HELD item (no reason, no approval). Fired items need voidItem. Errors: ITEM_ALREADY_SENT."
+    x-fr-ids:
+      - FR-ORD-008
+    x-permission: ordering.order.edit_unsent
+    x-idempotent: true
+    x-audited: false
+    x-offline: device
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/OrderId
+      - $ref: ../components/ord.yaml#/components/parameters/ItemId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/Order
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/orders/{orderId}:fire:
+  post:
+    tags:
+      - Ordering
+    operationId: ord_fireItems
+    summary: Fire items or a course
+    description: HELD/PENDING → FIRED; creates kitchen tickets (kit). Re-firing a fired item is a no-op success (FR-ORD-007 AC-2). In LAN_ONLY the edge agent routes the ticket; in DEVICE_ONLY the kitchen receives it after reconnect and the device warns the user.
+    x-fr-ids:
+      - FR-ORD-007
+      - FR-WTR-004
+      - FR-WTR-011
+    x-permission: ordering.order.fire
+    x-idempotent: true
+    x-audited: false
+    x-offline: device
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/OrderId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/FireItemsRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/Order
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/orders/{orderId}:hold:
+  post:
+    tags:
+      - Ordering
+    operationId: ord_holdItems
+    summary: Hold unsent items
+    description: PENDING → HELD (FR-ORD-007). Fired items cannot be held (ITEM_ALREADY_SENT).
+    x-fr-ids:
+      - FR-ORD-007
+      - FR-WTR-004
+    x-permission: ordering.order.fire
+    x-idempotent: true
+    x-audited: false
+    x-offline: device
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/OrderId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/HoldItemsRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/Order
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/orders/{orderId}:serve-items:
+  post:
+    tags:
+      - Ordering
+    operationId: ord_serveItems
+    summary: Mark items served
+    description: READY → SERVED (waiter). When every live item is SERVED the order fulfillment becomes SERVED (FR-ORD-022).
+    x-fr-ids:
+      - FR-WTR-007
+      - FR-ORD-022
+    x-permission: kitchen.item.mark_served
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/OrderId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/ServeItemsRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/Order
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/orders/{orderId}/items/{itemId}:void:
+  post:
+    tags:
+      - Ordering
+    operationId: ord_voidItem
+    summary: Void an item with a reason
+    description: "Before preparation: ordering.order.void_item. PREPARING/READY (and FIRED when ordering.void_fired_requires_approval): ordering.order.void_item_prepared or an approval token, else APPROVAL_REQUIRED. The KDS shows the line struck through; the line stays at ৳0 on the check (FR-ORD-009). Errors: ITEM_ALREADY_SERVED, ITEM_BILLED."
+    x-fr-ids:
+      - FR-ORD-009
+      - FR-POS-013
+    x-permission: ordering.order.void_item
+    x-idempotent: true
+    x-audited: true
+    x-offline: device
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/OrderId
+      - $ref: ../components/ord.yaml#/components/parameters/ItemId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/ApprovalToken
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/VoidItemRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/Order
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/orders/{orderId}/items/{itemId}:remake:
+  post:
+    tags:
+      - Ordering
+    operationId: ord_remakeItem
+    summary: Remake an item at ৳0
+    description: Creates a new ৳0 REMAKE line linked to the original and fires it to the original station; the original stays billed and is marked a waste candidate (FR-ORD-026). Needs a reason and an approval token (or self-approval by OWNER/BRANCH_MANAGER, flagged).
+    x-fr-ids:
+      - FR-ORD-026
+    x-permission: ordering.item.remake_comp
+    x-idempotent: true
+    x-audited: true
+    x-offline: lan
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/OrderId
+      - $ref: ../components/ord.yaml#/components/parameters/ItemId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/ApprovalToken
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/RemakeItemRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/Order
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/orders/{orderId}/items/{itemId}:comp:
+  post:
+    tags:
+      - Ordering
+    operationId: ord_compItem
+    summary: Comp an item (100% item discount)
+    description: "Adds a COMP discount equal to the line value with a comp reason; reports show the comped value (FR-ORD-026 AC-3). Errors: ITEM_INVOICED."
+    x-fr-ids:
+      - FR-ORD-026
+    x-permission: ordering.item.remake_comp
+    x-idempotent: true
+    x-audited: true
+    x-offline: lan
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/OrderId
+      - $ref: ../components/ord.yaml#/components/parameters/ItemId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/ApprovalToken
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/CompItemRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/Order
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/orders/{orderId}/items/{itemId}/discounts:
+  post:
+    tags:
+      - Ordering
+    operationId: ord_applyItemDiscount
+    summary: Apply a manual item discount
+    description: Within the role limit, or above it with an approval token (ITEM_DISCOUNT_ABOVE_LIMIT). Offline the reduced limit applies and the manager PIN is verified locally (offline-and-sync §3). Order-level discounts are on the check (bil).
+    x-fr-ids:
+      - FR-POS-005
+      - FR-PRC-008
+    x-permission: pricing.discount.apply
+    x-idempotent: true
+    x-audited: true
+    x-offline: device
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/OrderId
+      - $ref: ../components/ord.yaml#/components/parameters/ItemId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/ApprovalToken
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/ItemDiscountRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/Order
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/orders/{orderId}/items/{itemId}/discounts/{discountId}:remove:
+  post:
+    tags:
+      - Ordering
+    operationId: ord_removeItemDiscount
+    summary: Remove a manual item discount
+    description: Soft-removes a MANUAL or COMP discount that is not on an issued invoice.
+    x-fr-ids:
+      - FR-POS-005
+    x-permission: pricing.discount.apply
+    x-idempotent: true
+    x-audited: true
+    x-offline: device
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/OrderId
+      - $ref: ../components/ord.yaml#/components/parameters/ItemId
+      - $ref: ../components/ord.yaml#/components/parameters/DiscountId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/RemoveDiscountRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/Order
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/orders/{orderId}/items:transfer:
+  post:
+    tags:
+      - Ordering
+    operationId: ord_transferItems
+    summary: Transfer items to another order or session
+    description: "Same branch only. Attribution is unchanged; both timelines record the transfer (FR-ORD-013). Errors: ITEM_BILLED, CROSS_BRANCH_NOT_ALLOWED."
+    x-fr-ids:
+      - FR-ORD-013
+      - FR-ORD-021
+      - FR-WTR-008
+    x-permission: ordering.order.transfer
+    x-idempotent: true
+    x-audited: true
+    x-offline: lan
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/OrderId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/TransferItemsRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/Order
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/orders/{orderId}:merge:
+  post:
+    tags:
+      - Ordering
+    operationId: ord_mergeOrders
+    summary: Merge other orders into this order
+    description: "Moves all lines into the path order; each source becomes CANCELLED with mergedIntoOrderId; no new kitchen ticket for fired items (FR-ORD-014 AC-1). Errors: ORDER_HAS_PAYMENTS, ORDER_NOT_MERGEABLE."
+    x-fr-ids:
+      - FR-ORD-014
+    x-permission: ordering.order.merge_split
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/OrderId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/MergeOrdersRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/Order
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/orders/{orderId}:split:
+  post:
+    tags:
+      - Ordering
+    operationId: ord_splitOrder
+    summary: Split lines into a new order
+    description: "Moves the given lines into a new order (same channel, session and business day). Errors: ORDER_HAS_PAYMENTS, ITEM_BILLED."
+    x-fr-ids:
+      - FR-ORD-014
+    x-permission: ordering.order.merge_split
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/OrderId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/SplitOrderRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/Order
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/orders/{orderId}:attach-customer:
+  post:
+    tags:
+      - Ordering
+    operationId: ord_attachCustomer
+    summary: Attach a customer by phone
+    description: Links a customer profile found by phone lookup (customers API) and stores a masked snapshot (BR-ORD-032).
+    x-fr-ids:
+      - FR-POS-008
+      - FR-ORD-024
+      - FR-IAM-011
+    x-permission: ordering.order.create
+    x-idempotent: true
+    x-audited: false
+    x-offline: device
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/OrderId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/AttachCustomerRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/Order
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/floor:
+  get:
+    tags:
+      - Dining
+    operationId: ord_getFloor
+    summary: Live floor view
+    description: Tables with their derived display state, sessions and open requests (FR-DIN-001). Branch scope enforced (AC-4). Live updates arrive as dining.table.state_changed in room t:b.
+    x-fr-ids:
+      - FR-DIN-001
+      - FR-POS-004
+      - FR-WTR-001
+    x-permission: ordering.order.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/BranchIdQuery
+      - name: floorId
+        in: query
+        required: false
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: mine
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: Only tables of the caller's sessions/sections (waiter view).
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/Floor
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/dining-sessions:
+  post:
+    tags:
+      - Dining
+    operationId: ord_openSession
+    summary: Open a dining session
+    description: "Seats a party at one or more tables with guest count and waiter (FR-DIN-002). Errors: TABLE_OCCUPIED, TABLE_SESSION_LIMIT, TABLE_OUT_OF_SERVICE, TABLE_NOT_COMBINABLE."
+    x-fr-ids:
+      - FR-DIN-002
+      - FR-DIN-005
+      - FR-WTR-002
+      - FR-POS-004
+    x-permission: dining.session.open_close
+    x-idempotent: true
+    x-audited: false
+    x-offline: device
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/OpenSessionRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/OpenSessionResult
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+  get:
+    tags:
+      - Dining
+    operationId: ord_listSessions
+    summary: List dining sessions
+    description: Open sessions by default; filter by status, table or waiter.
+    x-fr-ids:
+      - FR-DIN-003
+      - FR-WTR-001
+    x-permission: ordering.order.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/BranchIdQuery
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            $ref: ../components/ord.yaml#/components/schemas/SessionStatus
+      - name: tableId
+        in: query
+        required: false
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: waiterUserId
+        in: query
+        required: false
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/ord.yaml#/components/schemas/DiningSession
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/dining-sessions/{sessionId}:
+  get:
+    tags:
+      - Dining
+    operationId: ord_getSession
+    summary: Get a dining session with its rounds
+    description: All rounds from QR, waiter and POS with their source channel (FR-DIN-003).
+    x-fr-ids:
+      - FR-DIN-003
+      - FR-QR-006
+    x-permission: ordering.order.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/SessionId
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/DiningSession
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+  patch:
+    tags:
+      - Dining
+    operationId: ord_updateSession
+    summary: Change guest count or the session PIN
+    description: Lowering the guest count below an assigned seat returns INVALID_SEAT. Enabling the PIN returns a new PIN once.
+    x-fr-ids:
+      - FR-DIN-002
+      - FR-ORD-012
+      - FR-QR-005
+    x-permission: dining.session.open_close
+    x-idempotent: true
+    x-audited: false
+    x-offline: device
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/SessionId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/UpdateSessionRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/OpenSessionResult
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/dining-sessions/{sessionId}:transfer:
+  post:
+    tags:
+      - Dining
+    operationId: ord_transferSession
+    summary: Move a session to another table
+    description: "KDS tickets follow the new table; the old table becomes CLEANING (FR-DIN-004). Errors: TABLE_OCCUPIED, TABLE_OUT_OF_SERVICE."
+    x-fr-ids:
+      - FR-DIN-004
+      - FR-WTR-008
+      - FR-ORD-019
+    x-permission: dining.session.transfer_combine
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/SessionId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/TransferSessionRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/DiningSession
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/dining-sessions/{sessionId}:combine-tables:
+  post:
+    tags:
+      - Dining
+    operationId: ord_combineTables
+    summary: Add tables to a session
+    description: "Combines tables into one session (FR-DIN-005). Errors: TABLE_OCCUPIED, TABLE_NOT_COMBINABLE."
+    x-fr-ids:
+      - FR-DIN-005
+      - FR-WTR-008
+    x-permission: dining.session.transfer_combine
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/SessionId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/CombineTablesRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/DiningSession
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/dining-sessions/{sessionId}:release-table:
+  post:
+    tags:
+      - Dining
+    operationId: ord_releaseTable
+    summary: Release one table of a combined session
+    description: The primary table cannot be released while it is the only table.
+    x-fr-ids:
+      - FR-DIN-005
+    x-permission: dining.session.transfer_combine
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/SessionId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/ReleaseTableRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/DiningSession
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/dining-sessions/{sessionId}:reassign-waiter:
+  post:
+    tags:
+      - Dining
+    operationId: ord_reassignSessionWaiter
+    summary: Reassign the session's waiter
+    description: New service requests and notifications go to the new waiter; earlier items keep their attribution (FR-DIN-006).
+    x-fr-ids:
+      - FR-DIN-006
+    x-permission: dining.session.reassign_waiter
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/SessionId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/ReassignWaiterRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/DiningSession
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/floor/zones/{zoneId}:reassign-waiter:
+  post:
+    tags:
+      - Dining
+    operationId: ord_reassignSectionWaiter
+    summary: Reassign a whole section to another waiter
+    description: Reassigns every open session in the zone (and future seating defaults) (FR-DIN-006).
+    x-fr-ids:
+      - FR-DIN-006
+    x-permission: dining.session.reassign_waiter
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/ZoneId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/ReassignSectionRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/ord.yaml#/components/schemas/DiningSession
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/dining-sessions/{sessionId}:request-bill:
+  post:
+    tags:
+      - Dining
+    operationId: ord_requestBill
+    summary: Request the bill for a session (staff)
+    description: OPEN → BILL_REQUESTED; the table shows BILL_REQUESTED and the waiter/cashier are notified. Printing and splitting the bill are billing operations (FR-WTR-009, bil).
+    x-fr-ids:
+      - FR-WTR-009
+      - FR-DIN-001
+    x-permission: dining.session.open_close
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/SessionId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/RequestBillRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/DiningSession
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/dining-sessions/{sessionId}:close:
+  post:
+    tags:
+      - Dining
+    operationId: ord_closeSession
+    summary: Close a settled session
+    description: "SETTLED → CLOSED; all guest tokens are revoked and the table becomes CLEANING (FR-DIN-007). Errors: SESSION_HAS_BALANCE."
+    x-fr-ids:
+      - FR-DIN-007
+      - FR-QR-005
+    x-permission: dining.session.open_close
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/SessionId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/DiningSession
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/dining-sessions/{sessionId}:cancel:
+  post:
+    tags:
+      - Dining
+    operationId: ord_cancelSession
+    summary: Cancel a session without orders
+    description: "OPEN → CANCELLED with a reason when there are no live orders; the table becomes AVAILABLE (FR-DIN-007 AC-4). Errors: SESSION_NOT_EMPTY."
+    x-fr-ids:
+      - FR-DIN-007
+    x-permission: dining.session.cancel
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/SessionId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/CancelSessionRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/DiningSession
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/dining-sessions/{sessionId}:revoke-guest-access:
+  post:
+    tags:
+      - Dining
+    operationId: ord_revokeGuestAccess
+    summary: Revoke all QR guest tokens of a session
+    description: Every browser of the session must scan again (and enter the PIN if enabled).
+    x-fr-ids:
+      - FR-QR-005
+    x-permission: dining.session.open_close
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/SessionId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/DiningSession
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/tables/{tableId}:set-state:
+  post:
+    tags:
+      - Dining
+    operationId: ord_setTableState
+    summary: Mark a table clean, or take it out of / back into service
+    description: CLEANING → AVAILABLE (MARK_CLEAN, FR-DIN-007 AC-3); OUT_OF_SERVICE with a reason, or back (FR-DIN-001 AC-3). A table with an open session cannot go out of service.
+    x-fr-ids:
+      - FR-DIN-001
+      - FR-DIN-007
+    x-permission: dining.table.set_state
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/TableId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/SetTableStateRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/FloorTable
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/service-requests:
+  get:
+    tags:
+      - Dining
+    operationId: ord_listServiceRequests
+    summary: Open service requests
+    description: Requests routed to the caller (assigned waiter, then section, then floor after escalation).
+    x-fr-ids:
+      - FR-DIN-008
+      - FR-WTR-005
+    x-permission: dining.service_request.handle
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/BranchIdQuery
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            $ref: ../components/ord.yaml#/components/schemas/ServiceRequestStatus
+      - name: mine
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/ord.yaml#/components/schemas/ServiceRequest
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+  post:
+    tags:
+      - Dining
+    operationId: ord_raiseServiceRequest
+    summary: Raise a service request for a session (staff)
+    description: "Staff-side entry, e.g. for a guest without a phone. Errors: SERVICE_REQUEST_ALREADY_OPEN."
+    x-fr-ids:
+      - FR-DIN-008
+    x-permission: dining.service_request.handle
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: ../components/ord.yaml#/components/schemas/RaiseServiceRequestRequest
+              - type: object
+                required:
+                  - diningSessionId
+                properties:
+                  diningSessionId:
+                    $ref: ../components/common.yaml#/components/schemas/Uuid
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/ServiceRequest
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/service-requests/{requestId}:acknowledge:
+  post:
+    tags:
+      - Dining
+    operationId: ord_acknowledgeServiceRequest
+    summary: Acknowledge a service request
+    description: Timestamps feed response-time reports (FR-DIN-009, FR-RPT-010).
+    x-fr-ids:
+      - FR-DIN-009
+    x-permission: dining.service_request.handle
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/ServiceRequestId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/ServiceRequest
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/service-requests/{requestId}:resolve:
+  post:
+    tags:
+      - Dining
+    operationId: ord_resolveServiceRequest
+    summary: Resolve a service request
+    description: Timestamps feed response-time reports (FR-DIN-009, FR-RPT-010).
+    x-fr-ids:
+      - FR-DIN-009
+    x-permission: dining.service_request.handle
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/ServiceRequestId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/ServiceRequest
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/service-requests/{requestId}:cancel:
+  post:
+    tags:
+      - Dining
+    operationId: ord_cancelServiceRequest
+    summary: Cancel a service request (staff)
+    description: Timestamps feed response-time reports (FR-DIN-009, FR-RPT-010).
+    x-fr-ids:
+      - FR-DIN-009
+    x-permission: dining.service_request.handle
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/ServiceRequestId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/ServiceRequest
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/tables/{tableId}/qr-code:
+  get:
+    tags:
+      - Dining
+    operationId: ord_getTableQrCode
+    summary: Get a table's current QR code
+    description: Current token version and URL (FR-QR-001).
+    x-fr-ids:
+      - FR-QR-001
+    x-permission: qr.code.manage
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/TableId
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/TableQrCode
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/tables/{tableId}/qr-code:regenerate:
+  post:
+    tags:
+      - Dining
+    operationId: ord_regenerateTableQrCode
+    summary: Regenerate (and so revoke) a table's QR code
+    description: "Increments org.dining_table.qr_token_version: printed codes of the old version resolve to the 'invalid code' page, and guest tokens issued from them are revoked (FR-QR-001 AC-2). There is no separate revoke: revoking is regenerating without printing."
+    x-fr-ids:
+      - FR-QR-001
+    x-permission: qr.code.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/TableId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/TableQrCode
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/qr-codes:print:
+  post:
+    tags:
+      - Dining
+    operationId: ord_printTableQrCodes
+    summary: Produce printable QR codes for tables
+    description: Asynchronous file job (PDF of labelled table tents, PNG or SVG) with brand logo, table number and EN/BN instructions (FR-QR-001 AC-1).
+    x-fr-ids:
+      - FR-QR-001
+    x-permission: qr.code.manage
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/StaffSession
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/PrintQrCodesRequest
+    responses:
+      "202":
+        description: Accepted
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/FileJob
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/guest/sessions:
+  post:
+    tags:
+      - Dining
+    operationId: ord_startGuestSession
+    summary: Exchange a table token for a guest session
+    description: "Validates the signed table token. With an OPEN session (or AUTO_OPEN, which opens one at the first round) it sets the guest token as an HttpOnly cookie and never returns it in a URL (FR-QR-005 AC-3). Under STAFF_OPENS without a session the guest can browse but not order (blockedReason NO_SESSION). Rate limited per IP and table (FR-QR-014). Errors: GUEST_TABLE_TOKEN_INVALID."
+    security: []
+    x-fr-ids:
+      - FR-QR-002
+      - FR-QR-004
+      - FR-QR-005
+      - FR-QR-014
+      - FR-IAM-011
+    x-permission: public
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/StartGuestSessionRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/GuestContext
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "429":
+        $ref: ../components/errors.yaml#/components/responses/TooManyRequests
+/api/v1/guest/session:
+  get:
+    tags:
+      - Dining
+    operationId: ord_getGuestSession
+    summary: Guest view of the table's session
+    description: All rounds of the session from every guest and from staff, with guest-safe statuses; the polling fallback when WebSocket is blocked (FR-QR-009 AC-2).
+    security:
+      - guestSession: []
+    x-fr-ids:
+      - FR-QR-005
+      - FR-QR-006
+      - FR-QR-009
+      - FR-QR-010
+    x-permission: guest-session
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/GuestSessionView
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "410":
+        $ref: ../components/errors.yaml#/components/responses/Gone
+      "429":
+        $ref: ../components/errors.yaml#/components/responses/TooManyRequests
+/api/v1/guest/session:verify-pin:
+  post:
+    tags:
+      - Dining
+    operationId: ord_verifyGuestPin
+    summary: Verify the session PIN
+    description: "Five wrong PINs lock this browser out and alert the waiter (FR-QR-005 AC-2). Errors: GUEST_PIN_INVALID, GUEST_PIN_LOCKED."
+    security:
+      - guestSession: []
+    x-fr-ids:
+      - FR-QR-005
+      - FR-QR-014
+    x-permission: guest-session
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/VerifyGuestPinRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/GuestContext
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "410":
+        $ref: ../components/errors.yaml#/components/responses/Gone
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "429":
+        $ref: ../components/errors.yaml#/components/responses/TooManyRequests
+/api/v1/guest/orders:
+  post:
+    tags:
+      - Dining
+    operationId: ord_submitGuestOrder
+    summary: Submit a QR round
+    description: "Calls the same intake as submitOrder with channel QR, fulfillment DINE_IN and the guest's session. The first round of a session always waits for staff acceptance; later rounds follow the auto-accept setting and the value/quantity caps (FR-QR-008, FR-QR-014 AC-2). A double tap creates one order (Idempotency-Key). Errors: SESSION_NOT_OPEN, GUEST_PIN_REQUIRED, ITEM_UNAVAILABLE (cart preserved), MODIFIER_REQUIRED, ORDER_PRICE_CHANGED, SESSION_BILL_REQUESTED, CHANNEL_DISABLED."
+    security:
+      - guestSession: []
+    x-fr-ids:
+      - FR-QR-004
+      - FR-QR-007
+      - FR-QR-008
+      - FR-QR-014
+      - FR-ORD-001
+      - FR-ORD-002
+      - FR-ORD-003
+      - FR-ORD-005
+    x-permission: guest-session
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/GuestSubmitOrderRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/GuestOrder
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "410":
+        $ref: ../components/errors.yaml#/components/responses/Gone
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "429":
+        $ref: ../components/errors.yaml#/components/responses/TooManyRequests
+/api/v1/guest/service-requests:
+  post:
+    tags:
+      - Dining
+    operationId: ord_raiseGuestServiceRequest
+    summary: Raise a service request from the QR page
+    description: "Creates an OPEN request routed to the assigned waiter; at most one OPEN request per type, and a per-type rate limit (FR-QR-010 AC-2). Errors: SERVICE_REQUEST_ALREADY_OPEN."
+    security:
+      - guestSession: []
+    x-fr-ids:
+      - FR-QR-010
+      - FR-DIN-008
+      - FR-QR-014
+    x-permission: guest-session
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/RaiseServiceRequestRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/ServiceRequest
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "410":
+        $ref: ../components/errors.yaml#/components/responses/Gone
+      "429":
+        $ref: ../components/errors.yaml#/components/responses/TooManyRequests
+/api/v1/guest/service-requests/{requestId}:cancel:
+  post:
+    tags:
+      - Dining
+    operationId: ord_cancelGuestServiceRequest
+    summary: Cancel own service request
+    description: OPEN → CANCELLED by the guest.
+    security:
+      - guestSession: []
+    x-fr-ids:
+      - FR-DIN-009
+      - FR-QR-010
+    x-permission: guest-session
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/ord.yaml#/components/parameters/ServiceRequestId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/ServiceRequest
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "410":
+        $ref: ../components/errors.yaml#/components/responses/Gone
+      "429":
+        $ref: ../components/errors.yaml#/components/responses/TooManyRequests
+/api/v1/guest/session:request-bill:
+  post:
+    tags:
+      - Dining
+    operationId: ord_requestGuestBill
+    summary: Request the bill from the QR page
+    description: Sets the session BILL_REQUESTED and notifies the waiter; the split preference is a note for staff (FR-QR-011 AC-2/3).
+    security:
+      - guestSession: []
+    x-fr-ids:
+      - FR-QR-011
+    x-permission: guest-session
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ord.yaml#/components/schemas/RequestBillRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/GuestSessionView
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "410":
+        $ref: ../components/errors.yaml#/components/responses/Gone
+      "429":
+        $ref: ../components/errors.yaml#/components/responses/TooManyRequests
+/api/v1/guest/bill:
+  get:
+    tags:
+      - Dining
+    operationId: ord_getGuestBill
+    summary: View the current bill
+    description: Current checks, or a server-computed running total before a check exists (FR-QR-011 AC-1). Payment from the QR page is R2 (PAY mode).
+    security:
+      - guestSession: []
+    x-fr-ids:
+      - FR-QR-011
+    x-permission: guest-session
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ord.yaml#/components/schemas/GuestBill
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "410":
+        $ref: ../components/errors.yaml#/components/responses/Gone
+      "429":
+        $ref: ../components/errors.yaml#/components/responses/TooManyRequests

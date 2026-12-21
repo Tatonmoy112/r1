@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/audit.partition.default_not_empty/v1",
+  "title": "Audit default partition has rows",
+  "description": "Operations alert: rows landed in aud.audit_entry_default because a monthly partition is missing. Platform-level (tenantId null).",
+  "x-fr-ids": [
+    "FR-AUD-005",
+    "FR-AUD-001"
+  ],
+  "x-producer": "audit",
+  "x-consumers": [
+    "platform"
+  ],
+  "x-aggregate": "audit_partition",
+  "x-realtime-rooms": [
+    "none"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "audit.partition.default_not_empty"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rowCount",
+            "oldestOccurredAt",
+            "newestOccurredAt"
+          ],
+          "properties": {
+            "rowCount": {
+              "type": "integer"
+            },
+            "oldestOccurredAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "newestOccurredAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-1067-7103-8103-000000000103",
+      "type": "audit.partition.default_not_empty",
+      "version": 1,
+      "tenantId": null,
+      "branchId": null,
+      "aggregate": {
+        "type": "audit_partition",
+        "id": "0193a1b2-11f7-7503-8503-000000000503",
+        "version": 1
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1323-7803-8803-000000000803",
+      "causationId": "0193a1b2-1387-7903-8903-000000000903",
+      "actor": {
+        "kind": "SYSTEM",
+        "userId": null,
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "rowCount": 42,
+        "oldestOccurredAt": "2027-02-01T00:00:03Z",
+        "newestOccurredAt": "2027-02-01T00:09:58Z"
+      }
+    }
+  ]
+}

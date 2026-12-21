@@ -9,3 +9,6 @@ Thumbs.db
 node_modules/
 .env
 .env.*
+
+# private OpenAPI builds of parallel authors (tools/doc-qa/build-openapi.mjs OPENAPI_OUT)
+docs/13-detailed-design/api/.openapi.*.yaml

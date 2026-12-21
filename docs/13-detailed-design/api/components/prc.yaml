@@ -1,0 +1,614 @@
+# Pricing (PRC) components — referenced from ../paths/prc.yaml. DDL: data-model/sql/110_prc.sql, data-model/prc.md.
+# Rates are Percent (numeric(6,3): 5 = 5%). Dates of tax rules are branch-local LocalDate (effectiveFrom inclusive, effectiveTo exclusive).
+x-error-codes:
+  - { code: TAX_RULE_OVERLAP, http: 422, meaning: "Another rule of the same profile, category and tax type is in force in an overlapping [effectiveFrom, effectiveTo) range.", fr: [FR-PRC-003] }
+  - { code: TAX_RULE_IMMUTABLE, http: 409, meaning: "A used rate is never edited: only isEnabled and effectiveTo may change; add a new rule for a new rate.", fr: [FR-PRC-003, FR-PRC-004] }
+  - { code: TAX_EFFECTIVE_DATE_IN_PAST, http: 422, meaning: "Rate, profile assignment and price-mode changes take effect today or later in the branch time zone; history is never rewritten.", fr: [FR-PRC-003] }
+  - { code: TAX_PROFILE_NOT_ASSIGNED, http: 422, meaning: "The branch has no tax profile in force at the pricing time (go-live checklist).", fr: [FR-PRC-003] }
+  - { code: TAX_CATEGORY_IN_USE, http: 409, meaning: "The tax category is used by a product or a charge rule and cannot be archived.", fr: [FR-PRC-003] }
+  - { code: PRICE_LIST_SCOPE_INVALID, http: 422, meaning: "Scope fields do not match scopeKind (TENANT: none; BRAND: brandId; BRANCH: branchId, and the branch must serve the brand when brandId is set).", fr: [FR-PRC-001] }
+  - { code: PRICE_LIST_ENTRY_TARGET_INVALID, http: 422, meaning: "An entry's target does not exist in the catalog with that targetKind, or belongs to a brand outside the list's scope.", fr: [FR-PRC-001] }
+  - { code: PRICE_LIST_AMBIGUOUS, http: 422, meaning: "Two price lists with the same specificity, priority and overlapping validity price the same target; resolve before publishing (BR-PRC-002).", fr: [FR-PRC-001] }
+  - { code: CHARGE_RULE_INVALID, http: 422, meaning: "Charge rule fields are inconsistent: PERCENT needs ratePercent, FIXED_* needs amount; PACKAGING never applies to DINE_IN (BR-PRC-011); DELIVERY is R2.", fr: [FR-PRC-005, FR-PRC-006] }
+  - { code: PRICING_SNAPSHOT_NOT_PUBLISHED, http: 404, meaning: "The branch has no published pricing snapshot yet (it is built by the first catalog publish).", fr: [FR-PRC-012] }
+  - { code: PRICING_ITEM_UNAVAILABLE, http: 422, meaning: "A quoted line refers to a product, variant or modifier that is not in the branch's published catalog, or is not allowed for this channel or fulfillment type.", fr: [FR-PRC-012] }
+components:
+  schemas:
+    PriceMode: { type: string, enum: [TAX_EXCLUSIVE, TAX_INCLUSIVE] }
+    TaxType: { type: string, enum: [VAT, SD] }
+    TaxableBase: { type: string, enum: [NET, NET_PLUS_SD], description: "NET_PLUS_SD = VAT charged on the net amount plus SD (Q-112)." }
+    FulfillmentTypes:
+      type: array
+      items: { $ref: "./common.yaml#/components/schemas/FulfillmentType" }
+      uniqueItems: true
+    TaxCategory:
+      type: object
+      required: [id, code, name]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        code: { type: string, pattern: "^[A-Z][A-Z0-9_]{0,31}$", examples: [STANDARD_FOOD] }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        archivedAt: { type: [string, "null"], format: date-time }
+    TaxCategoryRequest:
+      type: object
+      required: [code, name]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        code: { type: string, pattern: "^[A-Z][A-Z0-9_]{0,31}$" }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+    TaxRule:
+      type: object
+      required: [id, taxCategoryId, taxType, ratePercent, taxableBase, calcOrder, fulfillmentTypes, isEnabled, effectiveFrom]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        taxProfileId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        taxCategoryId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        taxType: { $ref: "#/components/schemas/TaxType" }
+        ratePercent: { $ref: "./common.yaml#/components/schemas/Percent" }
+        taxableBase: { $ref: "#/components/schemas/TaxableBase" }
+        calcOrder: { type: integer, minimum: 1 }
+        fulfillmentTypes: { $ref: "#/components/schemas/FulfillmentTypes", description: "Empty = all fulfillment types." }
+        isEnabled: { type: boolean }
+        effectiveFrom: { $ref: "./common.yaml#/components/schemas/LocalDate" }
+        effectiveTo: { type: [string, "null"], format: date, description: "Exclusive end date, branch time zone." }
+    AddTaxRuleRequest:
+      type: object
+      required: [id, taxCategoryId, taxType, ratePercent, effectiveFrom]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        taxCategoryId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        taxType: { $ref: "#/components/schemas/TaxType" }
+        ratePercent: { $ref: "./common.yaml#/components/schemas/Percent" }
+        taxableBase: { $ref: "#/components/schemas/TaxableBase" }
+        calcOrder: { type: integer, minimum: 1, default: 1 }
+        fulfillmentTypes: { $ref: "#/components/schemas/FulfillmentTypes" }
+        isEnabled: { type: boolean, default: true }
+        effectiveFrom: { $ref: "./common.yaml#/components/schemas/LocalDate" }
+        effectiveTo: { type: [string, "null"], format: date }
+        closePreviousRuleId: { type: [string, "null"], format: uuid, description: "Rate change: the rule to close at effectiveFrom in the same transaction." }
+    UpdateTaxRuleRequest:
+      type: object
+      description: Only these fields can change once a rule exists (SI-PRC-02).
+      properties:
+        isEnabled: { type: boolean }
+        effectiveTo: { type: [string, "null"], format: date }
+    TaxProfileTemplate:
+      type: object
+      required: [id, code, name, isDefault, rules]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        code: { type: string, examples: [RESTAURANT_STANDARD] }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        description: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        isDefault: { type: boolean }
+        reviewedOn: { type: [string, "null"], format: date, description: "Last review against NBR rules ([Verify] G-TAX)." }
+        sourceRef: { type: [string, "null"] }
+        rules:
+          type: array
+          items:
+            type: object
+            required: [taxCategoryCode, taxType, ratePercent, taxableBase, calcOrder, isEnabled, effectiveFrom]
+            properties:
+              taxCategoryCode: { type: string }
+              taxType: { $ref: "#/components/schemas/TaxType" }
+              ratePercent: { $ref: "./common.yaml#/components/schemas/Percent" }
+              taxableBase: { $ref: "#/components/schemas/TaxableBase" }
+              calcOrder: { type: integer }
+              fulfillmentTypes: { $ref: "#/components/schemas/FulfillmentTypes" }
+              isEnabled: { type: boolean }
+              effectiveFrom: { $ref: "./common.yaml#/components/schemas/LocalDate" }
+              effectiveTo: { type: [string, "null"], format: date }
+    TaxProfile:
+      type: object
+      required: [id, code, name, rules, version]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        code: { type: string }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        templateId: { type: [string, "null"], format: uuid }
+        rules: { type: array, items: { $ref: "#/components/schemas/TaxRule" } }
+        archivedAt: { type: [string, "null"], format: date-time }
+        version: { $ref: "./common.yaml#/components/schemas/Version" }
+    CreateTaxProfileRequest:
+      type: object
+      description: With templateId, the template's rules are copied (categories created by code when missing). Onboarding uses the default template (RESTAURANT_STANDARD, VAT 5%).
+      required: [id, code, name]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        code: { type: string, pattern: "^[A-Z][A-Z0-9_]{0,31}$" }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        templateId: { type: [string, "null"], format: uuid }
+    BranchTaxProfileAssignment:
+      type: object
+      required: [id, branchId, taxProfileId, effectiveFrom, createdByUserId]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        branchId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        taxProfileId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        effectiveFrom: { $ref: "./common.yaml#/components/schemas/LocalDate" }
+        createdByUserId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+    AssignBranchTaxProfileRequest:
+      type: object
+      required: [id, taxProfileId, effectiveFrom]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        taxProfileId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        effectiveFrom: { $ref: "./common.yaml#/components/schemas/LocalDate" }
+    PriceModePeriod:
+      type: object
+      required: [id, priceMode, effectiveFrom]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        priceMode: { $ref: "#/components/schemas/PriceMode" }
+        effectiveFrom: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+        createdByUserId: { type: [string, "null"], format: uuid }
+    PriceModeState:
+      type: object
+      required: [current, periods]
+      properties:
+        current: { $ref: "#/components/schemas/PriceMode", description: "TAX_EXCLUSIVE when no period exists (BR-PRC-006)." }
+        periods: { type: array, items: { $ref: "#/components/schemas/PriceModePeriod" } }
+    SchedulePriceModeRequest:
+      type: object
+      required: [id, priceMode, effectiveFrom]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        priceMode: { $ref: "#/components/schemas/PriceMode" }
+        effectiveFrom: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+    PriceList:
+      type: object
+      required: [id, name, scopeKind, priority, isActive, version]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        scopeKind: { type: string, enum: [TENANT, BRAND, BRANCH] }
+        brandId: { type: [string, "null"], format: uuid }
+        branchId: { type: [string, "null"], format: uuid }
+        channel: { $ref: "./common.yaml#/components/schemas/Channel" }
+        fulfillmentType: { $ref: "./common.yaml#/components/schemas/FulfillmentType" }
+        priority: { type: integer }
+        validFrom: { type: [string, "null"], format: date-time }
+        validTo: { type: [string, "null"], format: date-time }
+        isActive: { type: boolean }
+        entryCount: { type: integer, readOnly: true }
+        archivedAt: { type: [string, "null"], format: date-time }
+        version: { $ref: "./common.yaml#/components/schemas/Version" }
+    PriceListRequest:
+      type: object
+      required: [name, scopeKind]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        scopeKind: { type: string, enum: [TENANT, BRAND, BRANCH] }
+        brandId: { type: [string, "null"], format: uuid }
+        branchId: { type: [string, "null"], format: uuid }
+        channel: { $ref: "./common.yaml#/components/schemas/Channel" }
+        fulfillmentType: { $ref: "./common.yaml#/components/schemas/FulfillmentType" }
+        priority: { type: integer, default: 0 }
+        validFrom: { type: [string, "null"], format: date-time }
+        validTo: { type: [string, "null"], format: date-time }
+        isActive: { type: boolean, default: true }
+    PriceListEntry:
+      type: object
+      required: [id, targetKind, targetId, price]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        targetKind: { type: string, enum: [PRODUCT, VARIANT, MODIFIER] }
+        targetId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        price: { $ref: "./common.yaml#/components/schemas/Money", description: "Unit price (PRODUCT, VARIANT) or price delta (MODIFIER)." }
+    BatchPriceListEntriesRequest:
+      type: object
+      description: Upserts entries by target and soft-removes others (removed_at). Applied atomically; the change reaches channels with the next pricing snapshot.
+      properties:
+        upsert: { type: array, items: { $ref: "#/components/schemas/PriceListEntry" } }
+        remove:
+          type: array
+          items:
+            type: object
+            required: [targetKind, targetId]
+            properties:
+              targetKind: { type: string, enum: [PRODUCT, VARIANT, MODIFIER] }
+              targetId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+    ChargeRule:
+      type: object
+      required: [id, kind, name, calcMethod, channels, fulfillmentTypes, isWaivable, priority, isActive, version]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        branchId: { type: [string, "null"], format: uuid, description: "null = all branches of the tenant." }
+        kind: { type: string, enum: [SERVICE, PACKAGING, DELIVERY], description: "DELIVERY is R2." }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        calcMethod: { type: string, enum: [PERCENT, FIXED_PER_ORDER, FIXED_PER_ITEM], description: "FIXED_PER_ITEM counts products with isPackagingUnit (FR-PRC-006)." }
+        ratePercent: { oneOf: [{ $ref: "./common.yaml#/components/schemas/Percent" }, { type: "null" }] }
+        amount: { oneOf: [{ $ref: "./common.yaml#/components/schemas/Money" }, { type: "null" }] }
+        channels: { type: array, items: { $ref: "./common.yaml#/components/schemas/Channel" }, description: "Empty = all channels." }
+        fulfillmentTypes: { $ref: "#/components/schemas/FulfillmentTypes", description: "Empty = all (PACKAGING never DINE_IN)." }
+        minGuests: { type: [integer, "null"], minimum: 1 }
+        taxCategoryId: { type: [string, "null"], format: uuid, description: "Set = the charge is taxable in that category." }
+        isWaivable: { type: boolean }
+        priority: { type: integer }
+        validFrom: { type: [string, "null"], format: date-time }
+        validTo: { type: [string, "null"], format: date-time }
+        isActive: { type: boolean }
+        archivedAt: { type: [string, "null"], format: date-time }
+        version: { $ref: "./common.yaml#/components/schemas/Version" }
+    ChargeRuleRequest:
+      type: object
+      required: [kind, name, calcMethod]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        branchId: { type: [string, "null"], format: uuid }
+        kind: { type: string, enum: [SERVICE, PACKAGING, DELIVERY] }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        calcMethod: { type: string, enum: [PERCENT, FIXED_PER_ORDER, FIXED_PER_ITEM] }
+        ratePercent: { oneOf: [{ $ref: "./common.yaml#/components/schemas/Percent" }, { type: "null" }] }
+        amount: { oneOf: [{ $ref: "./common.yaml#/components/schemas/Money" }, { type: "null" }] }
+        channels: { type: array, items: { $ref: "./common.yaml#/components/schemas/Channel" } }
+        fulfillmentTypes: { $ref: "#/components/schemas/FulfillmentTypes" }
+        minGuests: { type: [integer, "null"], minimum: 1 }
+        taxCategoryId: { type: [string, "null"], format: uuid }
+        isWaivable: { type: boolean, default: true }
+        priority: { type: integer, default: 0 }
+        validFrom: { type: [string, "null"], format: date-time }
+        validTo: { type: [string, "null"], format: date-time }
+        isActive: { type: boolean, default: true }
+    PricingSnapshotSummary:
+      type: object
+      required: [id, branchId, snapshotNo, status, contentSha256, minCalculatorVersion, triggerKind, publishedAt]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        branchId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        snapshotNo: { type: integer, minimum: 1 }
+        status: { type: string, enum: [PUBLISHED, SUPERSEDED] }
+        catalogVersionId: { type: [string, "null"], format: uuid }
+        contentSha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+        minCalculatorVersion: { type: string, pattern: "^\\d+\\.\\d+\\.\\d+$", description: "Devices with an older calculator must update (NFR-UPG-002)." }
+        triggerKind: { type: string, enum: [CATALOG_PUBLISH, PRICE_CHANGE, TAX_CHANGE, CHARGE_CHANGE, MODE_CHANGE, SCHEDULED] }
+        publishedAt: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+        supersededAt: { type: [string, "null"], format: date-time }
+    PricingSnapshotContent:
+      type: object
+      description: |
+        rulesSnapshot input of the shared calculator (packages/domain, ADR-009), schemaVersion 1. Contains everything a device needs
+        to price offline exactly like the server (FR-PRC-004 AC-3): price mode, resolved price lists, tax profile rules with
+        effective dates, charge rules, discount reasons and limits, rounding settings.
+      required: [schemaVersion, branchId, currency, timeZone, priceModePeriods, priceLists, taxProfiles, chargeRules, discountReasons, settings]
+      properties:
+        schemaVersion: { type: integer, const: 1 }
+        branchId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        currency: { $ref: "./common.yaml#/components/schemas/CurrencyCode" }
+        timeZone: { type: string }
+        priceModePeriods: { type: array, items: { $ref: "#/components/schemas/PriceModePeriod" } }
+        priceLists:
+          type: array
+          description: Lists applicable to the branch, already filtered by scope, with entries.
+          items:
+            allOf:
+              - { $ref: "#/components/schemas/PriceList" }
+              - type: object
+                required: [entries]
+                properties:
+                  entries: { type: array, items: { $ref: "#/components/schemas/PriceListEntry" } }
+        taxProfiles:
+          type: array
+          description: Profiles assigned to the branch with their effective-from dates and rules (current and future).
+          items:
+            type: object
+            required: [effectiveFrom, profile]
+            properties:
+              effectiveFrom: { $ref: "./common.yaml#/components/schemas/LocalDate" }
+              profile: { $ref: "#/components/schemas/TaxProfile" }
+        taxCategoryCodes:
+          type: object
+          description: taxCategoryId → code.
+          additionalProperties: { type: string }
+        chargeRules: { type: array, items: { $ref: "#/components/schemas/ChargeRule" } }
+        discountReasons:
+          type: array
+          description: aud.reason_code rows with actionType DISCOUNT.
+          items:
+            type: object
+            required: [code, label, appliesTo, isComp, requiresNote]
+            properties:
+              code: { type: string }
+              label: { $ref: "./common.yaml#/components/schemas/I18nText" }
+              appliesTo: { type: string, enum: [ITEM, ORDER, BOTH] }
+              isComp: { type: boolean }
+              requiresNote: { type: boolean }
+        settings:
+          type: object
+          required: [serviceChargeTaxable, cashRoundingUnit, roundAllMethods, maxManualDiscountPercentByRole]
+          properties:
+            serviceChargeTaxable: { type: boolean, description: "pricing.service_charge_taxable (default true, Q-154)." }
+            cashRoundingUnit: { type: integer, description: "pricing.cash_rounding_unit in poisha; 0 = off." }
+            roundAllMethods: { type: boolean, description: "pricing.round_all_methods." }
+            maxManualDiscountPercentByRole:
+              type: object
+              description: pricing.max_manual_discount_percent (role code → percent).
+              additionalProperties: { $ref: "./common.yaml#/components/schemas/Percent" }
+            offlineMaxDiscountPercent: { oneOf: [{ $ref: "./common.yaml#/components/schemas/Percent" }, { type: "null" }] }
+            maxManualOrderDiscountsPerCheck: { type: integer, default: 1 }
+            taxNotice: { $ref: "./common.yaml#/components/schemas/I18nText" }
+    PricingSnapshot:
+      allOf:
+        - { $ref: "#/components/schemas/PricingSnapshotSummary" }
+        - type: object
+          required: [content]
+          properties:
+            content: { $ref: "#/components/schemas/PricingSnapshotContent" }
+    QuoteDiscount:
+      type: object
+      required: [kind, reasonCode]
+      properties:
+        kind: { type: string, enum: [PERCENT, FIXED] }
+        percent: { oneOf: [{ $ref: "./common.yaml#/components/schemas/Percent" }, { type: "null" }] }
+        amount: { oneOf: [{ $ref: "./common.yaml#/components/schemas/Money" }, { type: "null" }] }
+        reasonCode: { type: string, description: "aud.reason_code code with actionType DISCOUNT." }
+    QuoteRequest:
+      type: object
+      description: Cart to price. Device and staff principals may pass branchId; guests are priced for their session's branch and channel QR.
+      required: [channel, fulfillmentType, lines]
+      properties:
+        branchId: { type: [string, "null"], format: uuid }
+        channel: { $ref: "./common.yaml#/components/schemas/Channel" }
+        fulfillmentType: { $ref: "./common.yaml#/components/schemas/FulfillmentType" }
+        guestCount: { type: [integer, "null"], minimum: 1, maximum: 99 }
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: object
+            required: [lineId, productId, quantity]
+            properties:
+              lineId: { $ref: "./common.yaml#/components/schemas/Uuid", description: "Client id of the cart line (becomes the order item id)." }
+              productId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+              variantId: { type: [string, "null"], format: uuid }
+              quantity: { type: integer, minimum: 1, maximum: 999, description: "Whole units only (CR-001: no fractional quantities)." }
+              modifiers:
+                type: array
+                items:
+                  type: object
+                  required: [modifierId]
+                  properties:
+                    modifierId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+                    quantity: { type: integer, minimum: 1, default: 1 }
+              discount: { $ref: "#/components/schemas/QuoteDiscount" }
+        orderDiscount: { $ref: "#/components/schemas/QuoteDiscount" }
+        waiveServiceCharge: { type: boolean, default: false }
+        clientQuoteHash: { type: [string, "null"], pattern: "^[0-9a-f]{64}$", description: "Hash of the client's own quote; the response says whether it matches." }
+    TaxLine:
+      type: object
+      required: [taxType, ratePercent, isInclusive, taxableBase, amount]
+      properties:
+        taxType: { $ref: "#/components/schemas/TaxType" }
+        ratePercent: { $ref: "./common.yaml#/components/schemas/Percent" }
+        isInclusive: { type: boolean }
+        taxableBase: { $ref: "./common.yaml#/components/schemas/Money" }
+        amount: { $ref: "./common.yaml#/components/schemas/Money" }
+    PricedLine:
+      type: object
+      description: The line snapshot that ordering stores on ord.order_item at submission (FR-PRC-013).
+      required: [lineId, productId, skuSnapshot, nameSnapshot, quantity, unitPrice, priceSource, modifiers, gross, discount, net, taxes, tax, total, taxCategoryCode]
+      properties:
+        lineId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        productId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        variantId: { type: [string, "null"], format: uuid }
+        skuSnapshot: { type: string }
+        nameSnapshot: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        variantNameSnapshot: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        quantity: { type: integer }
+        unitPrice: { $ref: "./common.yaml#/components/schemas/Money" }
+        priceSource: { type: string, enum: [BASE, PRICE_LIST] }
+        priceListId: { type: [string, "null"], format: uuid }
+        modifiers:
+          type: array
+          items:
+            type: object
+            required: [modifierId, nameSnapshot, quantity, unitPriceDelta]
+            properties:
+              modifierId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+              nameSnapshot: { $ref: "./common.yaml#/components/schemas/I18nText" }
+              quantity: { type: integer }
+              unitPriceDelta: { $ref: "./common.yaml#/components/schemas/Money" }
+        gross: { $ref: "./common.yaml#/components/schemas/Money" }
+        discount: { $ref: "./common.yaml#/components/schemas/Money", description: "Line discount plus its share of the order discount (BR-PRC-008)." }
+        net: { $ref: "./common.yaml#/components/schemas/Money" }
+        taxCategoryCode: { type: string }
+        taxes: { type: array, items: { $ref: "#/components/schemas/TaxLine" } }
+        tax: { $ref: "./common.yaml#/components/schemas/Money" }
+        total: { $ref: "./common.yaml#/components/schemas/Money" }
+    PricedCharge:
+      type: object
+      required: [chargeRuleId, kind, name, amount, taxes, isWaivable]
+      properties:
+        chargeRuleId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        kind: { type: string, enum: [SERVICE, PACKAGING, DELIVERY] }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        amount: { $ref: "./common.yaml#/components/schemas/Money" }
+        taxes: { type: array, items: { $ref: "#/components/schemas/TaxLine" } }
+        isWaivable: { type: boolean }
+        waived: { type: boolean, default: false }
+    Quote:
+      type: object
+      description: |
+        Server-authoritative priced result (FR-PRC-012), computed with the same calculator version devices use. Order of calculation:
+        line discounts → order discount allocated pro-rata → service charge → packaging → tax per line and charge → (cash rounding at payment).
+      required: [branchId, catalogVersionId, pricingSnapshotId, calculatorVersion, priceMode, lines, charges, subtotal, discountTotal, chargeTotal, taxTotal, total, quoteHash, computedAt]
+      properties:
+        branchId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        catalogVersionId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        pricingSnapshotId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        calculatorVersion: { type: string, pattern: "^\\d+\\.\\d+\\.\\d+$" }
+        priceMode: { $ref: "#/components/schemas/PriceMode" }
+        lines: { type: array, items: { $ref: "#/components/schemas/PricedLine" } }
+        charges: { type: array, items: { $ref: "#/components/schemas/PricedCharge" } }
+        subtotal: { $ref: "./common.yaml#/components/schemas/Money" }
+        discountTotal: { $ref: "./common.yaml#/components/schemas/Money" }
+        chargeTotal: { $ref: "./common.yaml#/components/schemas/Money" }
+        taxTotal: { $ref: "./common.yaml#/components/schemas/Money" }
+        total: { $ref: "./common.yaml#/components/schemas/Money", description: "Exact total; cash rounding is applied at payment (FR-PRC-011)." }
+        cashPayable: { $ref: "./common.yaml#/components/schemas/Money", description: "Total after cash rounding with pricing.cash_rounding_unit." }
+        cashRounding: { $ref: "./common.yaml#/components/schemas/Money", description: "Rounding adjustment line (negative or positive), outside the VAT base (BR-PRC-018)." }
+        approvalRequired: { type: boolean, description: "A discount exceeds the caller's role limit; submitting needs a manager approval (FR-PRC-008)." }
+        quoteHash: { type: string, pattern: "^[0-9a-f]{64}$", description: "Hash the customer confirms; ordering compares it at submission (FR-PRC-014)." }
+        clientQuoteMatches: { type: [boolean, "null"] }
+        computedAt: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+  responses:
+    TaxCategoryResponse:
+      description: Tax category
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/TaxCategory" } } }
+    TaxCategoryListResponse:
+      description: Tax categories
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/TaxCategory" } } } }
+    TaxProfileTemplateListResponse:
+      description: Platform tax profile templates
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/TaxProfileTemplate" } } } }
+    TaxProfileResponse:
+      description: Tax profile with rules
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/TaxProfile" } } }
+    TaxProfileListResponse:
+      description: Tax profiles
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/TaxProfile" } } } }
+    TaxRuleResponse:
+      description: Tax rule
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/TaxRule" } } }
+    BranchTaxProfileListResponse:
+      description: Tax profile assignments of a branch over time
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/BranchTaxProfileAssignment" } } } }
+    BranchTaxProfileResponse:
+      description: New tax profile assignment
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/BranchTaxProfileAssignment" } } }
+    PriceModeResponse:
+      description: Current price mode and its periods
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/PriceModeState" } } }
+    PriceListResponse:
+      description: Price list
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/PriceList" } } }
+    PriceListListResponse:
+      description: Price lists
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/PriceList" } }
+                  meta: { $ref: "./common.yaml#/components/schemas/PageMeta" }
+    PriceListEntryListResponse:
+      description: Active entries of a price list
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/PriceListEntry" } }
+                  meta: { $ref: "./common.yaml#/components/schemas/PageMeta" }
+    ChargeRuleResponse:
+      description: Charge rule
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/ChargeRule" } } }
+    ChargeRuleListResponse:
+      description: Charge rules
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/ChargeRule" } } } }
+    PricingSnapshotResponse:
+      description: Current pricing snapshot of the device's branch
+      headers:
+        ETag: { description: "\"<contentSha256>\" of the snapshot.", schema: { type: string } }
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/PricingSnapshot" } } }
+    PricingSnapshotListResponse:
+      description: Pricing snapshots of a branch
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/PricingSnapshotSummary" } }
+                  meta: { $ref: "./common.yaml#/components/schemas/PageMeta" }
+    QuoteResponse:
+      description: Priced cart
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/Quote" } } }
+  parameters:
+    TaxCategoryId: { name: taxCategoryId, in: path, required: true, schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    TaxProfileId: { name: taxProfileId, in: path, required: true, schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    TaxRuleId: { name: taxRuleId, in: path, required: true, schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    PriceListId: { name: priceListId, in: path, required: true, schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    ChargeRuleId: { name: chargeRuleId, in: path, required: true, schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    BranchIdPath: { name: branchId, in: path, required: true, schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    BranchIdQuery: { name: branchId, in: query, required: false, schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    IncludeArchived: { name: includeArchived, in: query, required: false, schema: { type: boolean, default: false } }
+    ScopeKindQuery: { name: scopeKind, in: query, required: false, schema: { type: string, enum: [TENANT, BRAND, BRANCH] } }
+    ChargeKindQuery: { name: kind, in: query, required: false, schema: { type: string, enum: [SERVICE, PACKAGING, DELIVERY] } }

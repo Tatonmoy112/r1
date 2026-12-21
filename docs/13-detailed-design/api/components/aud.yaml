@@ -1,0 +1,609 @@
+# AUD — audit log, exports, retention, reason codes (D-03, fork A1).
+x-error-codes:
+  - code: REASON_REQUIRED
+    http: 422
+    meaning: The action needs a reason code from the list for its action type. Other contexts reuse this code.
+    fr:
+      - FR-AUD-003
+  - code: REASON_NOTE_REQUIRED
+    http: 422
+    meaning: The chosen reason code requires a note (e.g. OTHER).
+    fr:
+      - FR-AUD-003
+  - code: REASON_CODE_UNKNOWN
+    http: 422
+    meaning: The reason code does not exist, is archived, or belongs to another action type.
+    fr:
+      - FR-AUD-003
+  - code: REASON_CODE_TAKEN
+    http: 409
+    meaning: The code already exists for this action type.
+    fr:
+      - FR-AUD-003
+      - FR-PRC-008
+  - code: REASON_CODE_SYSTEM
+    http: 422
+    meaning: System reason codes cannot be archived or have their code changed.
+    fr:
+      - FR-AUD-003
+  - code: AUDIT_RANGE_TOO_LARGE
+    http: 422
+    meaning: The export or archive range is longer than allowed (default 366 days) or exceeds the row cap; narrow the filters.
+    fr:
+      - FR-AUD-002
+      - FR-AUD-005
+  - code: AUDIT_EXPORT_NOT_READY
+    http: 409
+    meaning: The export is not COMPLETED yet.
+    fr:
+      - FR-AUD-002
+  - code: AUDIT_EXPORT_EXPIRED
+    http: 410
+    meaning: The export's download link has expired; request a new export.
+    fr:
+      - FR-AUD-002
+components:
+  schemas:
+    AuditEntry:
+      type: object
+      required:
+        - id
+        - occurredAt
+        - isOffline
+        - actorKind
+        - action
+        - outcome
+        - isSelfApproved
+        - isSensitiveRead
+        - isTraining
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        branchId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        occurredAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        clientTime:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        isOffline:
+          type: boolean
+        actorKind:
+          type: string
+          enum:
+            - USER
+            - DEVICE
+            - PLATFORM_USER
+            - SYSTEM
+            - INTEGRATION
+            - GUEST
+        actorUserId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        actorPlatformUserId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        actorLabel:
+          type:
+            - string
+            - "null"
+          description: Name at the time of the action.
+        deviceId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        deviceUserSessionId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        approverUserId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        approverLabel:
+          type:
+            - string
+            - "null"
+        approvalId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        isSelfApproved:
+          type: boolean
+        supportGrantId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        action:
+          type: string
+          examples:
+            - ordering.item.void
+            - config.setting.set
+            - iam.login.failed
+        outcome:
+          type: string
+          enum:
+            - SUCCESS
+            - DENIED
+            - FAILED
+        resourceType:
+          type:
+            - string
+            - "null"
+        resourceId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        resourceRef:
+          type:
+            - string
+            - "null"
+          description: Human reference, e.g. order number; the UI links to the resource (FR-AUD-002 AC-1).
+        before:
+          type:
+            - object
+            - "null"
+          additionalProperties: true
+          description: Changed fields only; never passwords, PIN hashes or secrets (FR-AUD-001 AC-3).
+        after:
+          type:
+            - object
+            - "null"
+          additionalProperties: true
+        reasonCode:
+          type:
+            - string
+            - "null"
+        reasonLabel:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/I18nText
+            - type: "null"
+        note:
+          type:
+            - string
+            - "null"
+          maxLength: 500
+        correlationId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        commandId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        isSensitiveRead:
+          type: boolean
+        isTraining:
+          type: boolean
+    CreateAuditExportRequest:
+      type: object
+      required:
+        - id
+        - from
+        - to
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        from:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        to:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        branchIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+          description: Must be within the caller's scope; empty = all branches in scope.
+        actions:
+          type: array
+          items:
+            type: string
+        actorUserId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        resourceType:
+          type: string
+        resourceId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        outcome:
+          type: string
+          enum:
+            - SUCCESS
+            - DENIED
+            - FAILED
+        format:
+          type: string
+          enum:
+            - CSV
+    AuditExport:
+      type: object
+      required:
+        - id
+        - status
+        - format
+        - filters
+        - requestedAt
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        status:
+          type: string
+          enum:
+            - REQUESTED
+            - RUNNING
+            - COMPLETED
+            - FAILED
+            - EXPIRED
+        format:
+          type: string
+          enum:
+            - CSV
+        filters:
+          type: object
+          additionalProperties: true
+        scopeBranchIds:
+          type:
+            - array
+            - "null"
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+        rowCount:
+          type:
+            - integer
+            - "null"
+        downloadUrl:
+          type:
+            - string
+            - "null"
+          description: Short-lived signed URL; only when COMPLETED.
+          format: uri
+        downloadExpiresAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        error:
+          type:
+            - string
+            - "null"
+        requestedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        completedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+    RetentionPolicy:
+      type: object
+      required:
+        - hotStorageMonths
+        - archiveRetrievalHours
+        - deletionEnabled
+      properties:
+        hotStorageMonths:
+          type: integer
+          description: Months kept in the online audit log ([Proposed], platform setting audit.retention.hot_months).
+        archiveRetrievalHours:
+          type: integer
+          description: "Archive retrieval SLA (FR-AUD-005 AC-1: 24 h)."
+        retentionYears:
+          type:
+            - integer
+            - "null"
+          description: Legal retention; null until gate G-TAX confirms it.
+        deletionEnabled:
+          type: boolean
+          description: Always false in R1 (FR-AUD-005 AC-2).
+        oldestHotEntryAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+    CreateArchiveRequest:
+      type: object
+      required:
+        - id
+        - from
+        - to
+        - reason
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        from:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        to:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        branchIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+        reason:
+          type: string
+          minLength: 3
+    ArchiveRequest:
+      type: object
+      required:
+        - id
+        - status
+        - from
+        - to
+        - requestedAt
+        - dueBy
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        status:
+          type: string
+          enum:
+            - REQUESTED
+            - RUNNING
+            - COMPLETED
+            - FAILED
+            - EXPIRED
+        from:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        to:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        requestedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        dueBy:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        exportId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+    ReasonCode:
+      type: object
+      required:
+        - id
+        - actionType
+        - code
+        - label
+        - requiresNote
+        - isSystem
+        - sortOrder
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        actionType:
+          type: string
+          enum:
+            - VOID_ITEM
+            - VOID_ITEM_PREPARED
+            - CANCEL_ORDER
+            - REJECT_ORDER
+            - REMAKE_COMP
+            - DISCOUNT
+            - SERVICE_CHARGE_WAIVE
+            - PRICE_OVERRIDE
+            - SCHEDULE_OVERRIDE
+            - REFUND
+            - PAYMENT_VOID
+            - CHECK_VOID
+            - NO_SALE
+            - PAID_IN
+            - PAID_OUT
+            - SHIFT_VARIANCE
+            - EARLY_HANDOVER
+            - CHANNEL_CLOSURE
+            - DEVICE_REVOKE
+            - OFFLINE_EXTENSION
+            - CONFLICT_RESOLUTION
+            - SESSION_CANCEL
+            - REPRINT
+            - WRITE_OFF
+        code:
+          type: string
+          pattern: ^[A-Z][A-Z0-9_]{1,31}$
+        label:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        requiresNote:
+          type: boolean
+          description: OTHER and similar codes need a free-text note (FR-AUD-003 AC-2).
+        isSystem:
+          type: boolean
+          description: Seeded; cannot be archived or renamed.
+        customerMessage:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/I18nText
+            - type: "null"
+        isWaste:
+          type: boolean
+        isComp:
+          type: boolean
+        appliesTo:
+          type:
+            - string
+            - "null"
+          enum:
+            - ITEM
+            - ORDER
+            - BOTH
+        sortOrder:
+          type: integer
+        archivedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        version:
+          $ref: ./common.yaml#/components/schemas/Version
+    CreateReasonCodeRequest:
+      type: object
+      required:
+        - id
+        - actionType
+        - code
+        - label
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        actionType:
+          type: string
+          enum:
+            - VOID_ITEM
+            - VOID_ITEM_PREPARED
+            - CANCEL_ORDER
+            - REJECT_ORDER
+            - REMAKE_COMP
+            - DISCOUNT
+            - SERVICE_CHARGE_WAIVE
+            - PRICE_OVERRIDE
+            - SCHEDULE_OVERRIDE
+            - REFUND
+            - PAYMENT_VOID
+            - CHECK_VOID
+            - NO_SALE
+            - PAID_IN
+            - PAID_OUT
+            - SHIFT_VARIANCE
+            - EARLY_HANDOVER
+            - CHANNEL_CLOSURE
+            - DEVICE_REVOKE
+            - OFFLINE_EXTENSION
+            - CONFLICT_RESOLUTION
+            - SESSION_CANCEL
+            - REPRINT
+            - WRITE_OFF
+        code:
+          type: string
+          pattern: ^[A-Z][A-Z0-9_]{1,31}$
+        label:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        requiresNote:
+          type: boolean
+        customerMessage:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        isWaste:
+          type: boolean
+        isComp:
+          type: boolean
+        appliesTo:
+          type: string
+          enum:
+            - ITEM
+            - ORDER
+            - BOTH
+        sortOrder:
+          type: integer
+    UpdateReasonCodeRequest:
+      type: object
+      properties:
+        label:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        requiresNote:
+          type: boolean
+        customerMessage:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/I18nText
+            - type: "null"
+        isWaste:
+          type: boolean
+        isComp:
+          type: boolean
+        appliesTo:
+          type:
+            - string
+            - "null"
+          enum:
+            - ITEM
+            - ORDER
+            - BOTH
+        sortOrder:
+          type: integer
+    CreateDiscountReasonRequest:
+      type: object
+      required:
+        - id
+        - code
+        - label
+        - appliesTo
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        code:
+          type: string
+          pattern: ^[A-Z][A-Z0-9_]{1,31}$
+        label:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        requiresNote:
+          type: boolean
+        isComp:
+          type: boolean
+          description: 100% discounts with this reason report as comps.
+        appliesTo:
+          type: string
+          enum:
+            - ITEM
+            - ORDER
+            - BOTH
+        sortOrder:
+          type: integer
+    PlatformAuditEntry:
+      type: object
+      required:
+        - id
+        - occurredAt
+        - actorKind
+        - action
+        - outcome
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        occurredAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        actorKind:
+          type: string
+          enum:
+            - PLATFORM_USER
+            - SYSTEM
+        actorPlatformUserId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        actorLabel:
+          type:
+            - string
+            - "null"
+        action:
+          type: string
+        outcome:
+          type: string
+          enum:
+            - SUCCESS
+            - DENIED
+            - FAILED
+        tenantId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        resourceType:
+          type:
+            - string
+            - "null"
+        resourceId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        resourceRef:
+          type:
+            - string
+            - "null"
+        before:
+          type:
+            - object
+            - "null"
+          additionalProperties: true
+        after:
+          type:
+            - object
+            - "null"
+          additionalProperties: true
+        reason:
+          type:
+            - string
+            - "null"
+        correlationId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"

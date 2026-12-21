@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/org.branch.created/v1",
+  "title": "Branch created",
+  "description": "A branch was created in SETUP + TRAINING; counts toward limit.branches.",
+  "x-fr-ids": [
+    "FR-ORG-002",
+    "FR-PLT-006"
+  ],
+  "x-producer": "org",
+  "x-consumers": [
+    "platform",
+    "reporting",
+    "sync"
+  ],
+  "x-aggregate": "branch",
+  "x-realtime-rooms": [
+    "t"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "org.branch.created"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "branchId",
+            "code",
+            "name",
+            "timeZone"
+          ],
+          "properties": {
+            "branchId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "code": {
+              "type": "string"
+            },
+            "name": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/I18nText"
+            },
+            "timeZone": {
+              "type": "string"
+            },
+            "legalEntityId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-1066-7102-8102-000000000102",
+      "type": "org.branch.created",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": "0193a1b2-0002-7002-8002-000000000002",
+      "aggregate": {
+        "type": "branch",
+        "id": "0193a1b2-0002-7002-8002-000000000002",
+        "version": 1
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1322-7802-8802-000000000802",
+      "causationId": "0193a1b2-1386-7902-8902-000000000902",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "branchId": "0193a1b2-0002-7002-8002-000000000002",
+        "code": "DHK1",
+        "name": {
+          "en": "Dhanmondi",
+          "bn": "ধানমন্ডি"
+        },
+        "timeZone": "Asia/Dhaka",
+        "legalEntityId": "0193a1b2-0008-7008-8008-000000000008"
+      }
+    }
+  ]
+}

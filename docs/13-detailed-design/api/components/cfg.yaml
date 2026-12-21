@@ -1,0 +1,938 @@
+# CFG — settings resolution, enablement and drains, templates (D-03, fork A1).
+x-error-codes:
+  - code: SETTING_UNKNOWN
+    http: 404
+    meaning: No setting definition with this key (or it is not released).
+    fr:
+      - FR-CFG-001
+  - code: SETTING_VALUE_INVALID
+    http: 422
+    meaning: The value does not match the key's type or range; details carry the JSON-Schema errors (FR-CFG-001 AC-3, FR-CFG-008 AC-2).
+    fr:
+      - FR-CFG-001
+      - FR-CFG-008
+  - code: SETTING_LOCKED
+    http: 422
+    meaning: A higher level locked the key; lower levels cannot override it.
+    fr:
+      - FR-CFG-002
+  - code: LEVEL_NOT_ALLOWED
+    http: 422
+    meaning: The key cannot be set at this level.
+    fr:
+      - FR-CFG-002
+  - code: DEPENDENCY_MISSING
+    http: 422
+    meaning: Enabling needs something that is missing (e.g. tables for QR ordering); details list the failed rules.
+    fr:
+      - FR-CFG-006
+  - code: CHANNEL_DISABLED
+    http: 403
+    meaning: The channel or module is disabled or draining for this branch; new transactions are refused. Other contexts reuse this code.
+    fr:
+      - FR-CFG-004
+      - FR-CFG-014
+  - code: DRAIN_NOT_ACTIVE
+    http: 409
+    meaning: The drain operation is no longer DRAINING.
+    fr:
+      - FR-CFG-014
+  - code: TEMPLATE_FIELD_LOCKED
+    http: 422
+    meaning: The document-template field is legally required and cannot be disabled.
+    fr:
+      - FR-CFG-009
+  - code: BUSINESS_TEMPLATE_NOT_AVAILABLE
+    http: 422
+    meaning: The business template is not published for this release or plan.
+    fr:
+      - FR-CFG-010
+  - code: ROLLBACK_TARGET_INVALID
+    http: 422
+    meaning: The revision belongs to another key or scope.
+    fr:
+      - FR-CFG-007
+components:
+  schemas:
+    SettingDefinition:
+      type: object
+      required:
+        - key
+        - ownerContext
+        - valueType
+        - valueSchema
+        - defaultValue
+        - allowedLevels
+        - lockableLevels
+        - sensitivity
+        - effectiveTiming
+        - isOfflineRelevant
+      properties:
+        key:
+          type: string
+          examples:
+            - ordering.acceptance_mode
+        ownerContext:
+          type: string
+        description:
+          type:
+            - string
+            - "null"
+        valueType:
+          type: string
+          enum:
+            - BOOLEAN
+            - INTEGER
+            - DECIMAL
+            - PERCENT
+            - MONEY
+            - DURATION
+            - TIME
+            - ENUM
+            - STRING
+            - JSON
+            - ROLE_MAP
+        valueSchema:
+          type: object
+          additionalProperties: true
+          description: JSON Schema of the value (range, enum).
+        defaultValue:
+          description: JSON value of the key's value_type (validated against valueSchema).
+        allowedLevels:
+          type: array
+          items:
+            type: string
+            enum:
+              - TENANT
+              - BRAND
+              - BRANCH
+              - CHANNEL
+              - DEVICE
+          description: Levels that may override (FR-CFG-002).
+        lockableLevels:
+          type: array
+          items:
+            type: string
+            enum:
+              - PLATFORM
+              - PLAN
+              - TENANT
+              - BRAND
+        requiresFeatureCode:
+          type:
+            - string
+            - "null"
+          description: Entitlement feature that caps the value (BR-CFG-005).
+        dependencyRules:
+          type: array
+          items:
+            type: string
+        sensitivity:
+          type: string
+          enum:
+            - NORMAL
+            - FINANCIAL
+            - SECURITY
+        effectiveTiming:
+          type: string
+          enum:
+            - IMMEDIATE
+            - NEXT_BUSINESS_DAY
+            - SCHEDULED
+        isOfflineRelevant:
+          type: boolean
+          description: Included in the device configuration snapshot.
+        appliesTo:
+          type: array
+          items:
+            type: string
+        frRefs:
+          type: array
+          items:
+            type: string
+    SettingSource:
+      type: object
+      required:
+        - level
+      properties:
+        level:
+          type: string
+          enum:
+            - PLATFORM
+            - PLAN
+            - TENANT
+            - BRAND
+            - BRANCH
+            - CHANNEL
+            - DEVICE
+        brandId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        branchId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        channel:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Channel
+            - type: "null"
+        deviceId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        revisionNo:
+          type:
+            - integer
+            - "null"
+        changedBy:
+          type:
+            - string
+            - "null"
+          description: Display name of the user (or 'Platform')
+        changedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+    EffectiveSetting:
+      type: object
+      required:
+        - key
+        - value
+        - source
+        - isLocked
+      properties:
+        key:
+          type: string
+        value:
+          description: JSON value of the key's value_type (validated against valueSchema).
+        source:
+          $ref: "#/components/schemas/SettingSource"
+        isLocked:
+          type: boolean
+          description: Locked at or above the source level; lower levels cannot override.
+        lockedAt:
+          type:
+            - string
+            - "null"
+          enum:
+            - PLATFORM
+            - PLAN
+            - TENANT
+            - BRAND
+            - BRANCH
+            - CHANNEL
+            - DEVICE
+        cappedByEntitlement:
+          type: boolean
+          description: The stored value was capped by the plan (BR-CFG-005).
+        scheduled:
+          type:
+            - object
+            - "null"
+          description: Next scheduled change, if any (FR-CFG-007).
+          required:
+            - value
+            - effectiveFrom
+          properties:
+            value:
+              description: JSON value of the key's value_type (validated against valueSchema).
+            effectiveFrom:
+              $ref: ./common.yaml#/components/schemas/Timestamp
+    EffectiveConfig:
+      type: object
+      required:
+        - configVersion
+        - scope
+        - settings
+      properties:
+        configVersion:
+          type: integer
+          description: Tenant config_version used for device deltas.
+        scope:
+          type: object
+          properties:
+            brandId:
+              anyOf:
+                - $ref: ./common.yaml#/components/schemas/Uuid
+                - type: "null"
+            branchId:
+              anyOf:
+                - $ref: ./common.yaml#/components/schemas/Uuid
+                - type: "null"
+            channel:
+              anyOf:
+                - $ref: ./common.yaml#/components/schemas/Channel
+                - type: "null"
+            deviceId:
+              anyOf:
+                - $ref: ./common.yaml#/components/schemas/Uuid
+                - type: "null"
+        settings:
+          type: array
+          items:
+            $ref: "#/components/schemas/EffectiveSetting"
+    DeviceConfig:
+      type: object
+      required:
+        - configVersion
+        - values
+      properties:
+        configVersion:
+          type: integer
+        values:
+          type: object
+          additionalProperties: true
+          description: key → resolved value, only isOfflineRelevant keys for the device's branch, role mode and channel.
+        documentTemplates:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentTemplate"
+        unchanged:
+          type: boolean
+          description: true when sinceVersion = configVersion; values is then empty.
+    SetSettingRequest:
+      type: object
+      required:
+        - value
+      properties:
+        value:
+          description: JSON value of the key's value_type (validated against valueSchema).
+        brandId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        channel:
+          $ref: ./common.yaml#/components/schemas/Channel
+        deviceId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        effectiveFrom:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        reason:
+          type: string
+          description: Required for FINANCIAL and SECURITY keys.
+        lock:
+          type: boolean
+          description: Also lock it for lower levels (needs config.setting.lock).
+        clear:
+          type: boolean
+          description: true removes the override (change_kind CLEAR); value is then ignored.
+    SettingScopeRequest:
+      type: object
+      properties:
+        level:
+          type: string
+          enum:
+            - TENANT
+            - BRAND
+            - BRANCH
+            - CHANNEL
+            - DEVICE
+        brandId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        channel:
+          $ref: ./common.yaml#/components/schemas/Channel
+        deviceId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        reason:
+          type: string
+    RollbackSettingRequest:
+      type: object
+      required:
+        - revisionId
+        - reason
+      properties:
+        revisionId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        reason:
+          type: string
+          minLength: 3
+    SetPlatformSettingRequest:
+      type: object
+      required:
+        - value
+        - reason
+      properties:
+        level:
+          type: string
+          enum:
+            - PLATFORM
+            - PLAN
+        planVersionId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        value:
+          description: JSON value of the key's value_type (validated against valueSchema).
+        lock:
+          type: boolean
+        effectiveFrom:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        reason:
+          type: string
+          minLength: 3
+    SettingRevision:
+      type: object
+      required:
+        - id
+        - settingKey
+        - level
+        - revisionNo
+        - changeKind
+        - effectiveFrom
+        - configVersion
+        - changedAt
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        settingKey:
+          type: string
+        level:
+          type: string
+          enum:
+            - PLATFORM
+            - PLAN
+            - TENANT
+            - BRAND
+            - BRANCH
+            - CHANNEL
+            - DEVICE
+        brandId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        branchId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        channel:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Channel
+            - type: "null"
+        deviceId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        revisionNo:
+          type: integer
+        changeKind:
+          type: string
+          enum:
+            - SET
+            - CLEAR
+            - ROLLBACK
+            - TEMPLATE_APPLY
+        value:
+          description: JSON value of the key's value_type (validated against valueSchema).
+        isLocked:
+          type: boolean
+        effectiveFrom:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        configVersion:
+          type: integer
+        rolledBackToRevisionId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        templateApplicationId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        reason:
+          type:
+            - string
+            - "null"
+        changedByUserId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        changedByName:
+          type:
+            - string
+            - "null"
+        viaSupportGrantId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        changedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    ConfigVersion:
+      type: object
+      required:
+        - configVersion
+      properties:
+        configVersion:
+          type: integer
+    DependencyItem:
+      type: object
+      required:
+        - rule
+        - ok
+        - message
+      properties:
+        rule:
+          type: string
+          examples:
+            - tables
+        ok:
+          type: boolean
+        message:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        fixLink:
+          type:
+            - string
+            - "null"
+          description: Admin route that fixes it.
+    DependencyCheck:
+      type: object
+      required:
+        - id
+        - triggerKind
+        - result
+        - items
+        - rulesVersion
+        - evaluatedAt
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        branchId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        triggerKind:
+          type: string
+          enum:
+            - SETTING_SAVE
+            - CATALOG_PUBLISH
+            - BRANCH_PUBLISH
+            - TEMPLATE_APPLY
+            - GO_LIVE_CHECKLIST
+            - PERIODIC
+        settingKey:
+          type:
+            - string
+            - "null"
+        result:
+          type: string
+          enum:
+            - PASS
+            - FAIL
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DependencyItem"
+        rulesVersion:
+          type: string
+        evaluatedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    CheckDependenciesRequest:
+      type: object
+      required:
+        - branchId
+        - settingKey
+        - value
+      properties:
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        settingKey:
+          type: string
+        value:
+          description: JSON value of the key's value_type (validated against valueSchema).
+    EnablementItem:
+      type: object
+      required:
+        - settingKey
+        - kind
+        - code
+        - entitled
+        - enabled
+        - state
+      properties:
+        settingKey:
+          type: string
+          examples:
+            - channel.qr.enabled
+            - module.kds.enabled
+            - fulfillment.takeaway.enabled
+        kind:
+          type: string
+          enum:
+            - CHANNEL
+            - MODULE
+            - FULFILLMENT
+        code:
+          type: string
+        entitled:
+          type: boolean
+        enabled:
+          type: boolean
+        state:
+          type: string
+          enum:
+            - ENABLED
+            - DRAINING
+            - DISABLED
+            - NOT_ENTITLED
+        drainOperationId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        mode:
+          type:
+            - string
+            - "null"
+          description: e.g. channel.qr.mode MENU_ONLY / ORDER (FR-CFG-004).
+    BranchEnablement:
+      type: object
+      required:
+        - branchId
+        - configVersion
+        - items
+      properties:
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        configVersion:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/EnablementItem"
+    SetEnablementRequest:
+      type: object
+      required:
+        - enabled
+      properties:
+        enabled:
+          type: boolean
+        reason:
+          type: string
+          description: Required when disabling.
+    SetEnablementResult:
+      type: object
+      required:
+        - settingKey
+        - state
+      properties:
+        settingKey:
+          type: string
+        state:
+          type: string
+          enum:
+            - ENABLED
+            - DRAINING
+            - DISABLED
+        dependencyCheck:
+          anyOf:
+            - $ref: "#/components/schemas/DependencyCheck"
+            - type: "null"
+        drain:
+          anyOf:
+            - $ref: "#/components/schemas/DrainOperation"
+            - type: "null"
+    DrainOperation:
+      type: object
+      required:
+        - id
+        - settingKey
+        - cause
+        - status
+        - inFlightAtStart
+        - inFlightRemaining
+        - startedAt
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        branchId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        settingKey:
+          type: string
+        cause:
+          type: string
+          enum:
+            - ADMIN_DISABLED
+            - ENTITLEMENT_EXPIRED
+            - TENANT_SUSPENDED
+        status:
+          type: string
+          enum:
+            - DRAINING
+            - DISABLED
+            - CANCELLED
+        completion:
+          type:
+            - string
+            - "null"
+          enum:
+            - AUTO_EMPTY
+            - ADMIN_CONFIRMED
+            - REENABLED
+        inFlightAtStart:
+          type: object
+          additionalProperties: true
+          description: 'Counts by kind, e.g. {"orders": 3, "sessions": 2}.'
+        inFlightRemaining:
+          type: object
+          additionalProperties: true
+        startedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        startedByUserId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        endedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        endedByUserId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        version:
+          $ref: ./common.yaml#/components/schemas/Version
+    ConfirmDrainRequest:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          minLength: 3
+          description: Force-complete while transactions remain (they keep their state and can still be finished).
+    GoLiveChecklist:
+      type: object
+      description: "Items: site survey (G-SITE), printers and edge agent, devices paired, menu published, tax setup, payment methods, users with PINs, test orders in TRAINING (FR-PLT-016)."
+      required:
+        - branchId
+        - ready
+        - check
+      properties:
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        ready:
+          type: boolean
+        check:
+          $ref: "#/components/schemas/DependencyCheck"
+    BusinessTemplate:
+      type: object
+      required:
+        - id
+        - code
+        - versionNo
+        - name
+        - release
+        - summary
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        code:
+          type: string
+          examples:
+            - CASUAL_DINING
+        versionNo:
+          type: integer
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        release:
+          type: string
+        summary:
+          type: object
+          additionalProperties: true
+          description: Channels, modules, roles and charges the template sets.
+    ApplyBusinessTemplateRequest:
+      type: object
+      required:
+        - businessTemplateCode
+      properties:
+        businessTemplateCode:
+          type: string
+        level:
+          type: string
+          enum:
+            - TENANT
+            - BRAND
+        brandId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        overwrite:
+          type: boolean
+          description: false (default) keeps existing overrides.
+    TemplateApplication:
+      type: object
+      required:
+        - id
+        - businessTemplateId
+        - level
+        - isOverwrite
+        - configVersion
+        - appliedAt
+        - result
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        businessTemplateId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        level:
+          type: string
+          enum:
+            - TENANT
+            - BRAND
+        brandId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        isOverwrite:
+          type: boolean
+        configVersion:
+          type: integer
+        appliedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        result:
+          type: object
+          required:
+            - applied
+            - skipped
+          properties:
+            applied:
+              type: array
+              items:
+                type: string
+              description: Setting keys and roles applied.
+            skipped:
+              type: array
+              items:
+                type: object
+                required:
+                  - item
+                  - reason
+                properties:
+                  item:
+                    type: string
+                  reason:
+                    type: string
+                    enum:
+                      - NOT_ENTITLED
+                      - ALREADY_SET
+                      - DEPENDENCY_MISSING
+              description: Reported, not failed (FR-CFG-010 AC-2).
+    DocumentTemplate:
+      type: object
+      required:
+        - id
+        - kind
+        - paperWidthMm
+        - languageMode
+        - options
+        - lockedFields
+        - layoutVersion
+        - isActive
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        branchId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        kind:
+          type: string
+          enum:
+            - RECEIPT
+            - PRE_BILL
+            - VAT_INVOICE
+            - KOT
+            - CHANGE_KOT
+            - X_REPORT
+            - Z_REPORT
+            - TOKEN
+        paperWidthMm:
+          type: integer
+          enum:
+            - 58
+            - 80
+        languageMode:
+          type: string
+          enum:
+            - EN
+            - BN
+            - BILINGUAL
+        headerText:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/I18nText
+            - type: "null"
+        footerText:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/I18nText
+            - type: "null"
+        logoUrl:
+          type:
+            - string
+            - "null"
+          format: uri
+        options:
+          type: object
+          additionalProperties: true
+          description: Field toggles (show table, waiter, QR on receipt, …).
+        lockedFields:
+          type: array
+          items:
+            type: string
+          description: "Fields that cannot be disabled (VAT invoice: seller BIN, invoice no., VAT amounts) (FR-CFG-009 AC-2)."
+        layoutVersion:
+          type: string
+        isActive:
+          type: boolean
+        archivedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        version:
+          $ref: ./common.yaml#/components/schemas/Version
+    UpsertDocumentTemplateRequest:
+      type: object
+      required:
+        - kind
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        branchId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        kind:
+          type: string
+          enum:
+            - RECEIPT
+            - PRE_BILL
+            - VAT_INVOICE
+            - KOT
+            - CHANGE_KOT
+            - X_REPORT
+            - Z_REPORT
+            - TOKEN
+        paperWidthMm:
+          type: integer
+          enum:
+            - 58
+            - 80
+        languageMode:
+          type: string
+          enum:
+            - EN
+            - BN
+            - BILINGUAL
+        headerText:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/I18nText
+            - type: "null"
+        footerText:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/I18nText
+            - type: "null"
+        logoUrl:
+          type:
+            - string
+            - "null"
+          format: uri
+        options:
+          type: object
+          additionalProperties: true

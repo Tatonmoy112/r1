@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/iam.session.revoked/v1",
+  "title": "Sessions revoked",
+  "description": "One or all sessions of a user ended (logout everywhere, password reset, deactivation, admin revoke); realtime disconnects the sockets.",
+  "x-fr-ids": [
+    "FR-IAM-008",
+    "FR-IAM-007"
+  ],
+  "x-producer": "iam",
+  "x-consumers": [
+    "realtime",
+    "sync"
+  ],
+  "x-aggregate": "app_user",
+  "x-realtime-rooms": [
+    "t"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "iam.session.revoked"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "userId",
+            "reason",
+            "sessionIds",
+            "includesDeviceSessions"
+          ],
+          "properties": {
+            "userId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "reason": {
+              "enum": [
+                "LOGOUT",
+                "SIGN_OUT_EVERYWHERE",
+                "USER_DEACTIVATED",
+                "PASSWORD_RESET",
+                "ADMIN_REVOKED"
+              ]
+            },
+            "sessionIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "includesDeviceSessions": {
+              "type": "boolean"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-106b-7107-8107-000000000107",
+      "type": "iam.session.revoked",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": null,
+      "aggregate": {
+        "type": "app_user",
+        "id": "0193a1b2-0003-7003-8003-000000000003",
+        "version": 2
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1327-7807-8807-000000000807",
+      "causationId": "0193a1b2-138b-7907-8907-000000000907",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "reason": "SIGN_OUT_EVERYWHERE",
+        "sessionIds": [
+          "0193a1b2-0014-7014-8014-000000000014"
+        ],
+        "includesDeviceSessions": true
+      }
+    }
+  ]
+}

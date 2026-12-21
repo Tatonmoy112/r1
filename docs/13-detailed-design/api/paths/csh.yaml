@@ -1,0 +1,1462 @@
+# Paths of CSH (D-03, Phase 2 Wave A). Conventions: ../../design-conventions.md §2, ../api-guide.md.
+# Keys are full paths; tools/doc-qa/build-openapi.mjs wires them into openapi.yaml.
+/api/v1/registers:
+  get:
+    tags:
+      - Cash
+    operationId: csh_listRegisters
+    summary: List registers of a branch
+    description: List registers of a branch
+    x-fr-ids:
+      - FR-CSH-001
+    x-permission: cash.register.manage
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: branchId
+        in: query
+        required: false
+        description: Branch filter.
+        schema:
+          type: string
+          format: uuid
+      - name: includeArchived
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/csh.yaml#/components/schemas/Register
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+  post:
+    tags:
+      - Cash
+    operationId: csh_createRegister
+    summary: Create a register (cash drawer)
+    description: Create a register (cash drawer)
+    security: &a1
+      - staffSession: []
+    x-fr-ids:
+      - FR-CSH-001
+    x-permission: cash.register.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/csh.yaml#/components/schemas/CreateRegisterRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/Register
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/registers/{registerId}:
+  get:
+    tags:
+      - Cash
+    operationId: csh_getRegister
+    summary: Get a register
+    description: Get a register
+    x-fr-ids:
+      - FR-CSH-001
+    x-permission: cash.register.manage
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/csh.yaml#/components/parameters/RegisterId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/Register
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+  patch:
+    tags:
+      - Cash
+    operationId: csh_updateRegister
+    summary: Update a register
+    description: |-
+      Changes name, drawer printer or active flag. The code is locked once the register's invoice series has issued a number (SI-CSH-02).
+
+      Context errors: `REGISTER_CODE_LOCKED` ([api-guide §4.2](../api-guide.md)).
+    security: *a1
+    x-fr-ids:
+      - FR-CSH-001
+      - FR-BIL-005
+    x-permission: cash.register.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/csh.yaml#/components/parameters/RegisterId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/csh.yaml#/components/schemas/UpdateRegisterRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/Register
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/registers/{registerId}:bind:
+  post:
+    tags:
+      - Cash
+    operationId: csh_bindRegister
+    summary: Bind a register to a POS device
+    description: |-
+      Binds the register to one ACTIVE POS device of the branch. A register bound to another device must be unbound first (FR-CSH-001 AC-1). Audited.
+
+      Context errors: `REGISTER_ALREADY_BOUND`, `REGISTER_DEVICE_ALREADY_BOUND`, `REGISTER_DEVICE_NOT_POS` ([api-guide §4.2](../api-guide.md)).
+    security: *a1
+    x-fr-ids:
+      - FR-CSH-001
+    x-permission: cash.register.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/csh.yaml#/components/parameters/RegisterId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/csh.yaml#/components/schemas/BindRegisterRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/Register
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/registers/{registerId}:unbind:
+  post:
+    tags:
+      - Cash
+    operationId: csh_unbindRegister
+    summary: Unbind a register from its device
+    description: |-
+      Unbind a register from its device
+
+      Context errors: `REGISTER_HAS_OPEN_SHIFT` ([api-guide §4.2](../api-guide.md)).
+    security: *a1
+    x-fr-ids:
+      - FR-CSH-001
+    x-permission: cash.register.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/csh.yaml#/components/parameters/RegisterId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/Register
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/registers/{registerId}:archive:
+  post:
+    tags:
+      - Cash
+    operationId: csh_archiveRegister
+    summary: Archive an unbound register
+    description: |-
+      Archive an unbound register
+
+      Context errors: `REGISTER_HAS_OPEN_SHIFT` ([api-guide §4.2](../api-guide.md)).
+    security: *a1
+    x-fr-ids:
+      - FR-CSH-001
+    x-permission: cash.register.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/csh.yaml#/components/parameters/RegisterId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/Register
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/business-days:
+  get:
+    tags:
+      - Cash
+    operationId: csh_listBusinessDays
+    summary: List business days
+    description: Business days of the branches in scope; `status=OPEN` returns the current day that new orders join (FR-ORD-017).
+    x-fr-ids:
+      - FR-CSH-008
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: branchId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - OPEN
+            - CLOSING
+            - CLOSED
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/csh.yaml#/components/schemas/BusinessDay
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+  post:
+    tags:
+      - Cash
+    operationId: csh_openBusinessDay
+    summary: Open the next business day of a branch
+    description: |-
+      Opens a business day when auto-open is off. One non-CLOSED day per branch. Accepted by the edge agent in LAN_ONLY (the day id travels with every offline order).
+
+      Context errors: `BUSINESS_DAY_ALREADY_OPEN` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-CSH-008
+      - FR-CSH-002
+    x-permission: cash.business_day.close
+    x-idempotent: true
+    x-audited: true
+    x-offline: lan
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/csh.yaml#/components/schemas/OpenBusinessDayRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/BusinessDay
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/business-days/{businessDayId}:
+  get:
+    tags:
+      - Cash
+    operationId: csh_getBusinessDay
+    summary: Get a business day
+    description: Get a business day
+    x-fr-ids:
+      - FR-CSH-008
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/csh.yaml#/components/parameters/BusinessDayId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/BusinessDay
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/business-days/{businessDayId}/close-readiness:
+  get:
+    tags:
+      - Cash
+    operationId: csh_getBusinessDayCloseReadiness
+    summary: List what blocks the day close
+    description: "Read-consistent check across contexts: open shifts, PENDING payments, unresolved orders and unpaid takeaway, open sync conflicts and invoice-number exceptions (SI-CSH-12), plus dine-in sessions that will carry over automatically."
+    x-fr-ids:
+      - FR-CSH-008
+    x-permission: cash.business_day.close
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - $ref: ../components/csh.yaml#/components/parameters/BusinessDayId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/BusinessDayCloseReadiness
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/business-days/{businessDayId}:startClose:
+  post:
+    tags:
+      - Cash
+    operationId: csh_startBusinessDayClose
+    summary: Start the day close (OPEN → CLOSING)
+    description: |-
+      Start the day close (OPEN → CLOSING)
+
+      Context errors: `BUSINESS_DAY_NOT_OPEN` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-CSH-008
+    x-permission: cash.business_day.close
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/csh.yaml#/components/parameters/BusinessDayId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/BusinessDay
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/business-days/{businessDayId}:cancelClose:
+  post:
+    tags:
+      - Cash
+    operationId: csh_cancelBusinessDayClose
+    summary: Abort the day close (CLOSING → OPEN)
+    description: |-
+      Abort the day close (CLOSING → OPEN)
+
+      Context errors: `BUSINESS_DAY_NOT_CLOSING` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-CSH-008
+    x-permission: cash.business_day.close
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/csh.yaml#/components/parameters/BusinessDayId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/BusinessDay
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/business-days/{businessDayId}/carry-overs:
+  post:
+    tags:
+      - Cash
+    operationId: csh_carryOverOrder
+    summary: Carry an unresolved order over to the next day
+    description: |-
+      Manual carry-over of an unpaid takeaway or other order, with a reason (FR-CSH-008 AC-4). The order keeps its business day; revenue falls on the settlement day (Q-221).
+
+      Context errors: `BUSINESS_DAY_NOT_CLOSING` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-CSH-008
+    x-permission: cash.business_day.close
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/csh.yaml#/components/parameters/BusinessDayId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/csh.yaml#/components/schemas/CarryOverOrderRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/CarriedOverOrder
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/business-days/{businessDayId}:close:
+  post:
+    tags:
+      - Cash
+    operationId: csh_closeBusinessDay
+    summary: Close the business day
+    description: |-
+      Closes the day when every blocker is resolved; carries over open dine-in sessions automatically and stores the close summary. New orders then belong to the next day (FR-CSH-008 AC-2).
+
+      Context errors: `BUSINESS_DAY_NOT_CLOSING`, `BUSINESS_DAY_CLOSE_BLOCKED` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-CSH-008
+    x-permission: cash.business_day.close
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/csh.yaml#/components/parameters/BusinessDayId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/BusinessDaySummary
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/business-days/{businessDayId}/summary:
+  get:
+    tags:
+      - Cash
+    operationId: csh_getBusinessDaySummary
+    summary: Get the day-close summary
+    description: Printable and exportable summary (FR-CSH-008 AC-3); export with POST /api/v1/report-exports (reportCode business_day_summary).
+    x-fr-ids:
+      - FR-CSH-008
+      - FR-CSH-007
+    x-permission: cash.report.z
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/csh.yaml#/components/parameters/BusinessDayId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/BusinessDaySummary
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/shifts:
+  get:
+    tags:
+      - Cash
+    operationId: csh_listShifts
+    summary: List shifts
+    description: List shifts
+    x-fr-ids:
+      - FR-CSH-002
+      - FR-POS-012
+    x-permission: cash.report.x
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: registerId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: businessDayId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: cashierUserId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - OPEN
+            - CLOSING
+            - PENDING_APPROVAL
+            - CLOSED
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/csh.yaml#/components/schemas/Shift
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+  post:
+    tags:
+      - Cash
+    operationId: csh_openShift
+    summary: Open a shift with a counted opening float
+    description: |-
+      Opens a shift on the calling device's register. One non-CLOSED shift per register (FR-CSH-002 AC-1); joins the OPEN business day, auto-opened if configured (AC-2). Works offline (offline-and-sync §3: open ✓ in LAN_ONLY and DEVICE_ONLY).
+
+      Context errors: `SHIFT_ALREADY_OPEN`, `BUSINESS_DAY_NOT_OPEN`, `CASH_COUNT_TOTAL_MISMATCH`, `PAYMENT_NO_REGISTER` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-CSH-002
+      - FR-POS-012
+    x-permission: cash.shift.open
+    x-idempotent: true
+    x-audited: false
+    x-offline: device
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/csh.yaml#/components/schemas/OpenShiftRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/Shift
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/shifts/{shiftId}:
+  get:
+    tags:
+      - Cash
+    operationId: csh_getShift
+    summary: Get a shift
+    description: During a blind close the expected amounts are null until the closing count is submitted.
+    x-fr-ids:
+      - FR-CSH-005
+      - FR-POS-012
+    x-permission: cash.report.x
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/csh.yaml#/components/parameters/ShiftId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/Shift
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/shifts/{shiftId}/close-readiness:
+  get:
+    tags:
+      - Cash
+    operationId: csh_getShiftCloseReadiness
+    summary: List the shift's unpaid checks and the handover policy
+    description: List the shift's unpaid checks and the handover policy
+    x-fr-ids:
+      - FR-CSH-006
+      - FR-CSH-005
+    x-permission: cash.shift.close
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/csh.yaml#/components/parameters/ShiftId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/ShiftCloseReadiness
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/shifts/{shiftId}:startClose:
+  post:
+    tags:
+      - Cash
+    operationId: csh_startShiftClose
+    summary: Start closing the shift (OPEN → CLOSING)
+    description: |-
+      Start closing the shift (OPEN → CLOSING)
+
+      Context errors: `SHIFT_NOT_OPEN` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-CSH-005
+    x-permission: cash.shift.close
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/csh.yaml#/components/parameters/ShiftId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/Shift
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/shifts/{shiftId}:cancelClose:
+  post:
+    tags:
+      - Cash
+    operationId: csh_cancelShiftClose
+    summary: Cancel the close (CLOSING → OPEN)
+    description: |-
+      Cancel the close (CLOSING → OPEN)
+
+      Context errors: `SHIFT_NOT_OPEN` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-CSH-005
+    x-permission: cash.shift.close
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/csh.yaml#/components/parameters/ShiftId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/Shift
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/shifts/{shiftId}:close:
+  post:
+    tags:
+      - Cash
+    operationId: csh_closeShift
+    summary: Submit the closing count and close the shift
+    description: |-
+      Records the closing count (by denomination or total, card-slip total), computes expected vs counted and the variance, applies the open-order policy (FR-CSH-006) and produces the Z report. Within the threshold the shift is CLOSED; above it, PENDING_APPROVAL (FR-CSH-005 AC-2). In LAN_ONLY the close is provisional and recomputed after sync (AC-4); blocked in DEVICE_ONLY.
+
+      Context errors: `SHIFT_NOT_OPEN`, `SHIFT_OPEN_ORDERS`, `CASH_COUNT_TOTAL_MISMATCH` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-CSH-005
+      - FR-CSH-006
+      - FR-CSH-007
+      - FR-POS-012
+    x-permission: cash.shift.close
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/csh.yaml#/components/parameters/ShiftId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/csh.yaml#/components/schemas/CloseShiftRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/CloseShiftResult
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/shifts/{shiftId}:approveVariance:
+  post:
+    tags:
+      - Cash
+    operationId: csh_approveShiftVariance
+    summary: Approve the variance and close the shift
+    description: |-
+      The caller, holding `cash.shift.approve_variance` and not being the cashier, approves a PENDING_APPROVAL shift; the shift becomes CLOSED (FR-CSH-005 AC-2).
+
+      Context errors: `SHIFT_NOT_PENDING_APPROVAL`, `SHIFT_SELF_APPROVAL_NOT_ALLOWED` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-CSH-005
+    x-permission: cash.shift.approve_variance
+    x-idempotent: true
+    x-audited: true
+    x-offline: lan
+    parameters:
+      - $ref: ../components/csh.yaml#/components/parameters/ShiftId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/csh.yaml#/components/schemas/ApproveShiftVarianceRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/CloseShiftResult
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/shifts/{shiftId}/x-report:
+  get:
+    tags:
+      - Cash
+    operationId: csh_getXReport
+    summary: X report (mid-shift, computed on demand)
+    description: X report (mid-shift, computed on demand)
+    x-fr-ids:
+      - FR-CSH-007
+      - FR-POS-012
+    x-permission: cash.report.x
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/csh.yaml#/components/parameters/ShiftId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/XReport
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/shifts/{shiftId}/z-report:
+  get:
+    tags:
+      - Cash
+    operationId: csh_getZReport
+    summary: Z report of a closed shift
+    description: Z report of a closed shift
+    x-fr-ids:
+      - FR-CSH-007
+    x-permission: cash.report.z
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/csh.yaml#/components/parameters/ShiftId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/ZReport
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/shifts/{shiftId}/z-report:reprint:
+  post:
+    tags:
+      - Cash
+    operationId: csh_reprintZReport
+    summary: Reprint the Z report (marked COPY)
+    description: Reprint the Z report (marked COPY)
+    x-fr-ids:
+      - FR-CSH-007
+    x-permission: cash.report.z
+    x-idempotent: true
+    x-audited: true
+    x-offline: lan
+    parameters:
+      - $ref: ../components/csh.yaml#/components/parameters/ShiftId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/csh.yaml#/components/schemas/ReprintRequest
+    responses:
+      "202":
+        description: Accepted
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/bil.yaml#/components/schemas/PrintAccepted
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/shifts/{shiftId}/cash-movements:
+  get:
+    tags:
+      - Cash
+    operationId: csh_listCashMovements
+    summary: List the shift's cash movements
+    description: List the shift's cash movements
+    x-fr-ids:
+      - FR-CSH-003
+      - FR-CSH-005
+    x-permission: cash.report.x
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/csh.yaml#/components/parameters/ShiftId
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/csh.yaml#/components/schemas/CashMovement
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/shifts/{shiftId}/cash-movements:paidIn:
+  post:
+    tags:
+      - Cash
+    operationId: csh_recordPaidIn
+    summary: Record a paid-in
+    description: |-
+      Record a paid-in
+
+      Context errors: `SHIFT_CLOSED`, `SHIFT_NOT_OPEN` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-CSH-003
+      - FR-POS-012
+    x-permission: cash.movement.paid_in
+    x-idempotent: true
+    x-audited: true
+    x-offline: device
+    parameters:
+      - $ref: ../components/csh.yaml#/components/parameters/ShiftId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/ApprovalToken
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/csh.yaml#/components/schemas/CashMovementRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/CashMovement
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/shifts/{shiftId}/cash-movements:paidOut:
+  post:
+    tags:
+      - Cash
+    operationId: csh_recordPaidOut
+    summary: Record a paid-out
+    description: |-
+      Requires a reason. Above the role threshold (pilot ৳500 per entry for CASHIER, Q-227) an `X-Approval-Token` is required (FR-CSH-003 AC-2).
+
+      Context errors: `SHIFT_CLOSED`, `SHIFT_NOT_OPEN`, `CASH_APPROVAL_REQUIRED` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-CSH-003
+      - FR-POS-012
+    x-permission: cash.movement.paid_out
+    x-idempotent: true
+    x-audited: true
+    x-offline: device
+    parameters:
+      - $ref: ../components/csh.yaml#/components/parameters/ShiftId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/ApprovalToken
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/csh.yaml#/components/schemas/CashMovementRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/CashMovement
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/shifts/{shiftId}/cash-movements:noSale:
+  post:
+    tags:
+      - Cash
+    operationId: csh_openDrawerNoSale
+    summary: Open the drawer without a sale (no-sale)
+    description: |-
+      Records a NO_SALE movement (amount 0) with a reason, kicks the drawer and writes an audit entry; counted on the X/Z report (FR-CSH-004). A user without the permission can proceed with an `X-Approval-Token`.
+
+      Context errors: `SHIFT_CLOSED`, `SHIFT_NOT_OPEN` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-CSH-004
+      - FR-POS-012
+    x-permission: cash.drawer.no_sale
+    x-idempotent: true
+    x-audited: true
+    x-offline: device
+    parameters:
+      - $ref: ../components/csh.yaml#/components/parameters/ShiftId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/ApprovalToken
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/csh.yaml#/components/schemas/NoSaleRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/CashMovement
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/shifts/{shiftId}/cash-movements:correct:
+  post:
+    tags:
+      - Cash
+    operationId: csh_correctCashMovement
+    summary: Correct a paid-in, paid-out or no-sale with an opposite movement
+    description: |-
+      Movements are immutable; a mistake is corrected by a CORRECTION movement that reverses it, with a reason (FR-CSH-003 AC-3). Cash sales, sale voids and refunds are corrected through payments/refunds.
+
+      Context errors: `SHIFT_CLOSED`, `CASH_MOVEMENT_ALREADY_REVERSED`, `CASH_MOVEMENT_NOT_CORRECTABLE` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-CSH-003
+    x-permission: cash.shift.approve_variance
+    x-idempotent: true
+    x-audited: true
+    x-offline: lan
+    parameters:
+      - $ref: ../components/csh.yaml#/components/parameters/ShiftId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/csh.yaml#/components/schemas/CorrectCashMovementRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/csh.yaml#/components/schemas/CashMovement
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired

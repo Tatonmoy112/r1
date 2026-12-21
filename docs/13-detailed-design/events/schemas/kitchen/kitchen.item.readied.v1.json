@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/kitchen.item.readied/v1",
+  "title": "Ticket item ready",
+  "description": "PREPARING/FIRED → READY. Ordering sets the item READY and, when all non-voided items of the order are READY across stations, publishes the order kitchen-ready state (FR-KIT-009, FR-ORD-023). Waiter/POS ready notifications are sent per kitchen.ready_notify_level (FR-KIT-012); the waiter room gets it through notifications. Guest sessions see item progress. Renames baseline kitchen.item.ready (realtime.md example). Producer: kit module (edge agent in LAN_ONLY).",
+  "x-fr-ids": [
+    "FR-KIT-003",
+    "FR-KIT-009",
+    "FR-KIT-012",
+    "FR-KIT-015"
+  ],
+  "x-producer": "kitchen",
+  "x-consumers": [
+    "ordering",
+    "notifications",
+    "realtime",
+    "sync",
+    "reporting"
+  ],
+  "x-aggregate": "kitchen_ticket",
+  "x-realtime-rooms": [
+    "t:b:st",
+    "t:b",
+    "t:b:sess"
+  ],
+  "x-replaces": "kitchen.item.ready",
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "kitchen.item.readied"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "ticketId",
+            "ticketItemId",
+            "orderId",
+            "orderItemId",
+            "stationId",
+            "status",
+            "readyAt"
+          ],
+          "properties": {
+            "ticketId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "ticketItemId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "orderId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "orderItemId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "stationId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "FIRED",
+                "PREPARING",
+                "READY",
+                "SERVED",
+                "VOIDED"
+              ]
+            },
+            "previousStatus": {
+              "type": "string",
+              "enum": [
+                "FIRED",
+                "PREPARING",
+                "READY",
+                "SERVED",
+                "VOIDED"
+              ]
+            },
+            "componentKey": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "readyAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "diningSessionId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tableId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "ticketDone": {
+              "type": "boolean"
+            },
+            "isTraining": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01937a40-0000-7000-8000-000000000013",
+      "type": "kitchen.item.readied",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000002",
+      "aggregate": {
+        "type": "kitchen_ticket",
+        "id": "01937a30-5555-7000-8000-000000000501",
+        "version": 3
+      },
+      "occurredAt": "2027-01-10T13:30:55Z",
+      "publishedAt": "2027-01-10T13:30:55.350Z",
+      "correlationId": "01937a10-8888-7000-8000-000000000d01",
+      "causationId": "01937a10-7777-7000-8000-000000000b01",
+      "actor": {
+        "kind": "USER",
+        "userId": "01936f4e-0000-7000-8000-000000000501",
+        "deviceId": "01936f4e-0000-7000-8000-000000000111",
+        "channel": null
+      },
+      "payload": {
+        "ticketId": "01937a30-5555-7000-8000-000000000501",
+        "ticketItemId": "01937a30-5555-7000-8000-000000000511",
+        "orderId": "01937a10-4444-7000-8000-000000000401",
+        "orderItemId": "01937a10-4444-7000-8000-000000000411",
+        "stationId": "01936f4e-0000-7000-8000-000000000601",
+        "componentKey": null,
+        "status": "READY",
+        "previousStatus": "PREPARING",
+        "readyAt": "2027-01-10T13:30:55Z",
+        "diningSessionId": "01937a10-3333-7000-8000-000000000301",
+        "tableId": "01936f4e-0000-7000-8000-000000000401",
+        "ticketDone": false,
+        "isTraining": false
+      }
+    }
+  ]
+}

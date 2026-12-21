@@ -14,6 +14,7 @@ This log is the **only valid record** that a lifecycle gate requiring approval (
 | APR-004 | Go-live gate **G-LEGAL**: PDPO 2025, cross-border hosting, DPA, privacy notice (Q-351, ADR-015) | Baseline v1.0 | — | Legal counsel + Product owner | **Pending** | Required before R1 go-live and before any R2 customer-account feature. |
 | APR-005 | Go-live gate **G-SITE**: site survey and hardware (Q-003, Q-103, Q-180, Q-312, Q-353) | Baseline v1.0 | — | Tech lead + pilot client | **Pending** | Use [site-survey checklist](templates/site-survey-checklist.md). |
 | APR-006 | Go-live gate **G-ACCT**: report definitions and day close (Q-221, Q-404) | Baseline v1.0 | — | Accountant + Product owner | **Pending** | Checked during UAT (stage 8). |
+| APR-007 | Phase 2 Wave A — core contracts: D-02 physical data model, D-03 API contracts, D-04 event catalog, D-05 offline sync protocol ([13-detailed-design](../13-detailed-design/README.md)); CR candidates CR-C01..C25 for decision; tracking edits [CR-002](change-control.md#3-cr-log) | Design v1.0 (branch `design/phase-2`, PR #1) | 2026-12-21 | Product owner (user) | **Approved** | Reviewed through the Wave A pull request (#1). Wave B (D-06..D-08) may start. The PO accepted all CR candidates CR-C01..C25 as proposed; they are applied to the baseline as [CR-003](change-control.md#3-cr-log). CR-C10 and CR-C25 stay subject to G-TAX (APR-003). |
 
 ## 2. How to record an approval
 

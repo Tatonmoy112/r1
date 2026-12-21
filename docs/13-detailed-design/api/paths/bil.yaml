@@ -1,0 +1,1177 @@
+# Paths of BIL (D-03, Phase 2 Wave A). Conventions: ../../design-conventions.md §2, ../api-guide.md.
+# Keys are full paths; tools/doc-qa/build-openapi.mjs wires them into openapi.yaml.
+/api/v1/checks:
+  get:
+    tags:
+      - Billing
+    operationId: bil_listChecks
+    summary: List checks
+    description: "Checks of a dining session, an order or a business day with their balances (FR-PAY-005 AC-1: balance visible on POS, waiter and floor)."
+    x-fr-ids:
+      - FR-BIL-001
+      - FR-BIL-012
+      - FR-PAY-005
+    x-permission: billing.check.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: diningSessionId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: orderId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: businessDayId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - OPEN
+            - PARTIALLY_PAID
+            - PAID
+            - VOIDED
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/bil.yaml#/components/schemas/Check
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+  post:
+    tags:
+      - Billing
+    operationId: bil_generateCheck
+    summary: Generate a check for a session or order
+    description: |-
+      Creates a check with every billable, unallocated, non-voided item of the dining session or order; totals come from the shared calculator (FR-BIL-001 AC-1). Works offline so that cash can be taken in DEVICE_ONLY.
+
+      Context errors: `CHECK_NOTHING_TO_BILL` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-BIL-001
+      - FR-POS-006
+    x-permission: billing.check.create
+    x-idempotent: true
+    x-audited: false
+    x-offline: device
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/bil.yaml#/components/schemas/GenerateCheckRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/bil.yaml#/components/schemas/Check
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/checks/{checkId}:
+  get:
+    tags:
+      - Billing
+    operationId: bil_getCheck
+    summary: Get a check with lines, charges, discounts and balance
+    description: Get a check with lines, charges, discounts and balance
+    x-fr-ids:
+      - FR-BIL-001
+      - FR-BIL-012
+    x-permission: billing.check.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/bil.yaml#/components/parameters/CheckId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/bil.yaml#/components/schemas/Check
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/checks/{checkId}:allocateItems:
+  post:
+    tags:
+      - Billing
+    operationId: bil_allocateItems
+    summary: Add unbilled items (e.g. a new round) to an open check
+    description: |-
+      Allocates unbilled items of the session/order in whole units and recalculates (FR-BIL-001 AC-3, FR-BIL-010 AC-2).
+
+      Context errors: `CHECK_NOT_OPEN`, `CHECK_ITEM_NOT_BILLABLE`, `CHECK_SPLIT_INVALID_QUANTITY`, `CHECK_NOTHING_TO_BILL` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-BIL-001
+      - FR-BIL-010
+    x-permission: billing.check.edit
+    x-idempotent: true
+    x-audited: false
+    x-offline: device
+    parameters:
+      - $ref: ../components/bil.yaml#/components/parameters/CheckId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/bil.yaml#/components/schemas/AllocateItemsRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/bil.yaml#/components/schemas/Check
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/checks/{checkId}:split:
+  post:
+    tags:
+      - Billing
+    operationId: bil_splitCheck
+    summary: Split a check by item or by seat
+    description: |-
+      Moves whole units of items (BY_ITEM) or each seat's items (BY_SEAT) to new checks; service charge and VAT are recomputed per check (FR-BIL-002 AC-2). Only while the check has no captured payment (AC-3); fractions are never offered (AC-5). Equal and custom-amount splits are split tender on one check.
+
+      Context errors: `CHECK_HAS_PAYMENTS`, `CHECK_NOT_OPEN`, `CHECK_SPLIT_INVALID_QUANTITY`, `CHECK_ITEM_NOT_BILLABLE` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-BIL-002
+      - FR-POS-006
+    x-permission: billing.check.split
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/bil.yaml#/components/parameters/CheckId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/bil.yaml#/components/schemas/SplitCheckRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/bil.yaml#/components/schemas/SplitCheckResult
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/checks/{checkId}/split-tender-plan:
+  get:
+    tags:
+      - Billing
+    operationId: bil_getSplitTenderPlan
+    summary: Equal split as payment portions
+    description: Returns N portions of the balance; the remainder poisha go to portion 1 (FR-BIL-002 AC-1, BR-BIL-004). Each portion is then paid with POST /api/v1/checks/{checkId}/payments carrying `splitPortion`.
+    x-fr-ids:
+      - FR-BIL-002
+      - FR-PAY-004
+    x-permission: billing.check.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/bil.yaml#/components/parameters/CheckId
+      - name: parts
+        in: query
+        required: true
+        description: Number of equal parts.
+        schema:
+          type: integer
+          minimum: 2
+          maximum: 50
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/bil.yaml#/components/schemas/SplitTenderPlan
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/checks:merge:
+  post:
+    tags:
+      - Billing
+    operationId: bil_mergeChecks
+    summary: Merge checks into one
+    description: |-
+      Combines checks without payments into a new check; service charge and tax are recalculated and the sources become VOIDED 'merged into' (FR-BIL-003 AC-1). Undoing a split is a merge (FR-BIL-002 AC-4). Across sessions an `X-Approval-Token` for `billing.check.merge_cross_session` is required.
+
+      Context errors: `CHECK_HAS_PAYMENTS`, `CHECK_NOT_OPEN`, `CHECK_MERGE_CROSS_SESSION` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-BIL-003
+      - FR-BIL-002
+    x-permission: billing.check.merge
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/ApprovalToken
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/bil.yaml#/components/schemas/MergeChecksRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/bil.yaml#/components/schemas/Check
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/checks/{checkId}:void:
+  post:
+    tags:
+      - Billing
+    operationId: bil_voidCheck
+    summary: Void a check without payments
+    description: |-
+      Releases the lines and voids the check with a reason (sensitive; reason and override supported).
+
+      Context errors: `CHECK_HAS_PAYMENTS`, `CHECK_NOT_OPEN` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-BIL-001
+      - FR-POS-013
+    x-permission: billing.check.void
+    x-idempotent: true
+    x-audited: true
+    x-offline: lan
+    parameters:
+      - $ref: ../components/bil.yaml#/components/parameters/CheckId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/ApprovalToken
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/bil.yaml#/components/schemas/VoidCheckRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/bil.yaml#/components/schemas/Check
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/checks/{checkId}/discounts:
+  post:
+    tags:
+      - Billing
+    operationId: bil_applyCheckDiscount
+    summary: Apply a manual discount to a check or line
+    description: |-
+      Within the role limit with a reason code; above it an `X-Approval-Token` (manager PIN) is required and the approver is recorded (FR-POS-005 AC-1/2). Offline the reduced offline limit applies (AC-3).
+
+      Context errors: `CHECK_NOT_OPEN`, `CHECK_HAS_PAYMENTS`, `CHECK_DISCOUNT_APPROVAL_REQUIRED`, `CHECK_DISCOUNT_OFFLINE_LIMIT` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-POS-005
+      - FR-BIL-001
+    x-permission: pricing.discount.apply
+    x-idempotent: true
+    x-audited: true
+    x-offline: device
+    parameters:
+      - $ref: ../components/bil.yaml#/components/parameters/CheckId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/ApprovalToken
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/bil.yaml#/components/schemas/ApplyCheckDiscountRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/bil.yaml#/components/schemas/Check
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/checks/{checkId}/discounts/{discountId}:remove:
+  post:
+    tags:
+      - Billing
+    operationId: bil_removeCheckDiscount
+    summary: Remove a discount before payment
+    description: |-
+      Remove a discount before payment
+
+      Context errors: `CHECK_NOT_OPEN`, `CHECK_HAS_PAYMENTS` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-POS-005
+    x-permission: pricing.discount.apply
+    x-idempotent: true
+    x-audited: true
+    x-offline: device
+    parameters:
+      - $ref: ../components/bil.yaml#/components/parameters/CheckId
+      - $ref: ../components/bil.yaml#/components/parameters/DiscountId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/bil.yaml#/components/schemas/RemoveCheckDiscountRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/bil.yaml#/components/schemas/Check
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/checks/{checkId}/buyer:
+  put:
+    tags:
+      - Billing
+    operationId: bil_setBuyerDetails
+    summary: Set buyer name/BIN before the invoice is issued
+    description: |-
+      Buyer details printed on the invoice (FR-BIL-008 AC-1). Required before issue when the check exceeds `billing.buyer_details_threshold` (AC-4).
+
+      Context errors: `CHECK_NOT_OPEN`, `CHECK_BUYER_BIN_INVALID` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-BIL-008
+    x-permission: billing.invoice.edit_buyer
+    x-idempotent: true
+    x-audited: false
+    x-offline: device
+    parameters:
+      - $ref: ../components/bil.yaml#/components/parameters/CheckId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/bil.yaml#/components/schemas/BuyerDetails
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/bil.yaml#/components/schemas/Check
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/checks/{checkId}/pre-bill:print:
+  post:
+    tags:
+      - Billing
+    operationId: bil_printPreBill
+    summary: Print or reprint the pre-bill (guest check)
+    description: |-
+      Prints lines, discounts, charges, tax breakdown and total with the table/order reference (FR-BIL-004 AC-1) through the edge agent; reprints are counted (AC-2). The first print moves the session to BILL_REQUESTED (FR-BIL-010, via ordering).
+
+      Context errors: `CHECK_NOT_OPEN` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-BIL-004
+      - FR-BIL-010
+      - FR-POS-007
+    x-permission: billing.prebill.print
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/bil.yaml#/components/parameters/CheckId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/bil.yaml#/components/schemas/PrintRequest
+    responses:
+      "202":
+        description: Accepted
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/bil.yaml#/components/schemas/PrintAccepted
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/invoices:
+  get:
+    tags:
+      - Billing
+    operationId: bil_listInvoices
+    summary: List invoices
+    description: List invoices
+    x-fr-ids:
+      - FR-BIL-005
+      - FR-BIL-006
+    x-permission: billing.invoice.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: businessDayId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: registerId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: checkId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: invoiceNo
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/bil.yaml#/components/schemas/Invoice
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/invoices/{invoiceId}:
+  get:
+    tags:
+      - Billing
+    operationId: bil_getInvoice
+    summary: Get an invoice
+    description: Issued invoices are immutable; there is no update operation. Corrections use credit notes (FR-BIL-006).
+    x-fr-ids:
+      - FR-BIL-005
+      - FR-BIL-006
+      - FR-PAY-004
+    x-permission: billing.invoice.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/bil.yaml#/components/parameters/InvoiceId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/bil.yaml#/components/schemas/Invoice
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/invoices/{invoiceId}:reprint:
+  post:
+    tags:
+      - Billing
+    operationId: bil_reprintInvoice
+    summary: Reprint an invoice (COPY / প্রতিলিপি)
+    description: Prints a copy marked 'COPY / প্রতিলিপি' with the reprint count and writes an audit entry (FR-BIL-009).
+    x-fr-ids:
+      - FR-BIL-009
+      - FR-POS-007
+    x-permission: billing.receipt.reprint
+    x-idempotent: true
+    x-audited: true
+    x-offline: lan
+    parameters:
+      - $ref: ../components/bil.yaml#/components/parameters/InvoiceId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/ApprovalToken
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/bil.yaml#/components/schemas/PrintRequest
+    responses:
+      "202":
+        description: Accepted
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/bil.yaml#/components/schemas/PrintAccepted
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/invoices/{invoiceId}:correctBuyer:
+  post:
+    tags:
+      - Billing
+    operationId: bil_correctInvoiceBuyer
+    summary: Correct buyer name/BIN of an issued invoice
+    description: |-
+      Issues a full Mushak 6.7 credit note for the original and a re-issued invoice with the corrected buyer and the next number of the register's series (FR-BIL-008 AC-3). Manager action: an `X-Approval-Token` is required for users who are not managers.
+
+      Context errors: `INVOICE_ALREADY_REISSUED`, `CHECK_BUYER_BIN_INVALID` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-BIL-008
+      - FR-BIL-006
+    x-permission: billing.invoice.edit_buyer
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/bil.yaml#/components/parameters/InvoiceId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/ApprovalToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/bil.yaml#/components/schemas/CorrectInvoiceBuyerRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/bil.yaml#/components/schemas/CorrectInvoiceBuyerResult
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/credit-notes:
+  get:
+    tags:
+      - Billing
+    operationId: bil_listCreditNotes
+    summary: List credit notes
+    description: List credit notes
+    x-fr-ids:
+      - FR-BIL-006
+    x-permission: billing.invoice.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: invoiceId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: businessDayId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/bil.yaml#/components/schemas/CreditNote
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/credit-notes/{creditNoteId}:
+  get:
+    tags:
+      - Billing
+    operationId: bil_getCreditNote
+    summary: Get a credit note
+    description: Get a credit note
+    x-fr-ids:
+      - FR-BIL-006
+    x-permission: billing.invoice.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/bil.yaml#/components/parameters/CreditNoteId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/bil.yaml#/components/schemas/CreditNote
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/credit-notes/{creditNoteId}:reprint:
+  post:
+    tags:
+      - Billing
+    operationId: bil_reprintCreditNote
+    summary: Reprint a credit note (COPY)
+    description: Reprint a credit note (COPY)
+    x-fr-ids:
+      - FR-BIL-009
+    x-permission: billing.receipt.reprint
+    x-idempotent: true
+    x-audited: true
+    x-offline: lan
+    parameters:
+      - $ref: ../components/bil.yaml#/components/parameters/CreditNoteId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/ApprovalToken
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/bil.yaml#/components/schemas/PrintRequest
+    responses:
+      "202":
+        description: Accepted
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/bil.yaml#/components/schemas/PrintAccepted
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/invoice-series:
+  get:
+    tags:
+      - Billing
+    operationId: bil_listInvoiceSeries
+    summary: List invoice series
+    description: One ACTIVE invoice series per register (prefix <branch>-<register>) and one cloud credit-note series per branch (Q-116).
+    x-fr-ids:
+      - FR-BIL-005
+    x-permission: billing.invoice.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: branchId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: registerId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - ACTIVE
+            - CLOSED
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/bil.yaml#/components/schemas/InvoiceSeries
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/invoice-series/{seriesId}:startSubSeries:
+  post:
+    tags:
+      - Billing
+    operationId: bil_startInvoiceSubSeries
+    summary: Close a series whose counter is lost and start the next sub-series
+    description: |-
+      When no counter can be recovered after a re-pair, closes the series with COUNTER_LOST and starts sub-series n + 1 (`-S<n>` in the prefix), with a reason and a manager approval; opens a COUNTER_LOST exception (FR-BIL-005 AC-5).
+
+      Context errors: `INVOICE_SERIES_ACTIVE` ([api-guide §4.2](../api-guide.md)).
+    security: &a1
+      - staffSession: []
+    x-fr-ids:
+      - FR-BIL-005
+    x-permission: cash.register.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/bil.yaml#/components/parameters/SeriesId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/ApprovalToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/bil.yaml#/components/schemas/StartSubSeriesRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/bil.yaml#/components/schemas/InvoiceSeries
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/invoice-number-exceptions:
+  get:
+    tags:
+      - Billing
+    operationId: bil_listInvoiceNumberExceptions
+    summary: List invoice-number exceptions (gaps, duplicates, lost counters)
+    description: List invoice-number exceptions (gaps, duplicates, lost counters)
+    x-fr-ids:
+      - FR-BIL-005
+    x-permission: billing.invoice.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: branchId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - OPEN
+            - EXPLAINED
+            - AUTO_RESOLVED
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/bil.yaml#/components/schemas/InvoiceNumberException
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/invoice-number-exceptions/{exceptionId}:explain:
+  post:
+    tags:
+      - Billing
+    operationId: bil_explainInvoiceNumberException
+    summary: Document the reason for a gap/duplicate
+    description: |-
+      Closes an OPEN exception with an explanation; documented in the audit log (FR-BIL-005 AC-3). Open exceptions block the day close.
+
+      Context errors: `INVOICE_NUMBER_EXCEPTION_NOT_OPEN` ([api-guide §4.2](../api-guide.md)).
+    security: *a1
+    x-fr-ids:
+      - FR-BIL-005
+    x-permission: cash.business_day.close
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/bil.yaml#/components/parameters/ExceptionId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/bil.yaml#/components/schemas/ExplainExceptionRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/bil.yaml#/components/schemas/InvoiceNumberException
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity

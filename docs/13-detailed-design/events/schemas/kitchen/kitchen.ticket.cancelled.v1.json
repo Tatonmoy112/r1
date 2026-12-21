@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/kitchen.ticket.cancelled/v1",
+  "title": "Kitchen ticket cancelled",
+  "description": "Every item of the ticket was voided, or the order was cancelled (ordering.order.cancelled) before the ticket was done. A CANCEL KOT is queued for printer stations. Producer: kit module (edge agent in LAN_ONLY).",
+  "x-fr-ids": [
+    "FR-KIT-005"
+  ],
+  "x-producer": "kitchen",
+  "x-consumers": [
+    "realtime",
+    "sync",
+    "reporting"
+  ],
+  "x-aggregate": "kitchen_ticket",
+  "x-realtime-rooms": [
+    "t:b:st",
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "kitchen.ticket.cancelled"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "ticketId",
+            "orderId",
+            "stationId",
+            "fireNo",
+            "status",
+            "cause"
+          ],
+          "properties": {
+            "ticketId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "orderId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "stationId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "fireNo": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "NEW",
+                "IN_PROGRESS",
+                "DONE",
+                "RECALLED",
+                "CANCELLED"
+              ]
+            },
+            "cause": {
+              "type": "string",
+              "enum": [
+                "ALL_ITEMS_VOIDED",
+                "ORDER_CANCELLED"
+              ]
+            },
+            "cancelKotPrintJobId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "isTraining": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01937a40-0000-7000-8000-000000000011",
+      "type": "kitchen.ticket.cancelled",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000002",
+      "aggregate": {
+        "type": "kitchen_ticket",
+        "id": "01937a30-5555-7000-8000-000000000501",
+        "version": 6
+      },
+      "occurredAt": "2027-01-10T13:20:05Z",
+      "publishedAt": "2027-01-10T13:20:05.350Z",
+      "correlationId": "01937a10-8888-7000-8000-000000000d01",
+      "causationId": "01937a10-7777-7000-8000-000000000b01",
+      "actor": {
+        "kind": "SYSTEM"
+      },
+      "payload": {
+        "ticketId": "01937a30-5555-7000-8000-000000000501",
+        "orderId": "01937a10-4444-7000-8000-000000000401",
+        "stationId": "01936f4e-0000-7000-8000-000000000601",
+        "fireNo": 1,
+        "status": "CANCELLED",
+        "cause": "ORDER_CANCELLED",
+        "cancelKotPrintJobId": "01937a30-6666-7000-8000-000000000601",
+        "isTraining": false
+      }
+    }
+  ]
+}

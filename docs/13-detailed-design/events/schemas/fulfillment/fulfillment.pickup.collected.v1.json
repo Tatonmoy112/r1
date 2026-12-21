@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/fulfillment.pickup.collected/v1",
+  "title": "Order collected by the customer",
+  "description": "Handover verified (token, phone, order number or name) and marked COLLECTED once (BR-TKW-003); ordering sets the order's fulfillment status COLLECTED and, when paid, FULFILLED (FR-TKW-006). isEarlyHandover = handed over before READY with a reason (audited). Renames kitchen.pickup.collected (data-model/kit.md). Producer: kit module (edge agent in LAN_ONLY).",
+  "x-fr-ids": [
+    "FR-TKW-006",
+    "FR-TKW-008",
+    "FR-KIT-015"
+  ],
+  "x-producer": "kitchen",
+  "x-consumers": [
+    "ordering",
+    "realtime",
+    "sync",
+    "reporting",
+    "audit"
+  ],
+  "x-aggregate": "pickup_task",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "x-replaces": "kitchen.pickup.collected",
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "fulfillment.pickup.collected"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "pickupTaskId",
+            "orderId",
+            "orderNo",
+            "fulfillmentType",
+            "status",
+            "collectedAt",
+            "collectedByUserId",
+            "verificationMethod",
+            "isEarlyHandover"
+          ],
+          "properties": {
+            "pickupTaskId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "orderId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "orderNo": {
+              "type": "string"
+            },
+            "pickupToken": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "fulfillmentType": {
+              "type": "string",
+              "enum": [
+                "TAKEAWAY",
+                "SCHEDULED_PICKUP"
+              ]
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "READY",
+                "COLLECTED",
+                "WRITTEN_OFF",
+                "CANCELLED"
+              ]
+            },
+            "collectedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "collectedByUserId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "verificationMethod": {
+              "type": "string",
+              "enum": [
+                "TOKEN",
+                "PHONE",
+                "ORDER_NO",
+                "NAME"
+              ]
+            },
+            "isEarlyHandover": {
+              "type": "boolean"
+            },
+            "earlyHandoverReasonCode": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "isTraining": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01937a40-0000-7000-8000-000000000018",
+      "type": "fulfillment.pickup.collected",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000002",
+      "aggregate": {
+        "type": "pickup_task",
+        "id": "01937a30-7777-7000-8000-000000000701",
+        "version": 3
+      },
+      "occurredAt": "2027-01-10T13:47:02Z",
+      "publishedAt": "2027-01-10T13:47:02.350Z",
+      "correlationId": "01937a10-8888-7000-8000-000000000d01",
+      "causationId": "01937a10-7777-7000-8000-000000000b01",
+      "actor": {
+        "kind": "USER",
+        "userId": "01936f4e-0000-7000-8000-000000000501",
+        "deviceId": "01936f4e-0000-7000-8000-000000000101",
+        "channel": "POS"
+      },
+      "payload": {
+        "pickupTaskId": "01937a30-7777-7000-8000-000000000701",
+        "orderId": "01937a10-4444-7000-8000-000000000401",
+        "orderNo": "A-0152",
+        "pickupToken": "T-047",
+        "fulfillmentType": "TAKEAWAY",
+        "status": "COLLECTED",
+        "collectedAt": "2027-01-10T13:47:02Z",
+        "collectedByUserId": "01936f4e-0000-7000-8000-000000000501",
+        "verificationMethod": "TOKEN",
+        "isEarlyHandover": false,
+        "earlyHandoverReasonCode": null,
+        "isTraining": false
+      }
+    }
+  ]
+}

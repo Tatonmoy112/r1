@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/sync.replay.completed/v1",
+  "title": "Offline backlog of a device or the edge agent fully replayed",
+  "description": "Emitted when a device's (or the agent's) outbox reaches zero after a non-ONLINE episode. Reporting refreshes the affected business days (FR-SYN-008 AC-4); notifications clears SYNC_STUCK; devices show ONLINE. aggregate = device, version = highest applied command seq.",
+  "x-fr-ids": [
+    "FR-SYN-008",
+    "FR-SYN-002",
+    "FR-SYN-011"
+  ],
+  "x-producer": "sync",
+  "x-consumers": [
+    "reporting",
+    "notifications",
+    "realtime"
+  ],
+  "x-aggregate": "device",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "sync.replay.completed"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "deviceId",
+            "source",
+            "applied",
+            "duplicates",
+            "withConflict",
+            "rejected",
+            "startedAt",
+            "completedAt",
+            "businessDayIds"
+          ],
+          "properties": {
+            "deviceId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "source": {
+              "enum": [
+                "DEVICE",
+                "AGENT"
+              ]
+            },
+            "connectivityEpisodeId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "applied": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "duplicates": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "withConflict": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "rejected": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "startedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "completedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "businessDayIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01936f60-0000-7000-8000-0000000000e1",
+      "type": "sync.replay.completed",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000011",
+      "aggregate": {
+        "type": "device",
+        "id": "01936f4e-0000-7000-8000-000000000109",
+        "version": 1842
+      },
+      "occurredAt": "2026-12-21T16:07:02Z",
+      "publishedAt": "2026-12-21T16:07:02.350Z",
+      "correlationId": "01936f60-0000-7000-8000-0000000000c1",
+      "causationId": "01936f52-1c00-7d10-8a11-0b0c0d0e0f10",
+      "actor": {
+        "kind": "SYSTEM",
+        "userId": null,
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "deviceId": "01936f4e-0000-7000-8000-000000000109",
+        "source": "AGENT",
+        "connectivityEpisodeId": "01936f62-0000-7000-8000-0000000000b0",
+        "applied": 398,
+        "duplicates": 9,
+        "withConflict": 5,
+        "rejected": 0,
+        "startedAt": "2026-12-21T16:05:31Z",
+        "completedAt": "2026-12-21T16:07:02Z",
+        "businessDayIds": [
+          "01936f4e-0000-7000-8000-000000000301"
+        ],
+        "isTraining": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/kitchen.ticket.change_acknowledged/v1",
+  "title": "Kitchen acknowledged a change or void",
+  "description": "The station cleared the acknowledgement prompt of change lines (FR-KIT-005 AC-1, BR-KIT-007). Producer: kit module.",
+  "x-fr-ids": [
+    "FR-KIT-005"
+  ],
+  "x-producer": "kitchen",
+  "x-consumers": [
+    "realtime",
+    "sync",
+    "audit"
+  ],
+  "x-aggregate": "kitchen_ticket",
+  "x-realtime-rooms": [
+    "t:b:st"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "kitchen.ticket.change_acknowledged"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "ticketId",
+            "orderId",
+            "stationId",
+            "fireNo",
+            "status",
+            "ticketItemIds",
+            "acknowledgedAt"
+          ],
+          "properties": {
+            "ticketId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "orderId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "stationId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "fireNo": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "NEW",
+                "IN_PROGRESS",
+                "DONE",
+                "RECALLED",
+                "CANCELLED"
+              ]
+            },
+            "ticketItemIds": {
+              "type": "array",
+              "items": {
+                "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+              },
+              "minItems": 1
+            },
+            "acknowledgedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "isTraining": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01937a40-0000-7000-8000-000000000010",
+      "type": "kitchen.ticket.change_acknowledged",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000002",
+      "aggregate": {
+        "type": "kitchen_ticket",
+        "id": "01937a30-5555-7000-8000-000000000501",
+        "version": 4
+      },
+      "occurredAt": "2027-01-10T13:25:40Z",
+      "publishedAt": "2027-01-10T13:25:40.350Z",
+      "correlationId": "01937a10-8888-7000-8000-000000000d01",
+      "causationId": "01937a10-7777-7000-8000-000000000b01",
+      "actor": {
+        "kind": "USER",
+        "userId": "01936f4e-0000-7000-8000-000000000501",
+        "deviceId": "01936f4e-0000-7000-8000-000000000111",
+        "channel": null
+      },
+      "payload": {
+        "ticketId": "01937a30-5555-7000-8000-000000000501",
+        "orderId": "01937a10-4444-7000-8000-000000000401",
+        "stationId": "01936f4e-0000-7000-8000-000000000601",
+        "fireNo": 1,
+        "status": "IN_PROGRESS",
+        "ticketItemIds": [
+          "01937a30-5555-7000-8000-000000000512"
+        ],
+        "acknowledgedAt": "2027-01-10T13:25:40Z",
+        "isTraining": false
+      }
+    }
+  ]
+}

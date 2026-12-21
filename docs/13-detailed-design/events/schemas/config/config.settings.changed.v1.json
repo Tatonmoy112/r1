@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/config.settings.changed/v1",
+  "title": "Settings changed",
+  "description": "One or more settings changed (set, clear, lock, rollback, template apply, platform default). Caches drop the keys; devices fetch the delta since their configVersion. Scheduled changes are published when they take effect.",
+  "x-fr-ids": [
+    "FR-CFG-001",
+    "FR-CFG-002",
+    "FR-CFG-007"
+  ],
+  "x-producer": "config",
+  "x-consumers": [
+    "sync",
+    "realtime",
+    "ordering",
+    "kitchen",
+    "billing"
+  ],
+  "x-aggregate": "config_version",
+  "x-realtime-rooms": [
+    "t",
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "config.settings.changed"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "configVersion",
+            "changes"
+          ],
+          "properties": {
+            "configVersion": {
+              "type": "integer"
+            },
+            "changes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "settingKey",
+                  "scope",
+                  "changeKind",
+                  "isOfflineRelevant"
+                ],
+                "properties": {
+                  "settingKey": {
+                    "type": "string"
+                  },
+                  "scope": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "level"
+                    ],
+                    "properties": {
+                      "level": {
+                        "enum": [
+                          "TENANT",
+                          "BRAND",
+                          "BRANCH",
+                          "CHANNEL",
+                          "DEVICE",
+                          "PLATFORM",
+                          "PLAN"
+                        ]
+                      },
+                      "brandId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "uuid"
+                      },
+                      "branchId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "uuid"
+                      },
+                      "channel": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "deviceId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "uuid"
+                      }
+                    }
+                  },
+                  "changeKind": {
+                    "enum": [
+                      "SET",
+                      "CLEAR",
+                      "ROLLBACK",
+                      "TEMPLATE_APPLY"
+                    ]
+                  },
+                  "isLocked": {
+                    "type": "boolean"
+                  },
+                  "isOfflineRelevant": {
+                    "type": "boolean"
+                  },
+                  "effectiveFrom": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              }
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-1065-7101-8101-000000000101",
+      "type": "config.settings.changed",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": "0193a1b2-0002-7002-8002-000000000002",
+      "aggregate": {
+        "type": "config_version",
+        "id": "0193a1b2-11f5-7501-8501-000000000501",
+        "version": 2
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1321-7801-8801-000000000801",
+      "causationId": "0193a1b2-1385-7901-8901-000000000901",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "configVersion": 418,
+        "changes": [
+          {
+            "settingKey": "ordering.acceptance_mode",
+            "scope": {
+              "level": "BRANCH",
+              "brandId": null,
+              "branchId": "0193a1b2-0002-7002-8002-000000000002",
+              "channel": "QR",
+              "deviceId": null
+            },
+            "changeKind": "SET",
+            "isLocked": false,
+            "isOfflineRelevant": true,
+            "effectiveFrom": "2027-01-15T08:30:00Z"
+          }
+        ]
+      }
+    }
+  ]
+}

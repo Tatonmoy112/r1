@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/config.enablement.disabled/v1",
+  "title": "Channel/module disabled",
+  "description": "The drain completed (empty or admin-confirmed) or nothing was open; the feature is now DISABLED and audited (FR-CFG-014 AC-2).",
+  "x-fr-ids": [
+    "FR-CFG-014",
+    "FR-CFG-004",
+    "FR-CFG-005"
+  ],
+  "x-producer": "config",
+  "x-consumers": [
+    "ordering",
+    "sync",
+    "realtime",
+    "reporting"
+  ],
+  "x-aggregate": "drain_operation",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "config.enablement.disabled"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "drainOperationId",
+            "settingKey",
+            "cause",
+            "completion"
+          ],
+          "properties": {
+            "drainOperationId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "settingKey": {
+              "type": "string"
+            },
+            "cause": {
+              "enum": [
+                "ADMIN_DISABLED",
+                "ENTITLEMENT_EXPIRED",
+                "TENANT_SUSPENDED"
+              ]
+            },
+            "inFlight": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer"
+              }
+            },
+            "completion": {
+              "enum": [
+                "AUTO_EMPTY",
+                "ADMIN_CONFIRMED",
+                "NO_OPEN_TRANSACTIONS"
+              ]
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-1067-7103-8103-000000000103",
+      "type": "config.enablement.disabled",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": "0193a1b2-0002-7002-8002-000000000002",
+      "aggregate": {
+        "type": "drain_operation",
+        "id": "0193a1b2-0020-7020-8020-000000000020",
+        "version": 2
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1323-7803-8803-000000000803",
+      "causationId": "0193a1b2-1387-7903-8903-000000000903",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "drainOperationId": "0193a1b2-0020-7020-8020-000000000020",
+        "settingKey": "channel.qr.enabled",
+        "cause": "ADMIN_DISABLED",
+        "inFlight": {
+          "orders": 0,
+          "sessions": 0
+        },
+        "completion": "AUTO_EMPTY"
+      }
+    }
+  ]
+}

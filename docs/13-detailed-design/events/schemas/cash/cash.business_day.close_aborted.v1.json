@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/cash.business_day.close_aborted/v1",
+  "title": "Business day close aborted",
+  "description": "CLOSING → OPEN (new; state-machines).",
+  "x-fr-ids": [
+    "FR-CSH-008"
+  ],
+  "x-producer": "cash",
+  "x-consumers": [
+    "realtime",
+    "notifications"
+  ],
+  "x-aggregate": "business_day",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "cash.business_day.close_aborted"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "businessDayId",
+            "branchId",
+            "businessDate",
+            "status"
+          ],
+          "properties": {
+            "businessDayId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "branchId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "businessDate": {
+              "type": "string",
+              "description": "YYYY-MM-DD"
+            },
+            "status": {
+              "enum": [
+                "OPEN",
+                "CLOSING",
+                "CLOSED"
+              ]
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events of a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a5b0-7e1c-7a00-8000-000000000010",
+      "type": "cash.business_day.close_aborted",
+      "version": 1,
+      "tenantId": "0193a5b0-0000-7000-8000-00000000000a",
+      "branchId": "0193a5b0-0000-7000-8000-0000000000b1",
+      "aggregate": {
+        "type": "business_day",
+        "id": "0193a5b0-7e1c-7a00-8000-000000000009",
+        "version": 3
+      },
+      "occurredAt": "2026-12-21T08:15:00Z",
+      "publishedAt": "2026-12-21T08:15:01Z",
+      "correlationId": "0193a5b0-7e1c-7a00-8000-000000000011",
+      "causationId": "0193a5b0-7e1c-7a00-8000-000000000012",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "deviceId": "0193a5b0-0000-7000-8000-0000000000d1",
+        "channel": "POS"
+      },
+      "payload": {
+        "businessDayId": "0193a5b0-7e1c-7a00-8000-000000000009",
+        "branchId": "0193a5b0-0000-7000-8000-0000000000b1",
+        "businessDate": "2026-12-21",
+        "status": "OPEN"
+      }
+    }
+  ]
+}

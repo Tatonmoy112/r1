@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/billing.invoice_number.exception_raised/v1",
+  "title": "Invoice-number exception raised",
+  "description": "GAP, DUPLICATE or COUNTER_LOST detected (new); alerts the manager and blocks the day close.",
+  "x-fr-ids": [
+    "FR-BIL-005"
+  ],
+  "x-producer": "billing",
+  "x-consumers": [
+    "notifications",
+    "sync",
+    "audit",
+    "realtime"
+  ],
+  "x-aggregate": "invoice_number_exception",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "billing.invoice_number.exception_raised"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "exceptionId",
+            "seriesId",
+            "kind",
+            "status"
+          ],
+          "properties": {
+            "exceptionId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "seriesId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "prefix": {
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "GAP",
+                "DUPLICATE",
+                "COUNTER_LOST"
+              ]
+            },
+            "seqFrom": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "seqTo": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "invoiceId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "enum": [
+                "OPEN",
+                "EXPLAINED",
+                "AUTO_RESOLVED"
+              ]
+            },
+            "conflictCaseId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events of a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a5b0-7e1c-7a00-8000-000000000136",
+      "type": "billing.invoice_number.exception_raised",
+      "version": 1,
+      "tenantId": "0193a5b0-0000-7000-8000-00000000000a",
+      "branchId": "0193a5b0-0000-7000-8000-0000000000b1",
+      "aggregate": {
+        "type": "invoice_number_exception",
+        "id": "0193a5b0-7e1c-7a00-8000-000000000135",
+        "version": 1
+      },
+      "occurredAt": "2026-12-21T08:15:00Z",
+      "publishedAt": "2026-12-21T08:15:01Z",
+      "correlationId": "0193a5b0-7e1c-7a00-8000-000000000137",
+      "causationId": "0193a5b0-7e1c-7a00-8000-000000000138",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "deviceId": "0193a5b0-0000-7000-8000-0000000000d1",
+        "channel": "POS"
+      },
+      "payload": {
+        "exceptionId": "0193a5b0-7e1c-7a00-8000-000000000135",
+        "seriesId": "0193a5b0-7e1c-7a00-8000-000000000139",
+        "prefix": "DHK1-R2",
+        "kind": "GAP",
+        "seqFrom": 124,
+        "seqTo": 125,
+        "invoiceId": null,
+        "status": "OPEN",
+        "conflictCaseId": "0193a5b0-7e1c-7a00-8000-000000000140"
+      }
+    }
+  ]
+}

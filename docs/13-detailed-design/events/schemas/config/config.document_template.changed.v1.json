@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/config.document_template.changed/v1",
+  "title": "Document template changed",
+  "description": "A receipt/KOT/invoice template was created, changed or archived; devices and the edge agent refresh their templates.",
+  "x-fr-ids": [
+    "FR-CFG-009"
+  ],
+  "x-producer": "config",
+  "x-consumers": [
+    "sync",
+    "kitchen"
+  ],
+  "x-aggregate": "document_template",
+  "x-realtime-rooms": [
+    "none"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "config.document_template.changed"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "templateId",
+            "kind",
+            "branchId",
+            "configVersion",
+            "archived"
+          ],
+          "properties": {
+            "templateId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "kind": {
+              "enum": [
+                "RECEIPT",
+                "PRE_BILL",
+                "VAT_INVOICE",
+                "KOT",
+                "CHANGE_KOT",
+                "X_REPORT",
+                "Z_REPORT",
+                "TOKEN"
+              ]
+            },
+            "branchId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "configVersion": {
+              "type": "integer"
+            },
+            "archived": {
+              "type": "boolean"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-106a-7106-8106-000000000106",
+      "type": "config.document_template.changed",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": "0193a1b2-0002-7002-8002-000000000002",
+      "aggregate": {
+        "type": "document_template",
+        "id": "0193a1b2-11fa-7506-8506-000000000506",
+        "version": 2
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1326-7806-8806-000000000806",
+      "causationId": "0193a1b2-138a-7906-8906-000000000906",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "templateId": "0193a1b2-0023-7023-8023-000000000023",
+        "kind": "RECEIPT",
+        "branchId": "0193a1b2-0002-7002-8002-000000000002",
+        "configVersion": 419,
+        "archived": false
+      }
+    }
+  ]
+}

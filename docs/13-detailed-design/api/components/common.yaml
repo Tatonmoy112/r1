@@ -1,0 +1,138 @@
+# Shared OpenAPI components (referenced as ./components/common.yaml#/components/...)
+# Conventions: ../../design-conventions.md §2 and architecture-overview §7.
+components:
+  schemas:
+    Uuid:
+      type: string
+      format: uuid
+      description: UUIDv7 identifier. Clients may generate it for creates (ADR-008).
+      examples: ["01936f4e-6b2a-7c3d-9e1f-2a3b4c5d6e7f"]
+    Timestamp:
+      type: string
+      format: date-time
+      description: ISO-8601 UTC timestamp.
+    LocalDate:
+      type: string
+      format: date
+      description: Business-calendar date in the branch time zone.
+    CurrencyCode:
+      type: string
+      pattern: "^[A-Z]{3}$"
+      default: BDT
+    Money:
+      type: object
+      description: Money in integer minor units (poisha). Never a float (ADR-009).
+      required: [amount, currency]
+      properties:
+        amount:
+          type: integer
+          format: int64
+          description: Minor units; may be negative only where a field says so (e.g. adjustments).
+        currency:
+          $ref: "#/components/schemas/CurrencyCode"
+      examples:
+        - { amount: 25000, currency: BDT }
+    Percent:
+      type: number
+      minimum: 0
+      maximum: 100
+      multipleOf: 0.001
+      description: Percentage, e.g. 5 = 5%.
+    I18nText:
+      type: object
+      description: Localized text. "en" is required; "bn" optional (NFR-L10N-001).
+      required: [en]
+      properties:
+        en: { type: string }
+        bn: { type: string }
+      additionalProperties: { type: string }
+    Channel:
+      type: string
+      enum: [QR, KIOSK, POS, WAITER, ONLINE, PHONE, AGGREGATOR]
+    FulfillmentType:
+      type: string
+      enum: [DINE_IN, TAKEAWAY, SCHEDULED_PICKUP, DELIVERY, CURBSIDE, ROOM_SERVICE]
+    Version:
+      type: integer
+      minimum: 1
+      description: Aggregate version for optimistic concurrency (FR-ORD-019).
+    PageMeta:
+      type: object
+      required: [traceId]
+      properties:
+        traceId: { type: string, description: "Correlation ID of this request (also in the traceparent header)." }
+        nextCursor: { type: [string, "null"], description: "Opaque cursor for the next page; null on the last page." }
+        limit: { type: integer }
+    Meta:
+      type: object
+      required: [traceId]
+      properties:
+        traceId: { type: string }
+    SuccessEnvelope:
+      type: object
+      description: Response envelope compatible with the reference client ({ success, data, meta }).
+      required: [success, data, meta]
+      properties:
+        success: { type: boolean, const: true }
+        data: {}
+        meta: { $ref: "#/components/schemas/Meta" }
+    AcceptedCommand:
+      type: object
+      description: Result of an accepted command that changes an aggregate.
+      required: [id, version]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        version: { $ref: "#/components/schemas/Version" }
+  parameters:
+    ApprovalToken:
+      name: X-Approval-Token
+      in: header
+      required: false
+      description: Single-use manager approval from POST /api/v1/approvals, bound to this command's hash, valid 60 s (FR-IAM-006, BR-IAM-010). Without it, an action that needs approval returns 403 APPROVAL_REQUIRED; an invalid or reused token returns APPROVAL_TOKEN_INVALID.
+      schema:
+        type: string
+        minLength: 16
+    StaffSession:
+      name: X-Staff-Session
+      in: header
+      required: false
+      description: PIN session of the staff user acting on a shared paired device (ADR-012, FR-IAM-002). Sent together with the device token; the action is attributed to this user.
+      schema:
+        type: string
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: UUID; required on every mutating request (FR-ORD-002, NFR-REL-002). Same key + same body returns the stored response for >= 72 h.
+      schema: { type: string, format: uuid }
+    IfMatch:
+      name: If-Match
+      in: header
+      required: false
+      description: Expected aggregate version (alternative to baseVersion in the body). Mismatch => 409 VERSION_CONFLICT.
+      schema: { type: string }
+    AppVersion:
+      name: X-App-Version
+      in: header
+      required: false
+      description: Device app version; required for device principals. Below the supported minimum => 426 UPGRADE_REQUIRED (NFR-UPG-002).
+      schema: { type: string, pattern: "^\\d+\\.\\d+\\.\\d+$" }
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      required: false
+      schema: { type: string, enum: [bn, en], default: en }
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema: { type: string }
+  headers:
+    RetryAfter:
+      description: Seconds to wait before retrying.
+      schema: { type: integer }

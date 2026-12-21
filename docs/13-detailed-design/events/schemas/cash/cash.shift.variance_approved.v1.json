@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/cash.shift.variance_approved/v1",
+  "title": "Shift variance approved",
+  "description": "PENDING_APPROVAL → CLOSED by an approver other than the cashier.",
+  "x-fr-ids": [
+    "FR-CSH-005",
+    "FR-RPT-007"
+  ],
+  "x-producer": "cash",
+  "x-consumers": [
+    "reporting",
+    "notifications",
+    "realtime"
+  ],
+  "x-aggregate": "shift",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "cash.shift.variance_approved"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "shiftId",
+            "registerId",
+            "businessDayId",
+            "cashierUserId",
+            "status",
+            "cashVariance",
+            "approvedByUserId",
+            "isSelfApproved"
+          ],
+          "properties": {
+            "shiftId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "registerId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "businessDayId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "cashierUserId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "status": {
+              "enum": [
+                "OPEN",
+                "CLOSING",
+                "PENDING_APPROVAL",
+                "CLOSED"
+              ]
+            },
+            "cashVariance": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+            },
+            "cardVariance": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "approvedByUserId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "approvalId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "isSelfApproved": {
+              "type": "boolean"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events of a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a5b0-7e1c-7a00-8000-000000000044",
+      "type": "cash.shift.variance_approved",
+      "version": 1,
+      "tenantId": "0193a5b0-0000-7000-8000-00000000000a",
+      "branchId": "0193a5b0-0000-7000-8000-0000000000b1",
+      "aggregate": {
+        "type": "shift",
+        "id": "0193a5b0-7e1c-7a00-8000-000000000043",
+        "version": 4
+      },
+      "occurredAt": "2026-12-21T08:15:00Z",
+      "publishedAt": "2026-12-21T08:15:01Z",
+      "correlationId": "0193a5b0-7e1c-7a00-8000-000000000045",
+      "causationId": "0193a5b0-7e1c-7a00-8000-000000000046",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "deviceId": "0193a5b0-0000-7000-8000-0000000000d1",
+        "channel": "POS"
+      },
+      "payload": {
+        "shiftId": "0193a5b0-7e1c-7a00-8000-000000000043",
+        "registerId": "0193a5b0-7e1c-7a00-8000-000000000047",
+        "businessDayId": "0193a5b0-7e1c-7a00-8000-000000000048",
+        "cashierUserId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "status": "CLOSED",
+        "cashVariance": {
+          "amount": -50000,
+          "currency": "BDT"
+        },
+        "cardVariance": null,
+        "approvedByUserId": "0193a5b0-7e1c-7a00-8000-000000000049",
+        "approvalId": "0193a5b0-7e1c-7a00-8000-000000000050",
+        "isSelfApproved": false
+      }
+    }
+  ]
+}

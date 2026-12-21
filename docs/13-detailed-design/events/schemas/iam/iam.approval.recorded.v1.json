@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/iam.approval.recorded/v1",
+  "title": "Manager approval recorded",
+  "description": "An approval for a sensitive command was recorded (online or replayed from offline). Reporting builds the self-approval and override reports from it.",
+  "x-fr-ids": [
+    "FR-IAM-006"
+  ],
+  "x-producer": "iam",
+  "x-consumers": [
+    "reporting",
+    "notifications",
+    "billing",
+    "cash"
+  ],
+  "x-aggregate": "approval",
+  "x-realtime-rooms": [
+    "none"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "iam.approval.recorded"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "approvalId",
+            "permissionCode",
+            "commandType",
+            "requestedByUserId",
+            "approverUserId",
+            "isSelfApproved",
+            "reason"
+          ],
+          "properties": {
+            "approvalId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "permissionCode": {
+              "type": "string"
+            },
+            "commandType": {
+              "type": "string"
+            },
+            "targetType": {
+              "type": "string"
+            },
+            "targetId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "requestedByUserId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "approverUserId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "isSelfApproved": {
+              "type": "boolean"
+            },
+            "verificationMethod": {
+              "enum": [
+                "PIN",
+                "PASSWORD"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "deviceId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-106d-7109-8109-000000000109",
+      "type": "iam.approval.recorded",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": "0193a1b2-0002-7002-8002-000000000002",
+      "aggregate": {
+        "type": "approval",
+        "id": "0193a1b2-11fd-7509-8509-000000000509",
+        "version": 2
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1329-7809-8809-000000000809",
+      "causationId": "0193a1b2-138d-7909-8909-000000000909",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "deviceId": "0193a1b2-0011-7011-8011-000000000011",
+        "channel": "POS"
+      },
+      "payload": {
+        "approvalId": "0193a1b2-0015-7015-8015-000000000015",
+        "permissionCode": "pricing.discount.apply_above_limit",
+        "commandType": "bil_applyCheckDiscount",
+        "targetType": "check",
+        "targetId": "0193a1b2-0016-7016-8016-000000000016",
+        "requestedByUserId": "0193a1b2-0003-7003-8003-000000000003",
+        "approverUserId": "0193a1b2-0017-7017-8017-000000000017",
+        "isSelfApproved": false,
+        "verificationMethod": "PIN",
+        "reason": "Regular customer",
+        "deviceId": "0193a1b2-0011-7011-8011-000000000011"
+      }
+    }
+  ]
+}

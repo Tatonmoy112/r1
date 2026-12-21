@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/kitchen.order.readied/v1",
+  "title": "All kitchen items of an order ready",
+  "description": "Published once when every non-voided item of the order is READY across all stations (FR-KIT-009 AC-2); published again only after a recall or a new fire made the order not ready. Expo and pickup queues update; the pickup task becomes READY; waiter/POS are notified (FR-KIT-012). Aggregate is the order so consumers order it with ordering events. Producer: kit module.",
+  "x-fr-ids": [
+    "FR-KIT-009",
+    "FR-KIT-012",
+    "FR-TKW-006"
+  ],
+  "x-producer": "kitchen",
+  "x-consumers": [
+    "ordering",
+    "notifications",
+    "realtime",
+    "sync",
+    "reporting"
+  ],
+  "x-aggregate": "order",
+  "x-realtime-rooms": [
+    "t:b",
+    "t:b:sess"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "kitchen.order.readied"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "orderId",
+            "orderNo",
+            "fulfillmentType",
+            "readyAt",
+            "stationIds"
+          ],
+          "properties": {
+            "orderId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "orderNo": {
+              "type": "string"
+            },
+            "pickupToken": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "fulfillmentType": {
+              "type": "string",
+              "enum": [
+                "DINE_IN",
+                "TAKEAWAY",
+                "SCHEDULED_PICKUP",
+                "DELIVERY",
+                "CURBSIDE",
+                "ROOM_SERVICE"
+              ]
+            },
+            "diningSessionId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tableId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "readyAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "stationIds": {
+              "type": "array",
+              "items": {
+                "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+              },
+              "minItems": 1
+            },
+            "fireNo": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "isTraining": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01937a40-0000-7000-8000-000000000014",
+      "type": "kitchen.order.readied",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000002",
+      "aggregate": {
+        "type": "order",
+        "id": "01937a10-4444-7000-8000-000000000401",
+        "version": 9
+      },
+      "occurredAt": "2027-01-10T13:31:10Z",
+      "publishedAt": "2027-01-10T13:31:10.350Z",
+      "correlationId": "01937a10-8888-7000-8000-000000000d01",
+      "causationId": "01937a10-7777-7000-8000-000000000b01",
+      "actor": {
+        "kind": "USER",
+        "userId": "01936f4e-0000-7000-8000-000000000501",
+        "deviceId": "01936f4e-0000-7000-8000-000000000111",
+        "channel": null
+      },
+      "payload": {
+        "orderId": "01937a10-4444-7000-8000-000000000401",
+        "orderNo": "A-0147",
+        "pickupToken": null,
+        "fulfillmentType": "DINE_IN",
+        "diningSessionId": "01937a10-3333-7000-8000-000000000301",
+        "tableId": "01936f4e-0000-7000-8000-000000000401",
+        "readyAt": "2027-01-10T13:31:10Z",
+        "stationIds": [
+          "01936f4e-0000-7000-8000-000000000601",
+          "01936f4e-0000-7000-8000-000000000602"
+        ],
+        "fireNo": 1,
+        "isTraining": false
+      }
+    }
+  ]
+}

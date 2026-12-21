@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/kitchen.ticket.bumped/v1",
+  "title": "Kitchen ticket bumped (done)",
+  "description": "IN_PROGRESS/NEW → DONE: every non-voided item is READY. A repeated bump publishes nothing (FR-KIT-003 AC-3). The ticket stays recallable for the recall window. Producer: kit module (edge agent in LAN_ONLY).",
+  "x-fr-ids": [
+    "FR-KIT-003",
+    "FR-KIT-015"
+  ],
+  "x-producer": "kitchen",
+  "x-consumers": [
+    "ordering",
+    "realtime",
+    "sync",
+    "reporting"
+  ],
+  "x-aggregate": "kitchen_ticket",
+  "x-realtime-rooms": [
+    "t:b:st",
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "kitchen.ticket.bumped"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "ticketId",
+            "orderId",
+            "stationId",
+            "fireNo",
+            "status",
+            "doneAt",
+            "readiedItemIds"
+          ],
+          "properties": {
+            "ticketId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "orderId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "stationId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "fireNo": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "NEW",
+                "IN_PROGRESS",
+                "DONE",
+                "RECALLED",
+                "CANCELLED"
+              ]
+            },
+            "doneAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "readiedItemIds": {
+              "type": "array",
+              "items": {
+                "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+              }
+            },
+            "recallableUntil": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "isTraining": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01937a40-0000-7000-8000-000000000007",
+      "type": "kitchen.ticket.bumped",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000002",
+      "aggregate": {
+        "type": "kitchen_ticket",
+        "id": "01937a30-5555-7000-8000-000000000501",
+        "version": 4
+      },
+      "occurredAt": "2027-01-10T13:31:10Z",
+      "publishedAt": "2027-01-10T13:31:10.350Z",
+      "correlationId": "01937a10-8888-7000-8000-000000000d01",
+      "causationId": "01937a10-7777-7000-8000-000000000b01",
+      "actor": {
+        "kind": "USER",
+        "userId": "01936f4e-0000-7000-8000-000000000501",
+        "deviceId": "01936f4e-0000-7000-8000-000000000111",
+        "channel": null
+      },
+      "payload": {
+        "ticketId": "01937a30-5555-7000-8000-000000000501",
+        "orderId": "01937a10-4444-7000-8000-000000000401",
+        "stationId": "01936f4e-0000-7000-8000-000000000601",
+        "fireNo": 1,
+        "status": "DONE",
+        "doneAt": "2027-01-10T13:31:10Z",
+        "readiedItemIds": [
+          "01937a30-5555-7000-8000-000000000511"
+        ],
+        "recallableUntil": "2027-01-10T14:01:10Z",
+        "isTraining": false
+      }
+    }
+  ]
+}

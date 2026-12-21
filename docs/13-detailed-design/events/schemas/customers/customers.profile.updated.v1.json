@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/customers.profile.updated/v1",
+  "title": "Customer profile updated",
+  "description": "Names of the changed fields only.",
+  "x-fr-ids": [
+    "FR-CUS-001"
+  ],
+  "x-producer": "customers",
+  "x-consumers": [
+    "reporting"
+  ],
+  "x-aggregate": "customer",
+  "x-realtime-rooms": [
+    "none"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "customers.profile.updated"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "customerId",
+            "changedFields"
+          ],
+          "properties": {
+            "customerId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "changedFields": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "phone",
+                  "displayName",
+                  "email",
+                  "preferredLocale",
+                  "notes"
+                ]
+              }
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events of a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a5b0-7e1c-7a00-8000-000000000216",
+      "type": "customers.profile.updated",
+      "version": 1,
+      "tenantId": "0193a5b0-0000-7000-8000-00000000000a",
+      "branchId": "0193a5b0-0000-7000-8000-0000000000b1",
+      "aggregate": {
+        "type": "customer",
+        "id": "0193a5b0-7e1c-7a00-8000-000000000215",
+        "version": 2
+      },
+      "occurredAt": "2026-12-21T08:15:00Z",
+      "publishedAt": "2026-12-21T08:15:01Z",
+      "correlationId": "0193a5b0-7e1c-7a00-8000-000000000217",
+      "causationId": "0193a5b0-7e1c-7a00-8000-000000000218",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "deviceId": "0193a5b0-0000-7000-8000-0000000000d1",
+        "channel": "POS"
+      },
+      "payload": {
+        "customerId": "0193a5b0-7e1c-7a00-8000-000000000215",
+        "changedFields": [
+          "displayName"
+        ]
+      }
+    }
+  ]
+}

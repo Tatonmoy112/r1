@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/platform.tenant.reactivated/v1",
+  "title": "Tenant reactivated",
+  "description": "The tenant left restricted mode; all channels resume with no data changed (FR-PLT-002 AC-4).",
+  "x-fr-ids": [
+    "FR-PLT-002"
+  ],
+  "x-producer": "platform",
+  "x-consumers": [
+    "realtime",
+    "sync",
+    "ordering"
+  ],
+  "x-aggregate": "tenant",
+  "x-realtime-rooms": [
+    "t"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "platform.tenant.reactivated"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "tenantId",
+            "status"
+          ],
+          "properties": {
+            "tenantId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "status": {
+              "enum": [
+                "TRIAL",
+                "ACTIVE"
+              ]
+            },
+            "reason": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-1067-7103-8103-000000000103",
+      "type": "platform.tenant.reactivated",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": null,
+      "aggregate": {
+        "type": "tenant",
+        "id": "0193a1b2-11f7-7503-8503-000000000503",
+        "version": 2
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1323-7803-8803-000000000803",
+      "causationId": "0193a1b2-1387-7903-8903-000000000903",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+        "status": "ACTIVE",
+        "reason": "Payment received"
+      }
+    }
+  ]
+}

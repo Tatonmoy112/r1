@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/org.station.changed/v1",
+  "title": "Station changed",
+  "description": "A station, its printers, fallback or device bindings changed; kitchen routing and KDS bindings refresh.",
+  "x-fr-ids": [
+    "FR-ORG-006",
+    "FR-ORG-008"
+  ],
+  "x-producer": "org",
+  "x-consumers": [
+    "kitchen",
+    "sync",
+    "realtime"
+  ],
+  "x-aggregate": "station",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "org.station.changed"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "stationId",
+            "branchId",
+            "isActive",
+            "deviceIds"
+          ],
+          "properties": {
+            "stationId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "branchId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "stationTypeId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "isActive": {
+              "type": "boolean"
+            },
+            "kotPrinterId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "fallbackStationId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "deviceIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "archived": {
+              "type": "boolean"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-106e-7110-8110-000000000110",
+      "type": "org.station.changed",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": "0193a1b2-0002-7002-8002-000000000002",
+      "aggregate": {
+        "type": "station",
+        "id": "0193a1b2-11fe-7510-8510-000000000510",
+        "version": 2
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-132a-7810-8810-000000000810",
+      "causationId": "0193a1b2-138e-7910-8910-000000000910",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "stationId": "0193a1b2-000e-700e-800e-00000000000e",
+        "branchId": "0193a1b2-0002-7002-8002-000000000002",
+        "stationTypeId": "0193a1b2-000f-700f-800f-00000000000f",
+        "isActive": true,
+        "kotPrinterId": "0193a1b2-0010-7010-8010-000000000010",
+        "fallbackStationId": null,
+        "deviceIds": [
+          "0193a1b2-0011-7011-8011-000000000011"
+        ],
+        "archived": false
+      }
+    }
+  ]
+}

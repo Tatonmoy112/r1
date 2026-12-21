@@ -1,0 +1,533 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/billing.invoice.issued/v1",
+  "title": "Invoice issued",
+  "description": "Mushak 6.3 invoice (or unnumbered training receipt) issued when the check became PAID. Carries the figures reporting needs (lines with channel and snapshot names, tax lines).",
+  "x-fr-ids": [
+    "FR-BIL-005",
+    "FR-BIL-008",
+    "FR-RPT-001",
+    "FR-RPT-002",
+    "FR-RPT-003",
+    "FR-RPT-006"
+  ],
+  "x-producer": "billing",
+  "x-consumers": [
+    "reporting",
+    "sync",
+    "integrations"
+  ],
+  "x-aggregate": "invoice",
+  "x-realtime-rooms": [
+    "none"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "billing.invoice.issued"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "invoiceId",
+            "checkId",
+            "businessDayId",
+            "documentForm",
+            "issuedAt",
+            "connectivityMode",
+            "totals",
+            "lines",
+            "taxLines"
+          ],
+          "properties": {
+            "invoiceId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "checkId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "diningSessionId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "businessDayId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "seriesId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "registerId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "seq": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "invoiceNo": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "isNumberConflict": {
+              "type": "boolean"
+            },
+            "reissueNo": {
+              "type": "integer"
+            },
+            "replacesInvoiceId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "documentForm": {
+              "enum": [
+                "MUSHAK_6_3",
+                "TRAINING_RECEIPT"
+              ]
+            },
+            "issuedAt": {
+              "type": "string",
+              "description": "date-time"
+            },
+            "connectivityMode": {
+              "enum": [
+                "ONLINE",
+                "LAN_ONLY",
+                "DEVICE_ONLY"
+              ]
+            },
+            "hasBuyerBin": {
+              "type": "boolean"
+            },
+            "customerId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "guestCount": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "totals": {
+              "type": "object",
+              "required": [
+                "gross",
+                "discount",
+                "valueExclVat",
+                "vat",
+                "sd",
+                "totalInclVat",
+                "rounding",
+                "payable"
+              ],
+              "properties": {
+                "gross": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "discount": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "valueExclVat": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "vat": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "sd": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "totalInclVat": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "rounding": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "payable": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "charges": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                }
+              }
+            },
+            "lines": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "lineNo",
+                  "lineKind",
+                  "quantity",
+                  "valueExclVat"
+                ],
+                "properties": {
+                  "lineNo": {
+                    "type": "integer"
+                  },
+                  "lineKind": {
+                    "enum": [
+                      "ITEM",
+                      "CHARGE"
+                    ]
+                  },
+                  "orderItemId": {
+                    "oneOf": [
+                      {
+                        "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "productId": {
+                    "oneOf": [
+                      {
+                        "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "variantId": {
+                    "oneOf": [
+                      {
+                        "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "categoryId": {
+                    "oneOf": [
+                      {
+                        "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "itemChannel": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "fulfillmentType": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "description": {
+                    "$ref": "https://schemas.r1.local/events/envelope#/$defs/I18nText"
+                  },
+                  "modifiers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "quantity": {
+                    "type": "integer"
+                  },
+                  "gross": {
+                    "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                  },
+                  "discount": {
+                    "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                  },
+                  "valueExclVat": {
+                    "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                  },
+                  "vat": {
+                    "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                  },
+                  "sd": {
+                    "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                  },
+                  "totalInclVat": {
+                    "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                  }
+                }
+              }
+            },
+            "taxLines": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "taxComponent",
+                  "taxCategoryCode",
+                  "ratePercent",
+                  "taxableBase",
+                  "tax"
+                ],
+                "properties": {
+                  "taxComponent": {
+                    "enum": [
+                      "VAT",
+                      "SD"
+                    ]
+                  },
+                  "taxCategoryCode": {
+                    "type": "string"
+                  },
+                  "ratePercent": {
+                    "type": "number"
+                  },
+                  "taxableBase": {
+                    "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                  },
+                  "tax": {
+                    "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                  }
+                }
+              }
+            },
+            "payments": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "paymentId",
+                  "methodType",
+                  "amount"
+                ],
+                "properties": {
+                  "paymentId": {
+                    "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                  },
+                  "methodType": {
+                    "type": "string"
+                  },
+                  "amount": {
+                    "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                  }
+                }
+              }
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events of a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a5b0-7e1c-7a00-8000-000000000114",
+      "type": "billing.invoice.issued",
+      "version": 1,
+      "tenantId": "0193a5b0-0000-7000-8000-00000000000a",
+      "branchId": "0193a5b0-0000-7000-8000-0000000000b1",
+      "aggregate": {
+        "type": "invoice",
+        "id": "0193a5b0-7e1c-7a00-8000-000000000113",
+        "version": 1
+      },
+      "occurredAt": "2026-12-21T08:15:00Z",
+      "publishedAt": "2026-12-21T08:15:01Z",
+      "correlationId": "0193a5b0-7e1c-7a00-8000-000000000115",
+      "causationId": "0193a5b0-7e1c-7a00-8000-000000000116",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "deviceId": "0193a5b0-0000-7000-8000-0000000000d1",
+        "channel": "POS"
+      },
+      "payload": {
+        "invoiceId": "0193a5b0-7e1c-7a00-8000-000000000113",
+        "checkId": "0193a5b0-7e1c-7a00-8000-000000000117",
+        "diningSessionId": "0193a5b0-7e1c-7a00-8000-000000000118",
+        "businessDayId": "0193a5b0-7e1c-7a00-8000-000000000119",
+        "seriesId": "0193a5b0-7e1c-7a00-8000-000000000120",
+        "registerId": "0193a5b0-7e1c-7a00-8000-000000000121",
+        "seq": 123,
+        "invoiceNo": "DHK1-R2-000123",
+        "isNumberConflict": false,
+        "reissueNo": 0,
+        "replacesInvoiceId": null,
+        "documentForm": "MUSHAK_6_3",
+        "issuedAt": "2026-12-21T08:15:00Z",
+        "connectivityMode": "ONLINE",
+        "hasBuyerBin": false,
+        "customerId": null,
+        "guestCount": 2,
+        "totals": {
+          "gross": {
+            "amount": 94500,
+            "currency": "BDT"
+          },
+          "discount": {
+            "amount": 0,
+            "currency": "BDT"
+          },
+          "valueExclVat": {
+            "amount": 94500,
+            "currency": "BDT"
+          },
+          "vat": {
+            "amount": 4725,
+            "currency": "BDT"
+          },
+          "sd": {
+            "amount": 0,
+            "currency": "BDT"
+          },
+          "totalInclVat": {
+            "amount": 99225,
+            "currency": "BDT"
+          },
+          "rounding": {
+            "amount": -25,
+            "currency": "BDT"
+          },
+          "payable": {
+            "amount": 99200,
+            "currency": "BDT"
+          },
+          "charges": {
+            "amount": 0,
+            "currency": "BDT"
+          }
+        },
+        "lines": [
+          {
+            "lineNo": 1,
+            "lineKind": "ITEM",
+            "orderItemId": "0193a5b0-7e1c-7a00-8000-000000000122",
+            "productId": "0193a5b0-7e1c-7a00-8000-000000000123",
+            "variantId": null,
+            "categoryId": "0193a5b0-7e1c-7a00-8000-000000000124",
+            "itemChannel": "WAITER",
+            "fulfillmentType": "DINE_IN",
+            "description": {
+              "en": "Chicken Biryani",
+              "bn": "চিকেন বিরিয়ানি"
+            },
+            "modifiers": [],
+            "quantity": 2,
+            "gross": {
+              "amount": 94500,
+              "currency": "BDT"
+            },
+            "discount": {
+              "amount": 0,
+              "currency": "BDT"
+            },
+            "valueExclVat": {
+              "amount": 94500,
+              "currency": "BDT"
+            },
+            "vat": {
+              "amount": 4725,
+              "currency": "BDT"
+            },
+            "sd": {
+              "amount": 0,
+              "currency": "BDT"
+            },
+            "totalInclVat": {
+              "amount": 99225,
+              "currency": "BDT"
+            }
+          }
+        ],
+        "taxLines": [
+          {
+            "taxComponent": "VAT",
+            "taxCategoryCode": "FOOD_STD",
+            "ratePercent": 5,
+            "taxableBase": {
+              "amount": 94500,
+              "currency": "BDT"
+            },
+            "tax": {
+              "amount": 4725,
+              "currency": "BDT"
+            }
+          }
+        ],
+        "payments": [
+          {
+            "paymentId": "0193a5b0-7e1c-7a00-8000-000000000125",
+            "methodType": "CASH",
+            "amount": {
+              "amount": 99200,
+              "currency": "BDT"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

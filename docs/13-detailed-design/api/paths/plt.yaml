@@ -1,0 +1,1624 @@
+# PLT — platform console and tenant-side platform endpoints (D-03, fork A1). Keys are full paths.
+/api/v1/platform/auth/login:
+  post:
+    tags:
+      - Platform
+    operationId: plt_login
+    summary: Platform staff password login (step 1 of 2; MFA follows)
+    description: |-
+      Separate identity realm and login domain from tenant users. Wrong email or password returns the same 401 UNAUTHENTICATED with similar timing.
+
+      Error codes: PLATFORM_ACCOUNT_LOCKED.
+    security: []
+    x-fr-ids:
+      - FR-IAM-012
+      - FR-IAM-007
+    x-permission: public
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/plt.yaml#/components/schemas/PlatformLoginRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/PlatformLoginChallenge
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "423":
+        description: Locked (see context error codes).
+        content:
+          application/json:
+            schema:
+              $ref: ../components/errors.yaml#/components/schemas/ErrorResponse
+      "429":
+        $ref: ../components/errors.yaml#/components/responses/TooManyRequests
+/api/v1/platform/auth/mfa:verify:
+  post:
+    tags:
+      - Platform
+    operationId: plt_verifyMfa
+    summary: Complete platform login with TOTP (or WebAuthn)
+    description: Sets the platform session cookie (HttpOnly, Secure, SameSite=Strict) on the console domain.
+    security: []
+    x-fr-ids:
+      - FR-IAM-012
+    x-permission: public
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/plt.yaml#/components/schemas/VerifyMfaRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/PlatformSession
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "410":
+        $ref: ../components/errors.yaml#/components/responses/Gone
+      "429":
+        $ref: ../components/errors.yaml#/components/responses/TooManyRequests
+/api/v1/platform/auth/logout:
+  post:
+    tags:
+      - Platform
+    operationId: plt_logout
+    summary: End the platform session
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-IAM-012
+    x-permission: authenticated
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    responses:
+      "200":
+        description: Done
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/common.yaml#/components/schemas/AcceptedCommand
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/platform/auth/session:
+  get:
+    tags:
+      - Platform
+    operationId: plt_getSession
+    summary: Current platform session
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-IAM-012
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/PlatformSession
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/platform/tenants:
+  get:
+    tags:
+      - Platform
+    operationId: plt_listTenants
+    summary: List tenants
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-PLT-001
+      - FR-PLT-002
+    x-permission: platform.ops.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: status
+        in: query
+        required: false
+        description: Filter by status
+        schema:
+          $ref: ../components/plt.yaml#/components/schemas/TenantStatus
+      - name: q
+        in: query
+        required: false
+        description: Search slug, legal or trade name
+        schema:
+          type: string
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/plt.yaml#/components/schemas/Tenant
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+  post:
+    tags:
+      - Platform
+    operationId: plt_createTenant
+    summary: Create a tenant with owner, subscription and optional business template
+    description: |-
+      One transaction: tenant, owner user (invited), subscription, first entitlement snapshot. An owner email used by another tenant is allowed (identities are per tenant) and flagged for review (Q-167).
+
+      Error codes: SLUG_TAKEN, PLAN_VERSION_NOT_DRAFT.
+
+      Emits: platform.tenant.created, platform.subscription.changed, platform.entitlements.changed, config.template.applied.
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-PLT-001
+      - FR-PLT-004
+      - FR-PLT-012
+    x-permission: platform.tenant.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/plt.yaml#/components/schemas/CreateTenantRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/Tenant
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/platform/tenants/{tenantId}:
+  get:
+    tags:
+      - Platform
+    operationId: plt_getTenant
+    summary: Get a tenant
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-PLT-001
+    x-permission: platform.ops.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/Tenant
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+  patch:
+    tags:
+      - Platform
+    operationId: plt_updateTenant
+    summary: Update tenant master data
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-PLT-001
+    x-permission: platform.tenant.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/plt.yaml#/components/schemas/UpdateTenantRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/Tenant
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/platform/tenants/{tenantId}:suspend:
+  post:
+    tags:
+      - Platform
+    operationId: plt_suspendTenant
+    summary: Suspend a tenant (restricted, read-only mode; no data loss)
+    description: |-
+      Customer ordering stops with TENANT_SUSPENDED; open dining sessions can still be paid during the grace window (FR-PLT-002 AC-3); sockets of the tenant are force-disconnected and reconnect read-only.
+
+      Error codes: TENANT_INVALID_TRANSITION.
+
+      Emits: platform.tenant.suspended, platform.entitlements.changed.
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-PLT-002
+    x-permission: platform.tenant.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/plt.yaml#/components/schemas/ReasonRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/Tenant
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/platform/tenants/{tenantId}:reactivate:
+  post:
+    tags:
+      - Platform
+    operationId: plt_reactivateTenant
+    summary: Reactivate a suspended tenant
+    description: |-
+      Error codes: TENANT_INVALID_TRANSITION.
+
+      Emits: platform.tenant.reactivated, platform.entitlements.changed.
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-PLT-002
+    x-permission: platform.tenant.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/plt.yaml#/components/schemas/ReasonRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/Tenant
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/platform/features:
+  get:
+    tags:
+      - Platform
+    operationId: plt_listFeatures
+    summary: Entitlement feature catalog (modules, channels, limits)
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-PLT-003
+      - FR-PLT-005
+    x-permission: platform.ops.view
+    x-idempotent: false
+    x-audited: false
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/plt.yaml#/components/schemas/Feature
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/platform/plans:
+  get:
+    tags:
+      - Platform
+    operationId: plt_listPlans
+    summary: List plans with their versions
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-PLT-003
+    x-permission: platform.ops.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/plt.yaml#/components/schemas/Plan
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+  post:
+    tags:
+      - Platform
+    operationId: plt_createPlan
+    summary: Create a plan
+    description: "Error codes: PLAN_CODE_TAKEN."
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-PLT-003
+    x-permission: platform.plan.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/plt.yaml#/components/schemas/CreatePlanRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/Plan
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/platform/plans/{planId}/versions:
+  post:
+    tags:
+      - Platform
+    operationId: plt_createPlanVersion
+    summary: Create a DRAFT plan version
+    description: "Error codes: ENTITLEMENT_FEATURE_UNKNOWN."
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-PLT-003
+    x-permission: platform.plan.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: planId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/plt.yaml#/components/schemas/UpsertPlanVersionRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/PlanVersion
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/platform/plans/{planId}/versions/{versionId}:
+  put:
+    tags:
+      - Platform
+    operationId: plt_updatePlanVersion
+    summary: Edit a DRAFT plan version
+    description: "Error codes: PLAN_VERSION_NOT_DRAFT, ENTITLEMENT_FEATURE_UNKNOWN."
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-PLT-003
+    x-permission: platform.plan.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: planId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: versionId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/plt.yaml#/components/schemas/UpsertPlanVersionRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/PlanVersion
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/platform/plans/{planId}/versions/{versionId}:publish:
+  post:
+    tags:
+      - Platform
+    operationId: plt_publishPlanVersion
+    summary: Publish a plan version (immutable afterwards)
+    description: "Error codes: PLAN_VERSION_NOT_DRAFT, PLAN_DEPENDENCY_INVALID."
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-PLT-003
+    x-permission: platform.plan.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: planId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: versionId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/PlanVersion
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/platform/plans/{planId}/versions/{versionId}:retire:
+  post:
+    tags:
+      - Platform
+    operationId: plt_retirePlanVersion
+    summary: Stop selling a plan version (existing subscriptions keep it)
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-PLT-003
+    x-permission: platform.plan.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: planId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: versionId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/PlanVersion
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/platform/tenants/{tenantId}/subscription:
+  get:
+    tags:
+      - Platform
+    operationId: plt_getSubscription
+    summary: Tenant subscription
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-PLT-004
+    x-permission: platform.ops.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/Subscription
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+  put:
+    tags:
+      - Platform
+    operationId: plt_changeSubscription
+    summary: Change plan, term or status of a tenant subscription
+    description: |-
+      Entitlements are recomputed and caches invalidated within 60 s (FR-PLT-005 AC-3). Lost modules go through draining (FR-CFG-014).
+
+      Error codes: SUBSCRIPTION_INVALID_TRANSITION.
+
+      Emits: platform.subscription.changed, platform.entitlements.changed.
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-PLT-004
+      - FR-PLT-005
+      - FR-PLT-007
+    x-permission: platform.subscription.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/plt.yaml#/components/schemas/ChangeSubscriptionRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/Subscription
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/platform/tenants/{tenantId}/subscription:cancel:
+  post:
+    tags:
+      - Platform
+    operationId: plt_cancelSubscription
+    summary: Cancel a subscription (now or at period end)
+    description: |-
+      Operational data is never deleted or modified on expiry or cancellation (FR-PLT-007 AC-3).
+
+      Error codes: SUBSCRIPTION_INVALID_TRANSITION.
+
+      Emits: platform.subscription.changed.
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-PLT-004
+      - FR-PLT-007
+    x-permission: platform.subscription.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/plt.yaml#/components/schemas/CancelSubscriptionRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/Subscription
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/platform/tenants/{tenantId}/entitlement-overrides:
+  get:
+    tags:
+      - Platform
+    operationId: plt_listEntitlementOverrides
+    summary: Add-ons and limit overrides of a tenant
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-PLT-005
+    x-permission: platform.ops.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/plt.yaml#/components/schemas/EntitlementOverride
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+  post:
+    tags:
+      - Platform
+    operationId: plt_createEntitlementOverride
+    summary: Add an add-on or limit override (optionally time-boxed)
+    description: |-
+      Error codes: ENTITLEMENT_FEATURE_UNKNOWN, PLAN_DEPENDENCY_INVALID.
+
+      Emits: platform.entitlements.changed.
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-PLT-005
+    x-permission: platform.subscription.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/plt.yaml#/components/schemas/CreateEntitlementOverrideRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/EntitlementOverride
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/platform/tenants/{tenantId}/entitlement-overrides/{overrideId}:revoke:
+  post:
+    tags:
+      - Platform
+    operationId: plt_revokeEntitlementOverride
+    summary: Revoke an override
+    description: "Emits: platform.entitlements.changed."
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-PLT-005
+    x-permission: platform.subscription.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: overrideId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/plt.yaml#/components/schemas/ReasonRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/EntitlementOverride
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/platform/tenants/{tenantId}/entitlements:
+  get:
+    tags:
+      - Platform
+    operationId: plt_getTenantEntitlements
+    summary: Effective entitlements and usage of a tenant
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-PLT-005
+      - FR-PLT-006
+    x-permission: platform.ops.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/Entitlements
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/entitlements:
+  get:
+    tags:
+      - Platform
+    operationId: plt_getEntitlements
+    summary: Effective entitlements, limits and usage of the caller's tenant
+    description: Devices cache it with the config snapshot; readOnly drives the restricted-mode banner.
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-PLT-005
+      - FR-PLT-006
+      - FR-PLT-007
+      - FR-PLT-002
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/Entitlements
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/platform/support-access-grants:
+  get:
+    tags:
+      - Platform
+    operationId: plt_listSupportAccessGrants
+    summary: Support access grants across tenants
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-PLT-011
+    x-permission: platform.ops.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: tenantId
+        in: query
+        required: false
+        description: Filter by tenant
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: status
+        in: query
+        required: false
+        description: Filter by status
+        schema:
+          type: string
+          enum:
+            - REQUESTED
+            - APPROVED
+            - REJECTED
+            - REVOKED
+            - EXPIRED
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/plt.yaml#/components/schemas/SupportAccessGrant
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/platform/tenants/{tenantId}/support-access-grants:
+  post:
+    tags:
+      - Platform
+    operationId: plt_requestSupportAccess
+    summary: Request time-boxed support access to a tenant
+    description: |-
+      The tenant owner (tenant.support_access.approve) approves or rejects it; emergency requests need a second platform approver instead.
+
+      Emits: platform.support_access.requested.
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-PLT-011
+      - FR-AUD-006
+    x-permission: platform.support.request_access
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/plt.yaml#/components/schemas/RequestSupportAccessRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/SupportAccessGrant
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/platform/support-access-grants/{grantId}:approveEmergency:
+  post:
+    tags:
+      - Platform
+    operationId: plt_approveEmergencySupportAccess
+    summary: Second platform approver approves an emergency grant (dual approval)
+    description: |-
+      Error codes: SUPPORT_GRANT_INVALID_TRANSITION, SUPPORT_EMERGENCY_SAME_APPROVER.
+
+      Emits: platform.support_access.approved.
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-PLT-011
+    x-permission: platform.support.emergency_access
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: grantId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/plt.yaml#/components/schemas/DecideSupportAccessRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/SupportAccessGrant
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/platform/support-access-grants/{grantId}:enter:
+  post:
+    tags:
+      - Platform
+    operationId: plt_enterSupportAccess
+    summary: Start acting in the tenant under an approved grant
+    description: |-
+      Binds the grant to the platform session. Every following request runs with the grant's tenant context, access level and branch scope, and every action is audited with the grant id (FR-AUD-006). Requests after expiresAt fail.
+
+      Error codes: SUPPORT_GRANT_NOT_ACTIVE.
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-PLT-011
+      - FR-IAM-012
+    x-permission: platform.support.access
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: grantId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/PlatformSession
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/platform/support-access-grants/{grantId}:leave:
+  post:
+    tags:
+      - Platform
+    operationId: plt_leaveSupportAccess
+    summary: Stop acting in the tenant
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-PLT-011
+    x-permission: platform.support.access
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: grantId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/PlatformSession
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/support-access-grants:
+  get:
+    tags:
+      - Platform
+    operationId: plt_listTenantSupportAccessGrants
+    summary: Support access requests and grants for this tenant
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PLT-011
+      - FR-AUD-006
+    x-permission: audit.log.view
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/plt.yaml#/components/schemas/SupportAccessGrant
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/support-access-grants/{grantId}:approve:
+  post:
+    tags:
+      - Platform
+    operationId: plt_approveSupportAccess
+    summary: Tenant approves a support access request
+    description: |-
+      Error codes: SUPPORT_GRANT_INVALID_TRANSITION.
+
+      Emits: platform.support_access.approved.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PLT-011
+    x-permission: tenant.support_access.approve
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: grantId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/plt.yaml#/components/schemas/DecideSupportAccessRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/SupportAccessGrant
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/support-access-grants/{grantId}:reject:
+  post:
+    tags:
+      - Platform
+    operationId: plt_rejectSupportAccess
+    summary: Tenant rejects a support access request
+    description: |-
+      Error codes: SUPPORT_GRANT_INVALID_TRANSITION.
+
+      Emits: platform.support_access.rejected.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PLT-011
+    x-permission: tenant.support_access.approve
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: grantId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/plt.yaml#/components/schemas/DecideSupportAccessRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/SupportAccessGrant
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/support-access-grants/{grantId}:revoke:
+  post:
+    tags:
+      - Platform
+    operationId: plt_revokeSupportAccess
+    summary: Tenant revokes an approved grant immediately
+    description: |-
+      Error codes: SUPPORT_GRANT_INVALID_TRANSITION.
+
+      Emits: platform.support_access.revoked.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PLT-011
+      - FR-AUD-006
+    x-permission: tenant.support_access.approve
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: grantId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/plt.yaml#/components/schemas/ReasonRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/SupportAccessGrant
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/onboarding:
+  get:
+    tags:
+      - Platform
+    operationId: plt_getOnboardingStatus
+    summary: Onboarding wizard progress and readiness
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PLT-012
+      - FR-PLT-016
+    x-permission: config.setting.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/OnboardingStatus
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden

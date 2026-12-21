@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/payments.payment.verified/v1",
+  "title": "Payment verified",
+  "description": "Offline card or manual MFS payment confirmed (new; CAND-14). Leaves 'Payments to verify'.",
+  "x-fr-ids": [
+    "FR-PAY-003",
+    "FR-PAY-007",
+    "FR-RPT-004"
+  ],
+  "x-producer": "payments",
+  "x-consumers": [
+    "reporting",
+    "realtime"
+  ],
+  "x-aggregate": "payment",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "payments.payment.verified"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "paymentId",
+            "verificationId",
+            "outcome",
+            "evidence"
+          ],
+          "properties": {
+            "paymentId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "verificationId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "outcome": {
+              "enum": [
+                "VERIFIED",
+                "DISPUTED"
+              ]
+            },
+            "evidence": {
+              "enum": [
+                "TERMINAL_SLIP",
+                "MFS_STATEMENT",
+                "MERCHANT_APP",
+                "OTHER"
+              ]
+            },
+            "methodType": {
+              "type": "string"
+            },
+            "amount": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+            },
+            "verifiedByUserId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "conflictCaseId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events of a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a5b0-7e1c-7a00-8000-000000000169",
+      "type": "payments.payment.verified",
+      "version": 1,
+      "tenantId": "0193a5b0-0000-7000-8000-00000000000a",
+      "branchId": "0193a5b0-0000-7000-8000-0000000000b1",
+      "aggregate": {
+        "type": "payment",
+        "id": "0193a5b0-7e1c-7a00-8000-000000000168",
+        "version": 2
+      },
+      "occurredAt": "2026-12-21T08:15:00Z",
+      "publishedAt": "2026-12-21T08:15:01Z",
+      "correlationId": "0193a5b0-7e1c-7a00-8000-000000000170",
+      "causationId": "0193a5b0-7e1c-7a00-8000-000000000171",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "deviceId": "0193a5b0-0000-7000-8000-0000000000d1",
+        "channel": "POS"
+      },
+      "payload": {
+        "paymentId": "0193a5b0-7e1c-7a00-8000-000000000168",
+        "verificationId": "0193a5b0-7e1c-7a00-8000-000000000172",
+        "outcome": "VERIFIED",
+        "evidence": "MFS_STATEMENT",
+        "methodType": "MFS_MANUAL",
+        "amount": {
+          "amount": 50000,
+          "currency": "BDT"
+        },
+        "verifiedByUserId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "conflictCaseId": null
+      }
+    }
+  ]
+}

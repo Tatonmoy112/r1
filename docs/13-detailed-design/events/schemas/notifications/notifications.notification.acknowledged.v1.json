@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/notifications.notification.acknowledged/v1",
+  "title": "Staff notification acknowledged",
+  "description": "A recipient acknowledged; other devices of the user (and other role members) clear it (FR-NTF-001 AC-2) and escalation stops.",
+  "x-fr-ids": [
+    "FR-NTF-001"
+  ],
+  "x-producer": "notifications",
+  "x-consumers": [
+    "realtime",
+    "reporting"
+  ],
+  "x-aggregate": "notification",
+  "x-realtime-rooms": [
+    "t:b:user",
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "notifications.notification.acknowledged"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "notificationId",
+            "typeCode",
+            "acknowledgedByUserId",
+            "acknowledgedAt",
+            "recipientUserIds"
+          ],
+          "properties": {
+            "notificationId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "typeCode": {
+              "type": "string"
+            },
+            "acknowledgedByUserId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "acknowledgedOnDeviceId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "acknowledgedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "recipientUserIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-1066-7102-8102-000000000102",
+      "type": "notifications.notification.acknowledged",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": "0193a1b2-0002-7002-8002-000000000002",
+      "aggregate": {
+        "type": "notification",
+        "id": "0193a1b2-0040-7040-8040-000000000040",
+        "version": 2
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1322-7802-8802-000000000802",
+      "causationId": "0193a1b2-1386-7902-8902-000000000902",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "deviceId": "0193a1b2-0011-7011-8011-000000000011",
+        "channel": "POS"
+      },
+      "payload": {
+        "notificationId": "0193a1b2-0040-7040-8040-000000000040",
+        "typeCode": "QR_ORDER_TO_ACCEPT",
+        "acknowledgedByUserId": "0193a1b2-0003-7003-8003-000000000003",
+        "acknowledgedOnDeviceId": "0193a1b2-0011-7011-8011-000000000011",
+        "acknowledgedAt": "2027-01-15T08:31:10Z",
+        "recipientUserIds": [
+          "0193a1b2-0003-7003-8003-000000000003"
+        ]
+      }
+    }
+  ]
+}

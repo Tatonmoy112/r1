@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/payments.refund.rejected/v1",
+  "title": "Refund rejected",
+  "description": "REQUESTED → REJECTED with a reason.",
+  "x-fr-ids": [
+    "FR-PAY-010"
+  ],
+  "x-producer": "payments",
+  "x-consumers": [
+    "notifications",
+    "reporting"
+  ],
+  "x-aggregate": "refund",
+  "x-realtime-rooms": [
+    "none"
+  ],
+  "x-replaces": "billing.refund.rejected",
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "payments.refund.rejected"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "refundId",
+            "checkId",
+            "invoiceId",
+            "amount",
+            "reasonCode",
+            "status",
+            "rejectedByUserId",
+            "rejectionReasonCode"
+          ],
+          "properties": {
+            "refundId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "checkId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "invoiceId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "refundKind": {
+              "enum": [
+                "FULL",
+                "PARTIAL",
+                "ITEM"
+              ]
+            },
+            "destination": {
+              "enum": [
+                "ORIGINAL_METHOD",
+                "CASH"
+              ]
+            },
+            "amount": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+            },
+            "reasonCode": {
+              "type": "string"
+            },
+            "status": {
+              "enum": [
+                "REQUESTED",
+                "APPROVED",
+                "REJECTED",
+                "COMPLETED",
+                "FAILED"
+              ]
+            },
+            "rejectedByUserId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "rejectionReasonCode": {
+              "type": "string"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events of a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a5b0-7e1c-7a00-8000-000000000194",
+      "type": "payments.refund.rejected",
+      "version": 1,
+      "tenantId": "0193a5b0-0000-7000-8000-00000000000a",
+      "branchId": "0193a5b0-0000-7000-8000-0000000000b1",
+      "aggregate": {
+        "type": "refund",
+        "id": "0193a5b0-7e1c-7a00-8000-000000000193",
+        "version": 2
+      },
+      "occurredAt": "2026-12-21T08:15:00Z",
+      "publishedAt": "2026-12-21T08:15:01Z",
+      "correlationId": "0193a5b0-7e1c-7a00-8000-000000000195",
+      "causationId": "0193a5b0-7e1c-7a00-8000-000000000196",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "deviceId": "0193a5b0-0000-7000-8000-0000000000d1",
+        "channel": "POS"
+      },
+      "payload": {
+        "refundId": "0193a5b0-7e1c-7a00-8000-000000000193",
+        "checkId": "0193a5b0-7e1c-7a00-8000-000000000197",
+        "invoiceId": "0193a5b0-7e1c-7a00-8000-000000000198",
+        "refundKind": "ITEM",
+        "destination": "CASH",
+        "amount": {
+          "amount": 25000,
+          "currency": "BDT"
+        },
+        "reasonCode": "WRONG_ITEM",
+        "status": "REJECTED",
+        "rejectedByUserId": "0193a5b0-7e1c-7a00-8000-000000000199",
+        "rejectionReasonCode": "NOT_JUSTIFIED"
+      }
+    }
+  ]
+}

@@ -1,0 +1,209 @@
+# NTF — notifications (D-03, fork A1). Keys are full paths.
+/api/v1/notifications:
+  get:
+    tags:
+      - Notifications
+    operationId: ntf_listMyNotifications
+    summary: Inbox of the signed-in user or the device
+    description: With a device token and a PIN staff session, returns the user's entries plus the device's and its station's. Live delivery is over realtime (t:b:user, t:b:st).
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-NTF-001
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: sinceVersion
+        in: query
+        required: false
+        description: Return entries with inboxVersion > sinceVersion (resync after reconnect)
+        schema:
+          type: integer
+          minimum: 0
+      - name: state
+        in: query
+        required: false
+        description: Filter by state
+        schema:
+          type: string
+          enum:
+            - PENDING
+            - DELIVERED
+            - ACKNOWLEDGED
+            - DISMISSED
+            - EXPIRED
+      - name: limit
+        in: query
+        required: false
+        description: Max entries
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 100
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ntf.yaml#/components/schemas/NotificationInbox
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/notifications/{notificationId}:acknowledge:
+  post:
+    tags:
+      - Notifications
+    operationId: ntf_acknowledgeNotification
+    summary: Acknowledge a notification (on all the user's devices)
+    description: |-
+      A ROLE_IN_BRANCH notification is acknowledged for everyone once one recipient acknowledges it (stops escalation).
+
+      Error codes: NOTIFICATION_EXPIRED, NOTIFICATION_NOT_ACKNOWLEDGEABLE.
+
+      Emits: notifications.notification.acknowledged.
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-NTF-001
+    x-permission: authenticated
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - name: notificationId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/ntf.yaml#/components/schemas/AckNotificationRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ntf.yaml#/components/schemas/Notification
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "410":
+        $ref: ../components/errors.yaml#/components/responses/Gone
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/notifications/{notificationId}:dismiss:
+  post:
+    tags:
+      - Notifications
+    operationId: ntf_dismissNotification
+    summary: Dismiss a notification from the own inbox
+    description: |-
+      Notifications that require acknowledgement cannot be dismissed (409).
+
+      Error codes: NOTIFICATION_NOT_ACKNOWLEDGEABLE.
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-NTF-001
+    x-permission: authenticated
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - name: notificationId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/ntf.yaml#/components/schemas/Notification
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/notification-types:
+  get:
+    tags:
+      - Notifications
+    operationId: ntf_listNotificationTypes
+    summary: Notification type catalog (priority, ack, escalation key)
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-NTF-001
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/ntf.yaml#/components/schemas/NotificationType
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden

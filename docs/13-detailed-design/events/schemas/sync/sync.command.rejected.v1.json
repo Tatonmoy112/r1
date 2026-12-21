@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/sync.command.rejected/v1",
+  "title": "A replayed command could not be applied",
+  "description": "Outcome REJECTED for one command of an upload batch (malformed, device revoked before creation, created after the offline deadline, impossible state). The command is never silently dropped: a REJECTED_COMMAND conflict case is opened (conflictCaseId). Aggregate = the command (device_command), version = 1.",
+  "x-fr-ids": [
+    "FR-SYN-008",
+    "FR-SYN-009",
+    "BR-SYN-012"
+  ],
+  "x-producer": "sync",
+  "x-consumers": [
+    "notifications",
+    "realtime"
+  ],
+  "x-aggregate": "device_command",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "sync.command.rejected"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "commandId",
+            "commandType",
+            "deviceId",
+            "seq",
+            "resultCode",
+            "conflictCaseId"
+          ],
+          "properties": {
+            "commandId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "commandType": {
+              "type": "string",
+              "pattern": "^[a-z]+_[a-zA-Z]+$"
+            },
+            "deviceId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "userId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "resultCode": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_]+$"
+            },
+            "conflictCaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "clientCreatedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01936f60-0000-7000-8000-0000000000e1",
+      "type": "sync.command.rejected",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000011",
+      "aggregate": {
+        "type": "device_command",
+        "id": "01936f52-1c00-7d10-8a11-0b0c0d0e0f99",
+        "version": 1
+      },
+      "occurredAt": "2026-12-21T14:02:10Z",
+      "publishedAt": "2026-12-21T14:02:10.350Z",
+      "correlationId": "01936f60-0000-7000-8000-0000000000c1",
+      "causationId": "01936f52-1c00-7d10-8a11-0b0c0d0e0f10",
+      "actor": {
+        "kind": "SYSTEM",
+        "userId": null,
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "commandId": "01936f52-1c00-7d10-8a11-0b0c0d0e0f99",
+        "commandType": "ord_addItems",
+        "deviceId": "01936f4e-0000-7000-8000-000000000102",
+        "userId": "01936f4e-0000-7000-8000-000000000202",
+        "seq": 91,
+        "resultCode": "SESSION_CLOSED",
+        "conflictCaseId": "01936f61-0000-7000-8000-0000000000a2",
+        "clientCreatedAt": "2026-12-21T13:31:02Z",
+        "isTraining": false
+      }
+    }
+  ]
+}

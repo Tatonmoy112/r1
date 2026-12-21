@@ -43,6 +43,7 @@ flowchart LR
 | CR ID | Title | Requested by | Date | Affected IDs | Impact (S/M/L) | Decision | APR ID | Status |
 |---|---|---|---|---|---|---|---|---|
 | CR-001 | Stage 3 decisions: answers to the 36 blocking R1 questions (+ 5 non-blocking: Q-118, Q-160, Q-228, Q-253, Q-268); CAND-01..20 accepted or merged (new FR-PLT-016, FR-ORD-026, FR-QR-017, FR-POS-016; BR-BIL-012, BR-SYN-019..021; NFR-L10N-003, NFR-SEC-007, NFR-PRIV-003); FR-BIL-011 P0-conditional → P1; go-live gates G-TAX/G-LEGAL/G-SITE/G-ACCT | Product owner (user) | 2026-12-21 | See [open-questions](open-questions.md) answer log and [requirements catalog](../04-requirements/README.md#candidate-requirements-decided-at-stage-3--approve-cr-001) | M | Approved (applied to Draft v0.1 before baselining) | APR-002 | Closed |
+| CR-002 | Phase 2 progress tracking: WBS D-02..D-05 status, APR-007 entry, *Design* column in the generated traceability matrix (links to the generated design-coverage). No requirement, rule or decision changes. | Claude (Phase 2) | 2026-12-21 | WBS D-02..D-05, approval-log, traceability-matrix | S | Approved | APR-007 | Closed |
 
 ## 4. Document versioning
 

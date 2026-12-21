@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/dining.session.waiter_reassigned/v1",
+  "title": "Session waiter reassigned",
+  "description": "Producer: ord module (ORD/DIN/QR).",
+  "x-fr-ids": [
+    "FR-DIN-006"
+  ],
+  "x-producer": "ordering",
+  "x-consumers": [
+    "notifications",
+    "realtime",
+    "sync"
+  ],
+  "x-aggregate": "dining_session",
+  "x-realtime-rooms": [
+    "t:b",
+    "t:b:user"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "dining.session.waiter_reassigned"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "diningSessionId",
+            "toUserId"
+          ],
+          "properties": {
+            "diningSessionId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "tableIds": {
+              "type": "array",
+              "items": {
+                "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+              }
+            },
+            "tableLabels": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "shareLabel": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "businessDayId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "isTraining": {
+              "type": "boolean"
+            },
+            "fromUserId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "toUserId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "zoneId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01937a20-0000-7000-8000-000000000028",
+      "type": "dining.session.waiter_reassigned",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000002",
+      "aggregate": {
+        "type": "dining_session",
+        "id": "01937a10-3333-7000-8000-000000000301",
+        "version": 3
+      },
+      "occurredAt": "2027-01-10T13:05:12Z",
+      "publishedAt": "2027-01-10T13:05:12.480Z",
+      "correlationId": "01937a10-8888-7000-8000-000000000d01",
+      "causationId": "01937a10-7777-7000-8000-000000000b01",
+      "actor": {
+        "kind": "USER",
+        "userId": "01936f4e-0000-7000-8000-000000000501",
+        "deviceId": "01936f4e-0000-7000-8000-000000000101",
+        "channel": "WAITER"
+      },
+      "payload": {
+        "diningSessionId": "01937a10-3333-7000-8000-000000000301",
+        "tableIds": [
+          "01936f4e-0000-7000-8000-000000000401"
+        ],
+        "tableLabels": [
+          "T05"
+        ],
+        "shareLabel": null,
+        "businessDayId": "01936f4e-0000-7000-8000-000000000c01",
+        "isTraining": false,
+        "fromUserId": "01936f4e-0000-7000-8000-000000000501",
+        "toUserId": "01936f4e-0000-7000-8000-000000000502",
+        "zoneId": null
+      }
+    }
+  ]
+}

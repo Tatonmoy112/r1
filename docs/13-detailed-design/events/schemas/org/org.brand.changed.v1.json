@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/org.brand.changed/v1",
+  "title": "Brand created or changed",
+  "description": "Brand master data or theme changed; customer apps reload the theme, devices refresh cached brand data.",
+  "x-fr-ids": [
+    "FR-ORG-001",
+    "FR-CFG-011"
+  ],
+  "x-producer": "org",
+  "x-consumers": [
+    "sync",
+    "realtime"
+  ],
+  "x-aggregate": "brand",
+  "x-realtime-rooms": [
+    "t"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "org.brand.changed"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "brandId",
+            "code",
+            "name",
+            "archived"
+          ],
+          "properties": {
+            "brandId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "code": {
+              "type": "string"
+            },
+            "name": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/I18nText"
+            },
+            "theme": {
+              "type": "object"
+            },
+            "logoUrl": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "archived": {
+              "type": "boolean"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-1065-7101-8101-000000000101",
+      "type": "org.brand.changed",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": null,
+      "aggregate": {
+        "type": "brand",
+        "id": "0193a1b2-11f5-7501-8501-000000000501",
+        "version": 2
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1321-7801-8801-000000000801",
+      "causationId": "0193a1b2-1385-7901-8901-000000000901",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "brandId": "0193a1b2-0007-7007-8007-000000000007",
+        "code": "DHABA",
+        "name": {
+          "en": "Dhaba House",
+          "bn": "ধাবা হাউস"
+        },
+        "theme": {
+          "primary": "#C0392B"
+        },
+        "logoUrl": null,
+        "archived": false
+      }
+    }
+  ]
+}

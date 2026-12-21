@@ -1,0 +1,398 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/ordering.item.added/v1",
+  "title": "Lines added to an open order",
+  "description": "Producer: ord module (ORD/DIN/QR).",
+  "x-fr-ids": [
+    "FR-ORD-006",
+    "FR-ORD-008"
+  ],
+  "x-producer": "ordering",
+  "x-consumers": [
+    "billing",
+    "realtime",
+    "sync"
+  ],
+  "x-aggregate": "order",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "ordering.item.added"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "orderId",
+            "items"
+          ],
+          "properties": {
+            "orderId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "orderNo": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "diningSessionId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "sessionRoundNo": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tableId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tableLabel": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "channel": {
+              "type": "string",
+              "enum": [
+                "QR",
+                "KIOSK",
+                "POS",
+                "WAITER",
+                "ONLINE",
+                "PHONE",
+                "AGGREGATOR"
+              ]
+            },
+            "fulfillmentType": {
+              "type": "string",
+              "enum": [
+                "DINE_IN",
+                "TAKEAWAY",
+                "SCHEDULED_PICKUP",
+                "DELIVERY",
+                "CURBSIDE",
+                "ROOM_SERVICE"
+              ]
+            },
+            "businessDayId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "isTraining": {
+              "type": "boolean"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "itemId",
+                  "lineNo",
+                  "productId",
+                  "name",
+                  "quantity",
+                  "prepStatus"
+                ],
+                "properties": {
+                  "itemId": {
+                    "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                  },
+                  "lineNo": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "productId": {
+                    "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                  },
+                  "variantId": {
+                    "oneOf": [
+                      {
+                        "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "name": {
+                    "$ref": "https://schemas.r1.local/events/envelope#/$defs/I18nText"
+                  },
+                  "kitchenName": {
+                    "oneOf": [
+                      {
+                        "$ref": "https://schemas.r1.local/events/envelope#/$defs/I18nText"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "modifiers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "modifierId",
+                        "name",
+                        "quantity"
+                      ],
+                      "properties": {
+                        "modifierId": {
+                          "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                        },
+                        "name": {
+                          "$ref": "https://schemas.r1.local/events/envelope#/$defs/I18nText"
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      }
+                    }
+                  },
+                  "note": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "isAllergy": {
+                    "type": "boolean"
+                  },
+                  "seatNo": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "courseCode": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "prepStatus": {
+                    "type": "string",
+                    "enum": [
+                      "PENDING",
+                      "HELD",
+                      "FIRED",
+                      "PREPARING",
+                      "READY",
+                      "SERVED",
+                      "VOIDED"
+                    ]
+                  },
+                  "fireNo": {
+                    "oneOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "routing": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "stationId"
+                      ],
+                      "properties": {
+                        "stationId": {
+                          "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                        },
+                        "stationTypeCode": {
+                          "type": "string"
+                        },
+                        "isExpo": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "description": "routing_snapshot: stations that prepare this line."
+                  },
+                  "unitPrice": {
+                    "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                  },
+                  "total": {
+                    "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                  },
+                  "sourceChannel": {
+                    "type": "string",
+                    "enum": [
+                      "QR",
+                      "KIOSK",
+                      "POS",
+                      "WAITER",
+                      "ONLINE",
+                      "PHONE",
+                      "AGGREGATOR"
+                    ]
+                  },
+                  "isRemake": {
+                    "type": "boolean"
+                  },
+                  "remakeOfItemId": {
+                    "oneOf": [
+                      {
+                        "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "description": "Snapshot line: everything kitchen and billing need without calling ord (ADR-009)."
+              },
+              "minItems": 1
+            },
+            "total": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01937a20-0000-7000-8000-000000000013",
+      "type": "ordering.item.added",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000002",
+      "aggregate": {
+        "type": "order",
+        "id": "01937a10-1111-7000-8000-000000000101",
+        "version": 3
+      },
+      "occurredAt": "2027-01-10T13:05:12Z",
+      "publishedAt": "2027-01-10T13:05:12.480Z",
+      "correlationId": "01937a10-8888-7000-8000-000000000d01",
+      "causationId": "01937a10-7777-7000-8000-000000000b01",
+      "actor": {
+        "kind": "USER",
+        "userId": "01936f4e-0000-7000-8000-000000000501",
+        "deviceId": "01936f4e-0000-7000-8000-000000000101",
+        "channel": "WAITER"
+      },
+      "payload": {
+        "orderId": "01937a10-1111-7000-8000-000000000101",
+        "orderNo": "42",
+        "diningSessionId": "01937a10-3333-7000-8000-000000000301",
+        "sessionRoundNo": 2,
+        "tableId": "01936f4e-0000-7000-8000-000000000401",
+        "tableLabel": "T05",
+        "channel": "WAITER",
+        "fulfillmentType": "TAKEAWAY",
+        "businessDayId": "01936f4e-0000-7000-8000-000000000c01",
+        "isTraining": false,
+        "items": [
+          {
+            "itemId": "01937a10-2222-7000-8000-000000000201",
+            "lineNo": 1,
+            "productId": "01936f4e-0000-7000-8000-000000000601",
+            "variantId": null,
+            "name": {
+              "en": "Beef Tehari",
+              "bn": "বিফ তেহারি"
+            },
+            "kitchenName": null,
+            "quantity": 2,
+            "modifiers": [
+              {
+                "modifierId": "01936f4e-0000-7000-8000-000000000602",
+                "name": {
+                  "en": "Extra egg"
+                },
+                "quantity": 1
+              }
+            ],
+            "note": "No onions",
+            "isAllergy": true,
+            "seatNo": 1,
+            "courseCode": "MAIN",
+            "prepStatus": "PENDING",
+            "fireNo": null,
+            "routing": [
+              {
+                "stationId": "01936f4e-0000-7000-8000-000000000701",
+                "stationTypeCode": "GRILL",
+                "isExpo": false
+              }
+            ],
+            "unitPrice": {
+              "amount": 45000,
+              "currency": "BDT"
+            },
+            "total": {
+              "amount": 94500,
+              "currency": "BDT"
+            },
+            "sourceChannel": "WAITER",
+            "isRemake": false,
+            "remakeOfItemId": null
+          }
+        ],
+        "total": {
+          "amount": 99225,
+          "currency": "BDT"
+        }
+      }
+    }
+  ]
+}

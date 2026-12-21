@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/cash.shift.opened/v1",
+  "title": "Shift opened",
+  "description": "A cashier opened a shift with a counted opening float.",
+  "x-fr-ids": [
+    "FR-CSH-002"
+  ],
+  "x-producer": "cash",
+  "x-consumers": [
+    "reporting",
+    "sync",
+    "realtime"
+  ],
+  "x-aggregate": "shift",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "cash.shift.opened"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "shiftId",
+            "registerId",
+            "businessDayId",
+            "cashierUserId",
+            "status",
+            "openingFloat"
+          ],
+          "properties": {
+            "shiftId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "registerId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "businessDayId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "cashierUserId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "status": {
+              "enum": [
+                "OPEN",
+                "CLOSING",
+                "PENDING_APPROVAL",
+                "CLOSED"
+              ]
+            },
+            "openingFloat": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+            },
+            "openingVariance": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events of a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a5b0-7e1c-7a00-8000-000000000019",
+      "type": "cash.shift.opened",
+      "version": 1,
+      "tenantId": "0193a5b0-0000-7000-8000-00000000000a",
+      "branchId": "0193a5b0-0000-7000-8000-0000000000b1",
+      "aggregate": {
+        "type": "shift",
+        "id": "0193a5b0-7e1c-7a00-8000-000000000018",
+        "version": 1
+      },
+      "occurredAt": "2026-12-21T08:15:00Z",
+      "publishedAt": "2026-12-21T08:15:01Z",
+      "correlationId": "0193a5b0-7e1c-7a00-8000-000000000020",
+      "causationId": "0193a5b0-7e1c-7a00-8000-000000000021",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "deviceId": "0193a5b0-0000-7000-8000-0000000000d1",
+        "channel": "POS"
+      },
+      "payload": {
+        "shiftId": "0193a5b0-7e1c-7a00-8000-000000000018",
+        "registerId": "0193a5b0-7e1c-7a00-8000-000000000022",
+        "businessDayId": "0193a5b0-7e1c-7a00-8000-000000000023",
+        "cashierUserId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "status": "OPEN",
+        "openingFloat": {
+          "amount": 500000,
+          "currency": "BDT"
+        },
+        "openingVariance": null
+      }
+    }
+  ]
+}

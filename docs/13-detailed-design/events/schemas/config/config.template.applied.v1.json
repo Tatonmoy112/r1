@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/config.template.applied/v1",
+  "title": "Business template applied",
+  "description": "A business template was applied; skipped parts are listed (FR-CFG-010 AC-2).",
+  "x-fr-ids": [
+    "FR-CFG-010",
+    "FR-PLT-012"
+  ],
+  "x-producer": "config",
+  "x-consumers": [
+    "notifications",
+    "reporting"
+  ],
+  "x-aggregate": "template_application",
+  "x-realtime-rooms": [
+    "t"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "config.template.applied"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "templateApplicationId",
+            "businessTemplateCode",
+            "versionNo",
+            "level",
+            "configVersion",
+            "skipped"
+          ],
+          "properties": {
+            "templateApplicationId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "businessTemplateCode": {
+              "type": "string"
+            },
+            "versionNo": {
+              "type": "integer"
+            },
+            "level": {
+              "enum": [
+                "TENANT",
+                "BRAND"
+              ]
+            },
+            "brandId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "configVersion": {
+              "type": "integer"
+            },
+            "skipped": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "item",
+                  "reason"
+                ],
+                "properties": {
+                  "item": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-1069-7105-8105-000000000105",
+      "type": "config.template.applied",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": null,
+      "aggregate": {
+        "type": "template_application",
+        "id": "0193a1b2-11f9-7505-8505-000000000505",
+        "version": 1
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1325-7805-8805-000000000805",
+      "causationId": "0193a1b2-1389-7905-8905-000000000905",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "templateApplicationId": "0193a1b2-0022-7022-8022-000000000022",
+        "businessTemplateCode": "CASUAL_DINING",
+        "versionNo": 1,
+        "level": "TENANT",
+        "brandId": null,
+        "configVersion": 12,
+        "skipped": [
+          {
+            "item": "channel.kiosk.enabled",
+            "reason": "NOT_ENTITLED"
+          }
+        ]
+      }
+    }
+  ]
+}

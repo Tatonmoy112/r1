@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/platform.tenant.created/v1",
+  "title": "Tenant created",
+  "description": "A tenant, its owner and first subscription were created (FR-PLT-001 AC-1, TenantCreated).",
+  "x-fr-ids": [
+    "FR-PLT-001",
+    "FR-PLT-012"
+  ],
+  "x-producer": "platform",
+  "x-consumers": [
+    "platform",
+    "reporting",
+    "notifications"
+  ],
+  "x-aggregate": "tenant",
+  "x-realtime-rooms": [
+    "none"
+  ],
+  "x-replaces": "TenantCreated",
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "platform.tenant.created"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "tenantId",
+            "slug",
+            "tradeName",
+            "status",
+            "ownerUserId",
+            "planVersionId"
+          ],
+          "properties": {
+            "tenantId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "slug": {
+              "type": "string"
+            },
+            "tradeName": {
+              "type": "string"
+            },
+            "status": {
+              "enum": [
+                "TRIAL",
+                "ACTIVE",
+                "SUSPENDED",
+                "OFFBOARDING",
+                "OFFBOARDED"
+              ]
+            },
+            "ownerUserId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "planVersionId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "businessTemplateCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-1065-7101-8101-000000000101",
+      "type": "platform.tenant.created",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": null,
+      "aggregate": {
+        "type": "tenant",
+        "id": "0193a1b2-11f5-7501-8501-000000000501",
+        "version": 1
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1321-7801-8801-000000000801",
+      "causationId": "0193a1b2-1385-7901-8901-000000000901",
+      "actor": {
+        "kind": "USER",
+        "userId": null,
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+        "slug": "dhaba-house",
+        "tradeName": "Dhaba House",
+        "status": "TRIAL",
+        "ownerUserId": "0193a1b2-0003-7003-8003-000000000003",
+        "planVersionId": "0193a1b2-0004-7004-8004-000000000004",
+        "businessTemplateCode": "CASUAL_DINING"
+      }
+    }
+  ]
+}

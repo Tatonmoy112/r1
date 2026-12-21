@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/org.branch.returned_to_training/v1",
+  "title": "Branch returned to training",
+  "description": "LIVE → TRAINING with OWNER approval while no shift was open (FR-PLT-016 AC-5).",
+  "x-fr-ids": [
+    "FR-PLT-016"
+  ],
+  "x-producer": "org",
+  "x-consumers": [
+    "sync",
+    "realtime",
+    "reporting"
+  ],
+  "x-aggregate": "branch",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "org.branch.returned_to_training"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "branchId",
+            "reason",
+            "approvalId"
+          ],
+          "properties": {
+            "branchId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "approvalId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-1069-7105-8105-000000000105",
+      "type": "org.branch.returned_to_training",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": "0193a1b2-0002-7002-8002-000000000002",
+      "aggregate": {
+        "type": "branch",
+        "id": "0193a1b2-0002-7002-8002-000000000002",
+        "version": 2
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1325-7805-8805-000000000805",
+      "causationId": "0193a1b2-1389-7905-8905-000000000905",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "branchId": "0193a1b2-0002-7002-8002-000000000002",
+        "reason": "Re-train new staff before relaunch",
+        "approvalId": "0193a1b2-000a-700a-800a-00000000000a"
+      }
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/reporting.export.completed/v1",
+  "title": "Report export completed",
+  "description": "Notifies the requester with a short-lived link (FR-RPT-013 AC-1).",
+  "x-fr-ids": [
+    "FR-RPT-013"
+  ],
+  "x-producer": "reporting",
+  "x-consumers": [
+    "notifications",
+    "audit"
+  ],
+  "x-aggregate": "export_job",
+  "x-realtime-rooms": [
+    "none"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "reporting.export.completed"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "exportId",
+            "reportCode",
+            "format",
+            "requestedByUserId",
+            "status",
+            "expiresAt"
+          ],
+          "properties": {
+            "exportId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "reportCode": {
+              "type": "string"
+            },
+            "format": {
+              "enum": [
+                "CSV",
+                "XLSX",
+                "PDF"
+              ]
+            },
+            "requestedByUserId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "status": {
+              "enum": [
+                "COMPLETED",
+                "FAILED"
+              ]
+            },
+            "rowCount": {
+              "type": "integer"
+            },
+            "expiresAt": {
+              "type": "string",
+              "description": "date-time"
+            },
+            "includesPersonalData": {
+              "type": "boolean"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events of a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a5b0-7e1c-7a00-8000-000000000239",
+      "type": "reporting.export.completed",
+      "version": 1,
+      "tenantId": "0193a5b0-0000-7000-8000-00000000000a",
+      "branchId": null,
+      "aggregate": {
+        "type": "export_job",
+        "id": "0193a5b0-7e1c-7a00-8000-000000000238",
+        "version": 3
+      },
+      "occurredAt": "2026-12-21T08:15:00Z",
+      "publishedAt": "2026-12-21T08:15:01Z",
+      "correlationId": "0193a5b0-7e1c-7a00-8000-000000000240",
+      "causationId": "0193a5b0-7e1c-7a00-8000-000000000241",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "deviceId": "0193a5b0-0000-7000-8000-0000000000d1",
+        "channel": "POS"
+      },
+      "payload": {
+        "exportId": "0193a5b0-7e1c-7a00-8000-000000000238",
+        "reportCode": "sales_summary",
+        "format": "XLSX",
+        "requestedByUserId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "status": "COMPLETED",
+        "rowCount": 31,
+        "expiresAt": "2026-12-22T08:15:00Z",
+        "includesPersonalData": false
+      }
+    }
+  ]
+}

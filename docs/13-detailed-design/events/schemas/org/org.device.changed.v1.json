@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/org.device.changed/v1",
+  "title": "Device profile changed",
+  "description": "Name, role mode, printers or stations changed, or the device was reactivated; the device reloads its profile (FR-ORG-008 AC-2).",
+  "x-fr-ids": [
+    "FR-ORG-008"
+  ],
+  "x-producer": "org",
+  "x-consumers": [
+    "sync",
+    "realtime"
+  ],
+  "x-aggregate": "device",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "org.device.changed"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "deviceId",
+            "branchId",
+            "roleMode",
+            "name",
+            "status"
+          ],
+          "properties": {
+            "deviceId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "branchId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "roleMode": {
+              "enum": [
+                "POS",
+                "WAITER",
+                "KDS",
+                "EXPO",
+                "ORDER_DISPLAY",
+                "KIOSK",
+                "EDGE_AGENT"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "status": {
+              "enum": [
+                "PENDING_PAIRING",
+                "ACTIVE",
+                "SUSPENDED",
+                "REVOKED"
+              ]
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-1070-7112-8112-000000000112",
+      "type": "org.device.changed",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": "0193a1b2-0002-7002-8002-000000000002",
+      "aggregate": {
+        "type": "device",
+        "id": "0193a1b2-1200-7512-8512-000000000512",
+        "version": 2
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-132c-7812-8812-000000000812",
+      "causationId": "0193a1b2-1390-7912-8912-000000000912",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "deviceId": "0193a1b2-0011-7011-8011-000000000011",
+        "branchId": "0193a1b2-0002-7002-8002-000000000002",
+        "roleMode": "WAITER",
+        "name": "Waiter tablet 2",
+        "status": "ACTIVE"
+      }
+    }
+  ]
+}

@@ -1,0 +1,213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/billing.check.partially_paid/v1",
+  "title": "Check partially paid",
+  "description": "A payment left a balance (FR-BIL-012).",
+  "x-fr-ids": [
+    "FR-BIL-012",
+    "FR-PAY-005"
+  ],
+  "x-producer": "billing",
+  "x-consumers": [
+    "ordering",
+    "reporting",
+    "sync",
+    "realtime",
+    "notifications"
+  ],
+  "x-aggregate": "check",
+  "x-realtime-rooms": [
+    "t:b",
+    "t:b:tbl",
+    "t:b:sess"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "billing.check.partially_paid"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "checkId",
+            "status",
+            "totals"
+          ],
+          "properties": {
+            "checkId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "diningSessionId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "orderId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tableId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "enum": [
+                "OPEN",
+                "PARTIALLY_PAID",
+                "PAID",
+                "VOIDED"
+              ]
+            },
+            "totals": {
+              "type": "object",
+              "required": [
+                "total",
+                "payable",
+                "paid",
+                "balance"
+              ],
+              "properties": {
+                "subtotal": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "discount": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "charges": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "vat": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "sd": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "total": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "rounding": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "payable": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "paid": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "balance": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                }
+              }
+            },
+            "hasUnbilledItems": {
+              "type": "boolean"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events of a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a5b0-7e1c-7a00-8000-000000000079",
+      "type": "billing.check.partially_paid",
+      "version": 1,
+      "tenantId": "0193a5b0-0000-7000-8000-00000000000a",
+      "branchId": "0193a5b0-0000-7000-8000-0000000000b1",
+      "aggregate": {
+        "type": "check",
+        "id": "0193a5b0-7e1c-7a00-8000-000000000078",
+        "version": 4
+      },
+      "occurredAt": "2026-12-21T08:15:00Z",
+      "publishedAt": "2026-12-21T08:15:01Z",
+      "correlationId": "0193a5b0-7e1c-7a00-8000-000000000080",
+      "causationId": "0193a5b0-7e1c-7a00-8000-000000000081",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "deviceId": "0193a5b0-0000-7000-8000-0000000000d1",
+        "channel": "POS"
+      },
+      "payload": {
+        "checkId": "0193a5b0-7e1c-7a00-8000-000000000078",
+        "diningSessionId": "0193a5b0-7e1c-7a00-8000-000000000082",
+        "orderId": null,
+        "tableId": "0193a5b0-7e1c-7a00-8000-000000000083",
+        "status": "PARTIALLY_PAID",
+        "totals": {
+          "subtotal": {
+            "amount": 94500,
+            "currency": "BDT"
+          },
+          "discount": {
+            "amount": 0,
+            "currency": "BDT"
+          },
+          "charges": {
+            "amount": 0,
+            "currency": "BDT"
+          },
+          "vat": {
+            "amount": 4725,
+            "currency": "BDT"
+          },
+          "sd": {
+            "amount": 0,
+            "currency": "BDT"
+          },
+          "total": {
+            "amount": 99225,
+            "currency": "BDT"
+          },
+          "rounding": {
+            "amount": -25,
+            "currency": "BDT"
+          },
+          "payable": {
+            "amount": 99200,
+            "currency": "BDT"
+          },
+          "paid": {
+            "amount": 50000,
+            "currency": "BDT"
+          },
+          "balance": {
+            "amount": 49200,
+            "currency": "BDT"
+          }
+        },
+        "hasUnbilledItems": false
+      }
+    }
+  ]
+}

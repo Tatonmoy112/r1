@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/billing.check.paid/v1",
+  "title": "Check paid",
+  "description": "Balance reached zero; the invoice is issued in the same transaction and the session may settle (FR-BIL-012 AC-2).",
+  "x-fr-ids": [
+    "FR-BIL-012",
+    "FR-BIL-005"
+  ],
+  "x-producer": "billing",
+  "x-consumers": [
+    "ordering",
+    "reporting",
+    "sync",
+    "realtime",
+    "kitchen",
+    "payments"
+  ],
+  "x-aggregate": "check",
+  "x-realtime-rooms": [
+    "t:b",
+    "t:b:tbl",
+    "t:b:sess"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "billing.check.paid"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "checkId",
+            "status",
+            "totals",
+            "invoiceId"
+          ],
+          "properties": {
+            "checkId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "diningSessionId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "orderId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tableId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "enum": [
+                "OPEN",
+                "PARTIALLY_PAID",
+                "PAID",
+                "VOIDED"
+              ]
+            },
+            "totals": {
+              "type": "object",
+              "required": [
+                "total",
+                "payable",
+                "paid",
+                "balance"
+              ],
+              "properties": {
+                "subtotal": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "discount": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "charges": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "vat": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "sd": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "total": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "rounding": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "payable": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "paid": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                "balance": {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                }
+              }
+            },
+            "hasUnbilledItems": {
+              "type": "boolean"
+            },
+            "invoiceId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "payingRegisterId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events of a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a5b0-7e1c-7a00-8000-000000000085",
+      "type": "billing.check.paid",
+      "version": 1,
+      "tenantId": "0193a5b0-0000-7000-8000-00000000000a",
+      "branchId": "0193a5b0-0000-7000-8000-0000000000b1",
+      "aggregate": {
+        "type": "check",
+        "id": "0193a5b0-7e1c-7a00-8000-000000000084",
+        "version": 5
+      },
+      "occurredAt": "2026-12-21T08:15:00Z",
+      "publishedAt": "2026-12-21T08:15:01Z",
+      "correlationId": "0193a5b0-7e1c-7a00-8000-000000000086",
+      "causationId": "0193a5b0-7e1c-7a00-8000-000000000087",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "deviceId": "0193a5b0-0000-7000-8000-0000000000d1",
+        "channel": "POS"
+      },
+      "payload": {
+        "checkId": "0193a5b0-7e1c-7a00-8000-000000000084",
+        "diningSessionId": "0193a5b0-7e1c-7a00-8000-000000000088",
+        "orderId": null,
+        "tableId": "0193a5b0-7e1c-7a00-8000-000000000089",
+        "status": "PAID",
+        "totals": {
+          "subtotal": {
+            "amount": 94500,
+            "currency": "BDT"
+          },
+          "discount": {
+            "amount": 0,
+            "currency": "BDT"
+          },
+          "charges": {
+            "amount": 0,
+            "currency": "BDT"
+          },
+          "vat": {
+            "amount": 4725,
+            "currency": "BDT"
+          },
+          "sd": {
+            "amount": 0,
+            "currency": "BDT"
+          },
+          "total": {
+            "amount": 99225,
+            "currency": "BDT"
+          },
+          "rounding": {
+            "amount": -25,
+            "currency": "BDT"
+          },
+          "payable": {
+            "amount": 99200,
+            "currency": "BDT"
+          },
+          "paid": {
+            "amount": 99200,
+            "currency": "BDT"
+          },
+          "balance": {
+            "amount": 0,
+            "currency": "BDT"
+          }
+        },
+        "hasUnbilledItems": false,
+        "invoiceId": "0193a5b0-7e1c-7a00-8000-000000000090",
+        "payingRegisterId": "0193a5b0-7e1c-7a00-8000-000000000091"
+      }
+    }
+  ]
+}

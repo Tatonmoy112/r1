@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/cash.shift.closing/v1",
+  "title": "Shift close started",
+  "description": "OPEN → CLOSING.",
+  "x-fr-ids": [
+    "FR-CSH-005"
+  ],
+  "x-producer": "cash",
+  "x-consumers": [
+    "realtime",
+    "sync"
+  ],
+  "x-aggregate": "shift",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "cash.shift.closing"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "shiftId",
+            "registerId",
+            "businessDayId",
+            "cashierUserId",
+            "status"
+          ],
+          "properties": {
+            "shiftId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "registerId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "businessDayId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "cashierUserId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "status": {
+              "enum": [
+                "OPEN",
+                "CLOSING",
+                "PENDING_APPROVAL",
+                "CLOSED"
+              ]
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events of a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a5b0-7e1c-7a00-8000-000000000025",
+      "type": "cash.shift.closing",
+      "version": 1,
+      "tenantId": "0193a5b0-0000-7000-8000-00000000000a",
+      "branchId": "0193a5b0-0000-7000-8000-0000000000b1",
+      "aggregate": {
+        "type": "shift",
+        "id": "0193a5b0-7e1c-7a00-8000-000000000024",
+        "version": 2
+      },
+      "occurredAt": "2026-12-21T08:15:00Z",
+      "publishedAt": "2026-12-21T08:15:01Z",
+      "correlationId": "0193a5b0-7e1c-7a00-8000-000000000026",
+      "causationId": "0193a5b0-7e1c-7a00-8000-000000000027",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "deviceId": "0193a5b0-0000-7000-8000-0000000000d1",
+        "channel": "POS"
+      },
+      "payload": {
+        "shiftId": "0193a5b0-7e1c-7a00-8000-000000000024",
+        "registerId": "0193a5b0-7e1c-7a00-8000-000000000028",
+        "businessDayId": "0193a5b0-7e1c-7a00-8000-000000000029",
+        "cashierUserId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "status": "CLOSING"
+      }
+    }
+  ]
+}

@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/payments.refund.completed/v1",
+  "title": "Refund completed",
+  "description": "Paid out and the Mushak 6.7 credit note issued in the same transaction.",
+  "x-fr-ids": [
+    "FR-PAY-010",
+    "FR-BIL-006",
+    "FR-RPT-004",
+    "FR-RPT-005"
+  ],
+  "x-producer": "payments",
+  "x-consumers": [
+    "cash",
+    "reporting",
+    "sync",
+    "notifications",
+    "audit",
+    "billing"
+  ],
+  "x-aggregate": "refund",
+  "x-realtime-rooms": [
+    "none"
+  ],
+  "x-replaces": "billing.refund.completed",
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "payments.refund.completed"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "refundId",
+            "checkId",
+            "invoiceId",
+            "amount",
+            "reasonCode",
+            "status",
+            "creditNoteId",
+            "completionMethod",
+            "allocations"
+          ],
+          "properties": {
+            "refundId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "checkId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "invoiceId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "refundKind": {
+              "enum": [
+                "FULL",
+                "PARTIAL",
+                "ITEM"
+              ]
+            },
+            "destination": {
+              "enum": [
+                "ORIGINAL_METHOD",
+                "CASH"
+              ]
+            },
+            "amount": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+            },
+            "reasonCode": {
+              "type": "string"
+            },
+            "status": {
+              "enum": [
+                "REQUESTED",
+                "APPROVED",
+                "REJECTED",
+                "COMPLETED",
+                "FAILED"
+              ]
+            },
+            "creditNoteId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "completionMethod": {
+              "enum": [
+                "CASH_FROM_DRAWER",
+                "MANUAL_REFERENCE",
+                "GATEWAY_API"
+              ]
+            },
+            "completionRef": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "shiftId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cashMovementId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "businessDayId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "allocations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "paymentId",
+                  "amount"
+                ],
+                "properties": {
+                  "paymentId": {
+                    "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                  },
+                  "methodType": {
+                    "type": "string"
+                  },
+                  "amount": {
+                    "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                  }
+                }
+              }
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events of a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a5b0-7e1c-7a00-8000-000000000201",
+      "type": "payments.refund.completed",
+      "version": 1,
+      "tenantId": "0193a5b0-0000-7000-8000-00000000000a",
+      "branchId": "0193a5b0-0000-7000-8000-0000000000b1",
+      "aggregate": {
+        "type": "refund",
+        "id": "0193a5b0-7e1c-7a00-8000-000000000200",
+        "version": 3
+      },
+      "occurredAt": "2026-12-21T08:15:00Z",
+      "publishedAt": "2026-12-21T08:15:01Z",
+      "correlationId": "0193a5b0-7e1c-7a00-8000-000000000202",
+      "causationId": "0193a5b0-7e1c-7a00-8000-000000000203",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "deviceId": "0193a5b0-0000-7000-8000-0000000000d1",
+        "channel": "POS"
+      },
+      "payload": {
+        "refundId": "0193a5b0-7e1c-7a00-8000-000000000200",
+        "checkId": "0193a5b0-7e1c-7a00-8000-000000000204",
+        "invoiceId": "0193a5b0-7e1c-7a00-8000-000000000205",
+        "refundKind": "ITEM",
+        "destination": "CASH",
+        "amount": {
+          "amount": 25000,
+          "currency": "BDT"
+        },
+        "reasonCode": "WRONG_ITEM",
+        "status": "COMPLETED",
+        "creditNoteId": "0193a5b0-7e1c-7a00-8000-000000000206",
+        "completionMethod": "CASH_FROM_DRAWER",
+        "completionRef": null,
+        "shiftId": "0193a5b0-7e1c-7a00-8000-000000000207",
+        "cashMovementId": "0193a5b0-7e1c-7a00-8000-000000000208",
+        "businessDayId": "0193a5b0-7e1c-7a00-8000-000000000209",
+        "allocations": [
+          {
+            "paymentId": "0193a5b0-7e1c-7a00-8000-000000000210",
+            "methodType": "CASH",
+            "amount": {
+              "amount": 25000,
+              "currency": "BDT"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

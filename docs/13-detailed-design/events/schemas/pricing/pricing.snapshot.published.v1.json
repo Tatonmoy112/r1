@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/pricing.snapshot.published/v1",
+  "title": "Pricing snapshot published for a branch",
+  "description": "A new immutable rulesSnapshot is live for the branch (catalog publish, price list, tax, charge or price-mode change, or a scheduled effective date). Devices fetch GET /api/v1/devices/pricing-snapshot; a device whose calculator is older than minCalculatorVersion must update before pricing (NFR-UPG-002). Open carts are re-quoted per FR-PRC-014. Producer: prc module.",
+  "x-fr-ids": [
+    "FR-PRC-012",
+    "FR-PRC-001",
+    "FR-PRC-003",
+    "FR-PRC-014"
+  ],
+  "x-producer": "pricing",
+  "x-consumers": [
+    "sync",
+    "realtime",
+    "ordering"
+  ],
+  "x-aggregate": "pricing_snapshot",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "pricing.snapshot.published"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "pricingSnapshotId",
+            "snapshotNo",
+            "contentSha256",
+            "minCalculatorVersion",
+            "triggerKind"
+          ],
+          "properties": {
+            "pricingSnapshotId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "snapshotNo": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "catalogVersionId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "previousSnapshotId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "contentSha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "minCalculatorVersion": {
+              "type": "string",
+              "pattern": "^\\d+\\.\\d+\\.\\d+$"
+            },
+            "triggerKind": {
+              "type": "string",
+              "enum": [
+                "CATALOG_PUBLISH",
+                "PRICE_CHANGE",
+                "TAX_CHANGE",
+                "CHARGE_CHANGE",
+                "MODE_CHANGE",
+                "SCHEDULED"
+              ]
+            },
+            "priceMode": {
+              "type": "string",
+              "enum": [
+                "TAX_EXCLUSIVE",
+                "TAX_INCLUSIVE"
+              ]
+            },
+            "isTraining": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01937a40-0000-7000-8000-000000000004",
+      "type": "pricing.snapshot.published",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000002",
+      "aggregate": {
+        "type": "pricing_snapshot",
+        "id": "01937900-0000-7000-8000-000000000921",
+        "version": 1
+      },
+      "occurredAt": "2027-01-10T04:00:02Z",
+      "publishedAt": "2027-01-10T04:00:02.350Z",
+      "correlationId": "01937a10-8888-7000-8000-000000000d01",
+      "causationId": "01937a10-7777-7000-8000-000000000b01",
+      "actor": {
+        "kind": "USER",
+        "userId": "01936f4e-0000-7000-8000-000000000502",
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "pricingSnapshotId": "01937900-0000-7000-8000-000000000921",
+        "snapshotNo": 22,
+        "catalogVersionId": "01937900-0000-7000-8000-000000000901",
+        "previousSnapshotId": "01937900-0000-7000-8000-000000000920",
+        "contentSha256": "0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9",
+        "minCalculatorVersion": "1.0.0",
+        "triggerKind": "CATALOG_PUBLISH",
+        "priceMode": "TAX_EXCLUSIVE",
+        "isTraining": false
+      }
+    }
+  ]
+}

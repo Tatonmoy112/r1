@@ -1,0 +1,1113 @@
+# Components of CSH (D-03, Phase 2 Wave A). Conventions: ../../design-conventions.md §2, ../api-guide.md.
+# x-error-codes feeds api-guide §4.2 (generated).
+x-error-codes:
+  - code: REGISTER_ALREADY_BOUND
+    http: 409
+    meaning: The register is bound to another active device; unbind it first
+    fr:
+      - FR-CSH-001
+  - code: REGISTER_DEVICE_ALREADY_BOUND
+    http: 409
+    meaning: The device is already bound to another register
+    fr:
+      - FR-CSH-001
+  - code: REGISTER_DEVICE_NOT_POS
+    http: 422
+    meaning: Only an ACTIVE device in role mode POS of the same branch can be bound
+    fr:
+      - FR-CSH-001
+  - code: REGISTER_CODE_LOCKED
+    http: 422
+    meaning: The register code is part of the invoice prefix and cannot change after its first invoice
+    fr:
+      - FR-CSH-001
+      - FR-BIL-005
+  - code: REGISTER_HAS_OPEN_SHIFT
+    http: 409
+    meaning: The register has a shift that is not CLOSED (unbind/archive refused)
+    fr:
+      - FR-CSH-001
+  - code: BUSINESS_DAY_ALREADY_OPEN
+    http: 409
+    meaning: The branch already has a business day that is not CLOSED
+    fr:
+      - FR-CSH-008
+  - code: BUSINESS_DAY_NOT_OPEN
+    http: 422
+    meaning: No OPEN business day for the branch and auto-open is off; open the day first
+    fr:
+      - FR-CSH-002
+  - code: BUSINESS_DAY_CLOSE_BLOCKED
+    http: 422
+    meaning: Open shifts, pending payments, unresolved orders, open sync conflicts or invoice-number exceptions block the close; details list them
+    fr:
+      - FR-CSH-008
+  - code: BUSINESS_DAY_NOT_CLOSING
+    http: 409
+    meaning: The action needs the business day in CLOSING
+    fr:
+      - FR-CSH-008
+  - code: SHIFT_ALREADY_OPEN
+    http: 409
+    meaning: The register already has a shift that is not CLOSED
+    fr:
+      - FR-CSH-002
+  - code: SHIFT_NOT_OPEN
+    http: 409
+    meaning: The shift is not OPEN (or not CLOSING for close actions)
+    fr:
+      - FR-CSH-005
+  - code: SHIFT_CLOSED
+    http: 409
+    meaning: The shift is CLOSED; movements and payment voids are no longer accepted
+    fr:
+      - FR-CSH-005
+  - code: SHIFT_OPEN_ORDERS
+    http: 422
+    meaning: The open-order policy is BLOCK and the shift still owns unpaid checks; details list them
+    fr:
+      - FR-CSH-006
+  - code: SHIFT_SELF_APPROVAL_NOT_ALLOWED
+    http: 422
+    meaning: The cashier cannot approve the variance of their own shift
+    fr:
+      - FR-CSH-005
+  - code: SHIFT_NOT_PENDING_APPROVAL
+    http: 409
+    meaning: Variance approval needs the shift in PENDING_APPROVAL
+    fr:
+      - FR-CSH-005
+  - code: CASH_COUNT_TOTAL_MISMATCH
+    http: 422
+    meaning: The denomination lines do not add up to the counted total
+    fr:
+      - FR-CSH-002
+      - FR-CSH-005
+  - code: CASH_APPROVAL_REQUIRED
+    http: 403
+    meaning: The paid-out exceeds the role threshold; retry with an X-Approval-Token
+    fr:
+      - FR-CSH-003
+  - code: CASH_MOVEMENT_ALREADY_REVERSED
+    http: 409
+    meaning: The movement already has a correction
+    fr:
+      - FR-CSH-003
+  - code: CASH_MOVEMENT_NOT_CORRECTABLE
+    http: 422
+    meaning: Cash sales, sale voids and refunds are corrected through payments/refunds, not by a cash correction
+    fr:
+      - FR-CSH-003
+components:
+  parameters:
+    RegisterId:
+      name: registerId
+      in: path
+      required: true
+      description: Register id.
+      schema:
+        type: string
+        format: uuid
+    BusinessDayId:
+      name: businessDayId
+      in: path
+      required: true
+      description: Business day id.
+      schema:
+        type: string
+        format: uuid
+    ShiftId:
+      name: shiftId
+      in: path
+      required: true
+      description: Shift id.
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    Register:
+      type: object
+      description: Cash drawer bound to at most one POS device (csh.register, FR-CSH-001).
+      required:
+        - id
+        - branchId
+        - code
+        - name
+        - isActive
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        code:
+          type: string
+          description: Short code, unique per branch; part of the invoice prefix <branch>-<register> and locked after the first invoice.
+          pattern: ^[A-Z0-9]{1,6}$
+        name:
+          type: string
+        deviceId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        boundAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        drawerPrinterId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        isActive:
+          type: boolean
+        archivedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        version: &a1
+          $ref: ./common.yaml#/components/schemas/Version
+    CreateRegisterRequest:
+      type: object
+      required:
+        - registerId
+        - branchId
+        - code
+        - name
+      properties:
+        registerId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7.
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        code:
+          type: string
+          pattern: ^[A-Z0-9]{1,6}$
+        name:
+          type: string
+          minLength: 1
+        drawerPrinterId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+    UpdateRegisterRequest:
+      type: object
+      required: []
+      properties:
+        code:
+          type: string
+          description: Refused once an invoice was issued (REGISTER_CODE_LOCKED).
+          pattern: ^[A-Z0-9]{1,6}$
+        name:
+          type: string
+          minLength: 1
+        drawerPrinterId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        isActive:
+          type: boolean
+      minProperties: 1
+    BindRegisterRequest:
+      type: object
+      required:
+        - deviceId
+      properties:
+        deviceId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: ACTIVE POS device of the same branch.
+    BusinessDay:
+      type: object
+      description: Trading day of a branch (csh.business_day, FR-ORD-017, FR-CSH-008).
+      required:
+        - id
+        - branchId
+        - businessDate
+        - status
+        - openedAt
+        - isTraining
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        businessDate: &a2
+          $ref: ./common.yaml#/components/schemas/LocalDate
+        status:
+          type: string
+          enum:
+            - OPEN
+            - CLOSING
+            - CLOSED
+        cutoverTime:
+          type: string
+          description: Local time at which a new business day starts (branch time zone).
+          pattern: ^[0-2][0-9]:[0-5][0-9]$
+        openedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        openedByUserId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        isAutoOpened:
+          type: boolean
+        closingStartedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        closedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        closedByUserId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        isAutoClosed:
+          type: boolean
+        isTraining:
+          type: boolean
+        version: *a1
+    OpenBusinessDayRequest:
+      type: object
+      required:
+        - businessDayId
+        - branchId
+        - businessDate
+      properties:
+        businessDayId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7.
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        businessDate: *a2
+    CloseBlocker:
+      type: object
+      required:
+        - kind
+        - refId
+        - label
+      properties:
+        kind:
+          type: string
+          enum:
+            - OPEN_SHIFT
+            - PENDING_PAYMENT
+            - OPEN_ORDER
+            - UNPAID_TAKEAWAY
+            - OPEN_SYNC_CONFLICT
+            - INVOICE_NUMBER_EXCEPTION
+        refId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Id of the blocking shift, payment, order, conflict case or exception.
+        label:
+          type: string
+          description: Human-readable reference, e.g. register code or order number.
+    BusinessDayCloseReadiness:
+      type: object
+      required:
+        - businessDayId
+        - isReady
+        - blockers
+        - autoCarryOver
+      properties:
+        businessDayId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        isReady:
+          type: boolean
+        blockers:
+          type: array
+          items:
+            $ref: "#/components/schemas/CloseBlocker"
+        autoCarryOver:
+          type: array
+          items:
+            type: object
+            required:
+              - diningSessionId
+            properties:
+              diningSessionId:
+                $ref: ./common.yaml#/components/schemas/Uuid
+              tableLabel:
+                type: string
+          description: Dine-in sessions still OPEN that will carry over automatically (FR-CSH-008 AC-6).
+    CarryOverOrderRequest:
+      type: object
+      required:
+        - carryOverId
+        - orderId
+        - kind
+        - reasonCode
+      properties:
+        carryOverId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7.
+        orderId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        kind:
+          type: string
+          enum:
+            - MANUAL_TAKEAWAY
+            - MANUAL_OTHER
+        reasonCode: &a4
+          type: string
+          description: Code from the single reason list aud.reason_code for this action type (snapshot); OTHER requires a note.
+          pattern: ^[A-Z][A-Z0-9_]{1,31}$
+        note:
+          type: string
+          maxLength: 500
+    CarriedOverOrder:
+      type: object
+      required:
+        - orderId
+        - kind
+      properties:
+        orderId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        orderNo:
+          type: string
+        kind:
+          type: string
+          enum:
+            - AUTO_DINE_IN_SESSION
+            - MANUAL_TAKEAWAY
+            - MANUAL_OTHER
+        reasonCode:
+          oneOf:
+            - type: string
+            - type: "null"
+        carriedOverByUserId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+    BusinessDaySummary:
+      type: object
+      description: Day-close summary, printable and exportable (FR-CSH-008 AC-3).
+      required:
+        - businessDayId
+        - branchId
+        - businessDate
+        - status
+        - shifts
+        - carriedOverOrders
+      properties:
+        businessDayId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        businessDate: *a2
+        status:
+          type: string
+          enum:
+            - OPEN
+            - CLOSING
+            - CLOSED
+        totals:
+          $ref: "#/components/schemas/ShiftTotals"
+        shifts:
+          type: array
+          items:
+            type: object
+            required:
+              - shiftId
+              - registerId
+              - status
+            properties:
+              shiftId:
+                $ref: ./common.yaml#/components/schemas/Uuid
+              registerId:
+                $ref: ./common.yaml#/components/schemas/Uuid
+              registerCode:
+                type: string
+              cashierUserId:
+                $ref: ./common.yaml#/components/schemas/Uuid
+              status:
+                type: string
+                enum:
+                  - OPEN
+                  - CLOSING
+                  - PENDING_APPROVAL
+                  - CLOSED
+              zNo:
+                oneOf:
+                  - type: integer
+                  - type: "null"
+              cashVariance:
+                oneOf:
+                  - $ref: ./common.yaml#/components/schemas/Money
+                  - type: "null"
+              cardVariance:
+                oneOf:
+                  - $ref: ./common.yaml#/components/schemas/Money
+                  - type: "null"
+        carriedOverOrders:
+          type: array
+          items:
+            $ref: "#/components/schemas/CarriedOverOrder"
+        metricDefinitionsVersion:
+          type: string
+    DenominationLine:
+      type: object
+      required:
+        - denomination
+        - kind
+        - quantity
+      properties:
+        denomination:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+          description: "Face value, e.g. {amount: 100000, currency: BDT} for a ৳1,000 note."
+        kind:
+          type: string
+          enum:
+            - NOTE
+            - COIN
+        quantity:
+          type: integer
+          minimum: 0
+    CashCountInput:
+      type: object
+      required:
+        - countId
+        - countMethod
+        - cashTotal
+      properties:
+        countId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7 of the cash count.
+        countMethod:
+          type: string
+          enum:
+            - DENOMINATION
+            - TOTAL
+          description: Per configuration (FR-CSH-002 AC-3).
+        cashTotal:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+          description: Counted cash. For DENOMINATION it must equal the sum of the denomination lines (CASH_COUNT_TOTAL_MISMATCH).
+        denominations:
+          type: array
+          items:
+            $ref: "#/components/schemas/DenominationLine"
+          description: Required when countMethod = DENOMINATION.
+        cardSlipTotal:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+          description: "Closing counts only: total on the standalone terminal's settlement slip (FR-CSH-005 AC-5)."
+        mfsTotal:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+          description: "Closing counts only, optional: MFS total from the merchant app."
+        leftInDrawer:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+          description: "Closing counts only: cash left in the drawer for the next shift."
+        note:
+          type: string
+          maxLength: 500
+    CashCount:
+      type: object
+      required:
+        - id
+        - shiftId
+        - countKind
+        - countMethod
+        - cashTotal
+        - countedByUserId
+        - occurredAt
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        shiftId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        countKind:
+          type: string
+          enum:
+            - OPENING
+            - CLOSING
+            - RECOUNT
+        countMethod:
+          type: string
+          enum:
+            - DENOMINATION
+            - TOTAL
+        cashTotal:
+          $ref: ./common.yaml#/components/schemas/Money
+        denominations:
+          type: array
+          items:
+            $ref: "#/components/schemas/DenominationLine"
+        cardSlipTotal:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+            - type: "null"
+        mfsTotal:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+            - type: "null"
+        leftInDrawer:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+            - type: "null"
+        countedByUserId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        deviceId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        note:
+          oneOf:
+            - type: string
+            - type: "null"
+        occurredAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    Shift:
+      type: object
+      description: Cashier accountability period on one register (csh.shift).
+      required:
+        - id
+        - branchId
+        - registerId
+        - businessDayId
+        - cashierUserId
+        - shiftMode
+        - status
+        - openedAt
+        - openingFloat
+        - isBlindClose
+        - isTraining
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        registerId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        businessDayId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        cashierUserId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        shiftMode:
+          type: string
+          enum:
+            - SINGLE_CASHIER
+            - SHARED_DRAWER
+          description: SINGLE_CASHIER by default (Q-210).
+        status:
+          type: string
+          enum:
+            - OPEN
+            - CLOSING
+            - PENDING_APPROVAL
+            - CLOSED
+        openedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        openedDeviceId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        openingFloat:
+          $ref: ./common.yaml#/components/schemas/Money
+        openingVariance:
+          oneOf:
+            - allOf:
+                - $ref: ./common.yaml#/components/schemas/Money
+              description: Opening float minus the amount the previous shift left in the drawer.
+            - type: "null"
+        closingStartedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        expectedCash:
+          oneOf:
+            - allOf:
+                - $ref: ./common.yaml#/components/schemas/Money
+              description: Σ signed cash movements at count time. Hidden (null) during a blind close until the count is submitted (FR-CSH-010).
+            - type: "null"
+        countedCash:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+            - type: "null"
+        cashVariance:
+          oneOf:
+            - allOf:
+                - $ref: ./common.yaml#/components/schemas/Money
+              description: counted − expected (negative = short).
+            - type: "null"
+        expectedCard:
+          oneOf:
+            - allOf:
+                - $ref: ./common.yaml#/components/schemas/Money
+              description: Σ CARD_EXTERNAL payments of the shift.
+            - type: "null"
+        cardSlipTotal:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+            - type: "null"
+        cardVariance:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+            - type: "null"
+        leftInDrawer:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+            - type: "null"
+        varianceThreshold:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+          description: Snapshot of the threshold (pilot ±৳100, Q-227).
+        varianceNote:
+          oneOf:
+            - type: string
+            - type: "null"
+        varianceApprovalId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        isBlindClose:
+          type: boolean
+        closedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        closedByUserId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        isClosedOffline:
+          type: boolean
+          description: Closed in LAN_ONLY; final figures after server recomputation (FR-CSH-005 AC-4).
+        isTraining:
+          type: boolean
+        version: *a1
+    OpenShiftRequest:
+      type: object
+      required:
+        - shiftId
+        - registerId
+        - openingCount
+        - occurredAt
+      properties:
+        shiftId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7.
+        registerId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Register bound to the calling device.
+        businessDayId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Optional; defaults to the branch's OPEN business day (auto-opened if configured).
+        openingCount:
+          $ref: "#/components/schemas/CashCountInput"
+        occurredAt: &a3
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+          description: When it happened on the device (differs from server time for offline replays, FR-SYN-008).
+    ShiftCloseReadiness:
+      type: object
+      required:
+        - shiftId
+        - openOrderPolicy
+        - openChecks
+      properties:
+        shiftId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        openOrderPolicy:
+          type: string
+          enum:
+            - BLOCK
+            - TRANSFER
+            - FLAG
+          description: Configured handover policy (FR-CSH-006; default TRANSFER).
+        openChecks:
+          type: array
+          items:
+            type: object
+            required:
+              - checkId
+              - balance
+            properties:
+              checkId:
+                $ref: ./common.yaml#/components/schemas/Uuid
+              diningSessionId:
+                oneOf:
+                  - $ref: ./common.yaml#/components/schemas/Uuid
+                  - type: "null"
+              orderId:
+                oneOf:
+                  - $ref: ./common.yaml#/components/schemas/Uuid
+                  - type: "null"
+              label:
+                type: string
+              balance:
+                $ref: ./common.yaml#/components/schemas/Money
+        expectedCash:
+          oneOf:
+            - allOf:
+                - $ref: ./common.yaml#/components/schemas/Money
+              description: Null during a blind close.
+            - type: "null"
+    CloseShiftRequest:
+      type: object
+      required:
+        - closingCount
+        - zReportId
+        - occurredAt
+      properties:
+        closingCount:
+          $ref: "#/components/schemas/CashCountInput"
+        varianceNote:
+          type: string
+          description: Required when the cash variance is not zero.
+          maxLength: 500
+        openOrders:
+          type: object
+          required:
+            - action
+          properties:
+            action:
+              type: string
+              enum:
+                - TRANSFER
+                - FLAG
+              description: Applied to the shift's unpaid checks; must be allowed by the policy.
+            toShiftId:
+              allOf:
+                - $ref: ./common.yaml#/components/schemas/Uuid
+              description: "Receiving shift for TRANSFER (default: the next shift opened on the register)."
+        zReportId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7 of the Z report produced by the close.
+        occurredAt: *a3
+    ApproveShiftVarianceRequest:
+      type: object
+      required: []
+      properties:
+        note:
+          type: string
+          maxLength: 500
+    CloseShiftResult:
+      type: object
+      required:
+        - shift
+      properties:
+        shift:
+          $ref: "#/components/schemas/Shift"
+        zReport:
+          oneOf:
+            - $ref: "#/components/schemas/ZReport"
+            - type: "null"
+    CashMovement:
+      type: object
+      description: Append-only drawer movement (csh.cash_movement).
+      required:
+        - id
+        - shiftId
+        - registerId
+        - businessDayId
+        - kind
+        - amount
+        - createdByUserId
+        - deviceId
+        - occurredAt
+        - isTraining
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        shiftId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        registerId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        businessDayId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        kind:
+          type: string
+          enum:
+            - OPENING_FLOAT
+            - CASH_SALE
+            - CASH_SALE_VOID
+            - CASH_REFUND
+            - PAID_IN
+            - PAID_OUT
+            - DROP
+            - NO_SALE
+            - CORRECTION
+        amount:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+          description: "Signed: positive into the drawer, negative out, 0 for NO_SALE."
+        reasonCode:
+          oneOf:
+            - type: string
+            - type: "null"
+        note:
+          oneOf:
+            - type: string
+            - type: "null"
+        paymentId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        refundId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        reversesMovementId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        approvalId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        createdByUserId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        deviceId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        occurredAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        isTraining:
+          type: boolean
+    CashMovementRequest:
+      type: object
+      required:
+        - movementId
+        - amount
+        - reasonCode
+        - occurredAt
+      properties:
+        movementId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7.
+        amount:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+          description: Positive amount; the server applies the sign of the kind.
+        reasonCode: *a4
+        note:
+          type: string
+          maxLength: 500
+        occurredAt: *a3
+    NoSaleRequest:
+      type: object
+      required:
+        - movementId
+        - reasonCode
+        - occurredAt
+      properties:
+        movementId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7.
+        reasonCode: *a4
+        note:
+          type: string
+          maxLength: 500
+        occurredAt: *a3
+    CorrectCashMovementRequest:
+      type: object
+      required:
+        - movementId
+        - reversesMovementId
+        - reasonCode
+        - occurredAt
+      properties:
+        movementId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7 of the CORRECTION movement.
+        reversesMovementId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: PAID_IN, PAID_OUT or NO_SALE movement of the same OPEN shift.
+        reasonCode: *a4
+        note:
+          type: string
+          maxLength: 500
+        occurredAt: *a3
+    ShiftTotals:
+      type: object
+      description: Figures computed with the published metric definitions (FR-RPT-014).
+      required:
+        - grossSales
+        - discounts
+        - netSales
+        - vat
+        - sd
+        - charges
+        - totalBilled
+        - refunds
+        - collected
+        - paymentsByMethod
+      properties:
+        grossSales:
+          $ref: ./common.yaml#/components/schemas/Money
+        discounts:
+          $ref: ./common.yaml#/components/schemas/Money
+        voids:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+          description: Post-fire voids.
+        netSales:
+          $ref: ./common.yaml#/components/schemas/Money
+        vat:
+          $ref: ./common.yaml#/components/schemas/Money
+        sd:
+          $ref: ./common.yaml#/components/schemas/Money
+        charges:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+          description: Service charge and other charges (excl. rounding).
+        totalBilled:
+          $ref: ./common.yaml#/components/schemas/Money
+        refunds:
+          $ref: ./common.yaml#/components/schemas/Money
+        collected:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+          description: Captured − voided payments.
+        tips:
+          $ref: ./common.yaml#/components/schemas/Money
+        paymentsByMethod:
+          type: array
+          items:
+            type: object
+            required:
+              - methodType
+              - amount
+              - count
+            properties:
+              paymentMethodId:
+                $ref: ./common.yaml#/components/schemas/Uuid
+              methodCode:
+                type: string
+              methodType:
+                type: string
+                enum:
+                  - CASH
+                  - CARD_EXTERNAL
+                  - MFS_MANUAL
+                  - GATEWAY
+                  - OTHER
+              provider:
+                oneOf:
+                  - type: string
+                  - type: "null"
+              amount:
+                $ref: ./common.yaml#/components/schemas/Money
+              count:
+                type: integer
+        openingFloat:
+          $ref: ./common.yaml#/components/schemas/Money
+        paidIn:
+          $ref: ./common.yaml#/components/schemas/Money
+        paidOut:
+          $ref: ./common.yaml#/components/schemas/Money
+        noSaleCount:
+          type: integer
+        expectedCash:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+            - type: "null"
+        countedCash:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+            - type: "null"
+        cashVariance:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+            - type: "null"
+        cardVariance:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+            - type: "null"
+        orders:
+          type: integer
+        guests:
+          type: integer
+    XReport:
+      type: object
+      description: Mid-shift report computed on demand; not stored (FR-CSH-007).
+      required:
+        - shiftId
+        - registerId
+        - generatedAt
+        - totals
+        - metricDefinitionsVersion
+      properties:
+        shiftId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        registerId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        generatedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        totals:
+          $ref: "#/components/schemas/ShiftTotals"
+        metricDefinitionsVersion:
+          type: string
+    ZReport:
+      type: object
+      description: Append-only Z report at shift close (csh.z_report).
+      required:
+        - id
+        - shiftId
+        - registerId
+        - businessDayId
+        - zNo
+        - generatedAt
+        - totals
+        - metricDefinitionsVersion
+        - isTraining
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        shiftId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        registerId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        businessDayId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        zNo:
+          oneOf:
+            - type: integer
+              description: Sequential per register; null for training.
+              minimum: 1
+            - type: "null"
+        generatedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        generatedByUserId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        totals:
+          $ref: "#/components/schemas/ShiftTotals"
+        metricDefinitionsVersion:
+          type: string
+        isTraining:
+          type: boolean
+        copyNo:
+          type: integer
+          description: "Present on reprints: 1, 2, … printed as COPY (FR-CSH-007 AC-2)."
+          minimum: 1
+    ReprintRequest:
+      type: object
+      required:
+        - printJobId
+      properties:
+        printJobId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7 of the print job.
+        language:
+          type: string
+          enum:
+            - en
+            - bn
+        printerId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Defaults to the register's receipt printer.

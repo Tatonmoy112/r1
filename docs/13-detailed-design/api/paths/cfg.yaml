@@ -1,0 +1,1212 @@
+# CFG — configuration (D-03, fork A1). Keys are full paths.
+/api/v1/config/setting-definitions:
+  get:
+    tags:
+      - Configuration
+    operationId: cfg_listSettingDefinitions
+    summary: "Setting catalog: types, ranges, allowed and lockable levels"
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CFG-001
+      - FR-CFG-002
+      - FR-CFG-008
+      - FR-CFG-013
+    x-permission: config.setting.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: prefix
+        in: query
+        required: false
+        description: Key prefix, e.g. ordering. or locale.
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/cfg.yaml#/components/schemas/SettingDefinition
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/config/effective:
+  get:
+    tags:
+      - Configuration
+    operationId: cfg_getEffectiveConfig
+    summary: Effective configuration with each value's source level
+    description: Resolution order platform → plan → tenant → brand → branch → channel → device, capped by entitlements (FR-CFG-001). Scope outside the caller's branches → 403.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CFG-003
+      - FR-CFG-001
+      - FR-CFG-013
+    x-permission: config.setting.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: brandId
+        in: query
+        required: false
+        description: Brand scope
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: branchId
+        in: query
+        required: false
+        description: Branch scope
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: channel
+        in: query
+        required: false
+        description: Channel scope
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Channel
+      - name: deviceId
+        in: query
+        required: false
+        description: Device scope
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: prefix
+        in: query
+        required: false
+        description: Key prefix filter
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cfg.yaml#/components/schemas/EffectiveConfig
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/devices/config:
+  get:
+    tags:
+      - Configuration
+    operationId: cfg_getDeviceConfig
+    summary: Resolved offline-relevant configuration for this device
+    description: Part of the device snapshot; refreshed on config.settings.changed.
+    security:
+      - deviceToken: []
+    x-fr-ids:
+      - FR-CFG-001
+      - FR-CFG-009
+      - FR-CFG-013
+    x-permission: device
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: sinceVersion
+        in: query
+        required: false
+        description: Return unchanged = true when nothing changed
+        schema:
+          type: integer
+          minimum: 0
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cfg.yaml#/components/schemas/DeviceConfig
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/config/version:
+  get:
+    tags:
+      - Configuration
+    operationId: cfg_getConfigVersion
+    summary: Current tenant configuration version
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-CFG-007
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cfg.yaml#/components/schemas/ConfigVersion
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/config/revisions:
+  get:
+    tags:
+      - Configuration
+    operationId: cfg_listSettingRevisions
+    summary: Change history of settings (who, when, old → new)
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CFG-007
+      - FR-CFG-003
+    x-permission: config.setting.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: settingKey
+        in: query
+        required: false
+        description: Filter by key
+        schema:
+          type: string
+      - name: brandId
+        in: query
+        required: false
+        description: Brand scope
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: branchId
+        in: query
+        required: false
+        description: Branch scope
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/cfg.yaml#/components/schemas/SettingRevision
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/config/tenant-settings/{settingKey}:
+  put:
+    tags:
+      - Configuration
+    operationId: cfg_setTenantSetting
+    summary: Set, schedule or clear a tenant- or brand-level setting
+    description: |-
+      Level TENANT, or BRAND when brandId is given. Enablement keys (channel.*, module.*, fulfillment.*) are refused here: use cfg_setEnablement.
+
+      Error codes: SETTING_UNKNOWN, SETTING_VALUE_INVALID, SETTING_LOCKED, LEVEL_NOT_ALLOWED, DEPENDENCY_MISSING, NOT_ENTITLED.
+
+      Emits: config.settings.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CFG-001
+      - FR-CFG-002
+      - FR-CFG-007
+      - FR-CFG-008
+      - FR-CFG-013
+    x-permission: config.settings.edit_tenant
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: settingKey
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cfg.yaml#/components/schemas/SetSettingRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cfg.yaml#/components/schemas/SettingRevision
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/branches/{branchId}/settings/{settingKey}:
+  put:
+    tags:
+      - Configuration
+    operationId: cfg_setBranchSetting
+    summary: Set, schedule or clear a branch-, channel- or device-level setting
+    description: |-
+      Level BRANCH, CHANNEL (channel given) or DEVICE (deviceId given).
+
+      Error codes: SETTING_UNKNOWN, SETTING_VALUE_INVALID, SETTING_LOCKED, LEVEL_NOT_ALLOWED, DEPENDENCY_MISSING.
+
+      Emits: config.settings.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CFG-001
+      - FR-CFG-002
+      - FR-CFG-007
+      - FR-CFG-008
+    x-permission: config.settings.edit_branch
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: settingKey
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cfg.yaml#/components/schemas/SetSettingRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cfg.yaml#/components/schemas/SettingRevision
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/config/settings/{settingKey}:lock:
+  post:
+    tags:
+      - Configuration
+    operationId: cfg_lockSetting
+    summary: Lock a key at a level so lower levels cannot override
+    description: |-
+      Error codes: LEVEL_NOT_ALLOWED, SETTING_LOCKED.
+
+      Emits: config.settings.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CFG-002
+    x-permission: config.setting.lock
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: settingKey
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cfg.yaml#/components/schemas/SettingScopeRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cfg.yaml#/components/schemas/SettingRevision
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/config/settings/{settingKey}:unlock:
+  post:
+    tags:
+      - Configuration
+    operationId: cfg_unlockSetting
+    summary: Remove a lock
+    description: |-
+      Error codes: SETTING_LOCKED.
+
+      Emits: config.settings.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CFG-002
+    x-permission: config.setting.lock
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: settingKey
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cfg.yaml#/components/schemas/SettingScopeRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cfg.yaml#/components/schemas/SettingRevision
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/config/settings/{settingKey}:rollback:
+  post:
+    tags:
+      - Configuration
+    operationId: cfg_rollbackSetting
+    summary: Restore an earlier revision as a new revision
+    description: |-
+      Branch-level revisions may also be rolled back with config.settings.edit_branch in scope.
+
+      Error codes: ROLLBACK_TARGET_INVALID, SETTING_LOCKED.
+
+      Emits: config.settings.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CFG-007
+    x-permission: config.settings.edit_tenant
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: settingKey
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cfg.yaml#/components/schemas/RollbackSettingRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cfg.yaml#/components/schemas/SettingRevision
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/platform/settings/{settingKey}:
+  put:
+    tags:
+      - Configuration
+    operationId: cfg_setPlatformSetting
+    summary: Set a platform default or plan-level value
+    description: |-
+      Platform defaults include retention windows (audit.retention.*, FR-AUD-005). Fans out config.settings.changed to every affected tenant.
+
+      Error codes: SETTING_UNKNOWN, SETTING_VALUE_INVALID, LEVEL_NOT_ALLOWED.
+
+      Emits: config.settings.changed.
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-CFG-001
+      - FR-CFG-002
+      - FR-AUD-005
+    x-permission: platform.plan.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: settingKey
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cfg.yaml#/components/schemas/SetPlatformSettingRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cfg.yaml#/components/schemas/SettingRevision
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/branches/{branchId}/enablement:
+  get:
+    tags:
+      - Configuration
+    operationId: cfg_getBranchEnablement
+    summary: "Channels, modules and fulfillment types of a branch: entitled, enabled, draining"
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-CFG-004
+      - FR-CFG-005
+      - FR-CFG-014
+    x-permission: config.setting.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cfg.yaml#/components/schemas/BranchEnablement
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/branches/{branchId}/enablement/{featureKey}:
+  put:
+    tags:
+      - Configuration
+    operationId: cfg_setEnablement
+    summary: Enable or disable a channel, module or fulfillment type (disable drains)
+    description: |-
+      featureKey is the enablement setting key (channel.qr.enabled, module.kds.enabled, fulfillment.takeaway.enabled). Enable runs the dependency check (FR-CFG-006) and logs it. Disable with open transactions returns state DRAINING: new transactions get CHANNEL_DISABLED, existing ones finish (FR-CFG-014 AC-1); with none, DISABLED at once. Enabling during a drain cancels it (completion REENABLED).
+
+      Error codes: NOT_ENTITLED, DEPENDENCY_MISSING, SETTING_LOCKED.
+
+      Emits: config.settings.changed, config.enablement.draining, config.enablement.disabled, config.enablement.enabled.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CFG-004
+      - FR-CFG-005
+      - FR-CFG-006
+      - FR-CFG-014
+    x-permission: config.module.enable
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: featureKey
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cfg.yaml#/components/schemas/SetEnablementRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cfg.yaml#/components/schemas/SetEnablementResult
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/config/dependency-checks:
+  post:
+    tags:
+      - Configuration
+    operationId: cfg_checkDependencies
+    summary: Dry-run the dependency rules for a proposed value
+    description: Read-only evaluation (no state change besides the logged check row).
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CFG-006
+    x-permission: config.setting.view
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cfg.yaml#/components/schemas/CheckDependenciesRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cfg.yaml#/components/schemas/DependencyCheck
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/config/drains:
+  get:
+    tags:
+      - Configuration
+    operationId: cfg_listDrainOperations
+    summary: Drain operations (active and recent)
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CFG-014
+    x-permission: config.module.enable
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - name: branchId
+        in: query
+        required: false
+        description: Branch
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: status
+        in: query
+        required: false
+        description: Status
+        schema:
+          type: string
+          enum:
+            - DRAINING
+            - DISABLED
+            - CANCELLED
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/cfg.yaml#/components/schemas/DrainOperation
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/config/drains/{drainId}:confirm:
+  post:
+    tags:
+      - Configuration
+    operationId: cfg_confirmDrain
+    summary: Force-complete a drain (ADMIN_CONFIRMED)
+    description: |-
+      Error codes: DRAIN_NOT_ACTIVE.
+
+      Emits: config.enablement.disabled.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CFG-014
+    x-permission: config.module.enable
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: drainId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cfg.yaml#/components/schemas/ConfirmDrainRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cfg.yaml#/components/schemas/DrainOperation
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/config/drains/{drainId}:cancel:
+  post:
+    tags:
+      - Configuration
+    operationId: cfg_cancelDrain
+    summary: Cancel a drain and keep the feature enabled
+    description: |-
+      Error codes: DRAIN_NOT_ACTIVE.
+
+      Emits: config.enablement.enabled, config.settings.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CFG-014
+    x-permission: config.module.enable
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: drainId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cfg.yaml#/components/schemas/DrainOperation
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/branches/{branchId}/go-live-checklist:
+  get:
+    tags:
+      - Configuration
+    operationId: cfg_getGoLiveChecklist
+    summary: Evaluate the go-live checklist for a branch
+    description: Logs a GO_LIVE_CHECKLIST dependency check; its id is passed to org_goLive.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PLT-016
+      - FR-CFG-006
+    x-permission: config.branch.go_live
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cfg.yaml#/components/schemas/GoLiveChecklist
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/config/business-templates:
+  get:
+    tags:
+      - Configuration
+    operationId: cfg_listBusinessTemplates
+    summary: Published business templates (casual dining, café, QSR …)
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CFG-010
+      - FR-PLT-012
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/cfg.yaml#/components/schemas/BusinessTemplate
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/config/template-applications:
+  post:
+    tags:
+      - Configuration
+    operationId: cfg_applyBusinessTemplate
+    summary: Apply a business template to the tenant or a brand
+    description: |-
+      Non-entitled parts are skipped and reported in result.skipped (FR-CFG-010 AC-2). Standard roles are created through IAM.
+
+      Error codes: BUSINESS_TEMPLATE_NOT_AVAILABLE.
+
+      Emits: config.template.applied, config.settings.changed, iam.role.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CFG-010
+      - FR-PLT-012
+    x-permission: config.settings.edit_tenant
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cfg.yaml#/components/schemas/ApplyBusinessTemplateRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cfg.yaml#/components/schemas/TemplateApplication
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/document-templates:
+  get:
+    tags:
+      - Configuration
+    operationId: cfg_listDocumentTemplates
+    summary: Receipt, KOT, invoice and report templates
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-CFG-009
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: branchId
+        in: query
+        required: false
+        description: Branch (tenant defaults are included)
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: kind
+        in: query
+        required: false
+        description: Template kind
+        schema:
+          type: string
+          enum:
+            - RECEIPT
+            - PRE_BILL
+            - VAT_INVOICE
+            - KOT
+            - CHANGE_KOT
+            - X_REPORT
+            - Z_REPORT
+            - TOKEN
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/cfg.yaml#/components/schemas/DocumentTemplate
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+  post:
+    tags:
+      - Configuration
+    operationId: cfg_createDocumentTemplate
+    summary: Create a tenant default or branch template
+    description: |-
+      409 if an active template of the kind already exists for the scope.
+
+      Error codes: TEMPLATE_FIELD_LOCKED.
+
+      Emits: config.document_template.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CFG-009
+    x-permission: config.template.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cfg.yaml#/components/schemas/UpsertDocumentTemplateRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cfg.yaml#/components/schemas/DocumentTemplate
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/document-templates/{templateId}:
+  patch:
+    tags:
+      - Configuration
+    operationId: cfg_updateDocumentTemplate
+    summary: Update a document template
+    description: |-
+      Error codes: TEMPLATE_FIELD_LOCKED.
+
+      Emits: config.document_template.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CFG-009
+    x-permission: config.template.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: templateId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cfg.yaml#/components/schemas/UpsertDocumentTemplateRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cfg.yaml#/components/schemas/DocumentTemplate
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/document-templates/{templateId}:archive:
+  post:
+    tags:
+      - Configuration
+    operationId: cfg_archiveDocumentTemplate
+    summary: Archive a branch template (the tenant default applies again)
+    description: |-
+      Tenant defaults cannot be archived (422 VALIDATION_FAILED).
+
+      Emits: config.document_template.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CFG-009
+    x-permission: config.template.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: templateId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cfg.yaml#/components/schemas/DocumentTemplate
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity

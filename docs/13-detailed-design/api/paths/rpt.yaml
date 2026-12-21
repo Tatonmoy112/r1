@@ -1,0 +1,646 @@
+# Paths of RPT (D-03, Phase 2 Wave A). Conventions: ../../design-conventions.md §2, ../api-guide.md.
+# Keys are full paths; tools/doc-qa/build-openapi.mjs wires them into openapi.yaml.
+/api/v1/reports/sales-summary:
+  get:
+    tags:
+      - Reporting
+    operationId: rpt_getSalesSummary
+    summary: Sales summary by day/hour/branch
+    description: |-
+      Gross, discounts, net, charges, tax, total billed, refunds, collected, orders, guests and AOV per business day or hour (FR-RPT-001 AC-1), for branches in the caller's scope (AC-3).
+
+      Context errors: `REPORT_RANGE_TOO_LARGE`, `REPORT_BRANCH_OUT_OF_SCOPE`, `REPORT_PERIOD_INVALID` ([api-guide §4.2](../api-guide.md)).
+    security: &a1
+      - staffSession: []
+    x-fr-ids:
+      - FR-RPT-001
+      - FR-RPT-014
+    x-permission: reports.sales.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - &a2
+        $ref: ../components/rpt.yaml#/components/parameters/BranchIds
+      - &a3
+        $ref: ../components/rpt.yaml#/components/parameters/From
+      - &a4
+        $ref: ../components/rpt.yaml#/components/parameters/To
+      - name: groupBy
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - day
+            - hour
+            - branch
+          default: day
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/rpt.yaml#/components/schemas/SalesSummary
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/reports/sales-by-channel:
+  get:
+    tags:
+      - Reporting
+    operationId: rpt_getSalesByChannel
+    summary: Sales by channel and fulfillment type
+    description: |-
+      Sales by channel and fulfillment type
+
+      Context errors: `REPORT_RANGE_TOO_LARGE`, `REPORT_BRANCH_OUT_OF_SCOPE`, `REPORT_PERIOD_INVALID` ([api-guide §4.2](../api-guide.md)).
+    security: *a1
+    x-fr-ids:
+      - FR-RPT-002
+    x-permission: reports.sales.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - *a2
+      - *a3
+      - *a4
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/rpt.yaml#/components/schemas/SalesByChannel
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/reports/product-sales:
+  get:
+    tags:
+      - Reporting
+    operationId: rpt_getProductSales
+    summary: Product, variant, category and modifier sales
+    description: |-
+      Product, variant, category and modifier sales
+
+      Context errors: `REPORT_RANGE_TOO_LARGE`, `REPORT_BRANCH_OUT_OF_SCOPE`, `REPORT_PERIOD_INVALID` ([api-guide §4.2](../api-guide.md)).
+    security: *a1
+    x-fr-ids:
+      - FR-RPT-003
+    x-permission: reports.sales.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - *a2
+      - *a3
+      - *a4
+      - name: groupBy
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - product
+            - variant
+            - category
+            - modifier
+          default: product
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/rpt.yaml#/components/schemas/ProductSales
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/reports/payments:
+  get:
+    tags:
+      - Reporting
+    operationId: rpt_getPaymentReport
+    summary: Payments by method and cash reconciliation
+    description: |-
+      Collected by method, unverified MFS payments, voided payments and shift variances (FR-RPT-004 AC-1).
+
+      Context errors: `REPORT_RANGE_TOO_LARGE`, `REPORT_BRANCH_OUT_OF_SCOPE`, `REPORT_PERIOD_INVALID` ([api-guide §4.2](../api-guide.md)).
+    security: *a1
+    x-fr-ids:
+      - FR-RPT-004
+      - FR-PAY-007
+    x-permission: reports.financial.view
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - *a2
+      - *a3
+      - *a4
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/rpt.yaml#/components/schemas/PaymentReport
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/reports/value-reductions:
+  get:
+    tags:
+      - Reporting
+    operationId: rpt_listValueReductions
+    summary: Discounts, comps, voids, refunds, cancellations, paid-outs and no-sales
+    description: |-
+      Each row has actor, approver, reason, amount, time, device and order link (FR-RPT-005 AC-1); filter by user and reason (AC-2).
+
+      Context errors: `REPORT_RANGE_TOO_LARGE`, `REPORT_BRANCH_OUT_OF_SCOPE`, `REPORT_PERIOD_INVALID` ([api-guide §4.2](../api-guide.md)).
+    security: *a1
+    x-fr-ids:
+      - FR-RPT-005
+    x-permission: reports.sales.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - *a2
+      - *a3
+      - *a4
+      - name: userId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: reasonCode
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: kind
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - DISCOUNT
+            - COMP
+            - VOID
+            - CANCELLATION
+            - REFUND
+            - PAYMENT_VOID
+            - PAID_OUT
+            - NO_SALE
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/rpt.yaml#/components/schemas/ValueReductionEntry
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/reports/self-approval-exceptions:
+  get:
+    tags:
+      - Reporting
+    operationId: rpt_listSelfApprovalExceptions
+    summary: "Daily exceptions: self-approved actions"
+    description: |-
+      Daily exceptions: self-approved actions
+
+      Context errors: `REPORT_RANGE_TOO_LARGE`, `REPORT_BRANCH_OUT_OF_SCOPE`, `REPORT_PERIOD_INVALID` ([api-guide §4.2](../api-guide.md)).
+    security: *a1
+    x-fr-ids:
+      - FR-RPT-005
+    x-permission: reports.financial.view
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - *a2
+      - *a3
+      - *a4
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/rpt.yaml#/components/schemas/SelfApprovalException
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/reports/vat:
+  get:
+    tags:
+      - Reporting
+    operationId: rpt_getVatReport
+    summary: VAT report (Mushak 9.1-ready monthly summary)
+    description: |-
+      Totals by rate and category with invoice number ranges and credit notes for a tax period (FR-RPT-006 AC-1/2). Period basis [Verify] at G-TAX.
+
+      Context errors: `REPORT_RANGE_TOO_LARGE`, `REPORT_BRANCH_OUT_OF_SCOPE`, `REPORT_PERIOD_INVALID` ([api-guide §4.2](../api-guide.md)).
+    security: *a1
+    x-fr-ids:
+      - FR-RPT-006
+    x-permission: reports.financial.view
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - $ref: ../components/rpt.yaml#/components/parameters/BranchIds
+      - name: period
+        in: query
+        required: true
+        description: Tax period YYYY-MM.
+        schema:
+          type: string
+          pattern: ^[0-9]{4}-[0-9]{2}$
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/rpt.yaml#/components/schemas/VatReport
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/reports/tax-documents:
+  get:
+    tags:
+      - Reporting
+    operationId: rpt_listTaxDocuments
+    summary: Invoice and Mushak 6.7 listings per register series
+    description: |-
+      Invoice and Mushak 6.7 listings per register series
+
+      Context errors: `REPORT_RANGE_TOO_LARGE`, `REPORT_BRANCH_OUT_OF_SCOPE`, `REPORT_PERIOD_INVALID` ([api-guide §4.2](../api-guide.md)).
+    security: *a1
+    x-fr-ids:
+      - FR-RPT-006
+    x-permission: reports.financial.view
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - *a2
+      - *a3
+      - *a4
+      - name: seriesId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: documentType
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - INVOICE
+            - CREDIT_NOTE
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/rpt.yaml#/components/schemas/TaxDocument
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/reports/shifts:
+  get:
+    tags:
+      - Reporting
+    operationId: rpt_listShiftReports
+    summary: Shift and cashier report
+    description: |-
+      Same figures as the X/Z reports across shifts and dates, with variances and approvals (FR-RPT-007).
+
+      Context errors: `REPORT_RANGE_TOO_LARGE`, `REPORT_BRANCH_OUT_OF_SCOPE`, `REPORT_PERIOD_INVALID` ([api-guide §4.2](../api-guide.md)).
+    security: *a1
+    x-fr-ids:
+      - FR-RPT-007
+      - FR-CSH-007
+    x-permission: reports.financial.view
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - *a2
+      - *a3
+      - *a4
+      - name: cashierUserId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: registerId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/rpt.yaml#/components/schemas/ShiftReportRow
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/reports/dashboard:
+  get:
+    tags:
+      - Reporting
+    operationId: rpt_getOwnerDashboard
+    summary: Owner dashboard KPI tiles
+    description: |-
+      Near-real-time tiles using the published metric definitions (FR-RPT-011 AC-1); each tile shows the time of its freshest data, including the last sync of offline branches (AC-2).
+
+      Context errors: `REPORT_BRANCH_OUT_OF_SCOPE` ([api-guide §4.2](../api-guide.md)).
+    security: *a1
+    x-fr-ids:
+      - FR-RPT-011
+      - FR-RPT-014
+    x-permission: reports.dashboard.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/rpt.yaml#/components/parameters/BranchIds
+      - name: businessDate
+        in: query
+        required: false
+        description: "Default: the current business day."
+        schema:
+          type: string
+          format: date
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/rpt.yaml#/components/schemas/OwnerDashboard
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/reports/metric-definitions:
+  get:
+    tags:
+      - Reporting
+    operationId: rpt_listMetricDefinitions
+    summary: Published metric definitions
+    description: Definitions shown as tooltips/links on every report column; versioned with effective dates (FR-RPT-014).
+    x-fr-ids:
+      - FR-RPT-014
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: asOf
+        in: query
+        required: false
+        description: Definitions in force on this date.
+        schema:
+          type: string
+          format: date
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/rpt.yaml#/components/schemas/MetricDefinition
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/report-exports:
+  post:
+    tags:
+      - Reporting
+    operationId: rpt_createExport
+    summary: Export a report as CSV, XLSX or PDF
+    description: |-
+      Runs as a background job and notifies the requester on completion (FR-RPT-013 AC-1); audited (AC-2). Personal-data columns are dropped unless the caller has `customers.data.export` (AC-3).
+
+      Context errors: `REPORT_RANGE_TOO_LARGE`, `REPORT_BRANCH_OUT_OF_SCOPE` ([api-guide §4.2](../api-guide.md)).
+    security: *a1
+    x-fr-ids:
+      - FR-RPT-013
+      - FR-CSH-008
+    x-permission: reports.export
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/rpt.yaml#/components/schemas/CreateExportRequest
+    responses:
+      "202":
+        description: Accepted
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/rpt.yaml#/components/schemas/ExportJob
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/report-exports/{exportId}:
+  get:
+    tags:
+      - Reporting
+    operationId: rpt_getExport
+    summary: Export job status and download link
+    description: Export job status and download link
+    security: *a1
+    x-fr-ids:
+      - FR-RPT-013
+    x-permission: reports.export
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - $ref: ../components/rpt.yaml#/components/parameters/ExportId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/rpt.yaml#/components/schemas/ExportJob
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound

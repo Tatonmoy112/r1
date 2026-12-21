@@ -1,0 +1,929 @@
+# IAM/EMP — authentication, device PIN sessions, users and staff profiles, roles, approvals (D-03, fork A1).
+x-error-codes:
+  - code: AUTH_ACCOUNT_LOCKED
+    http: 423
+    meaning: Too many failed logins; the account is locked for 15 minutes (FR-IAM-007 AC-3).
+    fr:
+      - FR-IAM-007
+  - code: AUTH_TOKEN_INVALID
+    http: 410
+    meaning: The invitation or password-reset token is unknown, used or expired.
+    fr:
+      - FR-IAM-007
+      - FR-IAM-013
+  - code: PASSWORD_TOO_WEAK
+    http: 422
+    meaning: The password breaks the policy (length, common-password list).
+    fr:
+      - FR-IAM-007
+  - code: PIN_LOCKED
+    http: 423
+    meaning: Too many wrong PINs on this device; the user is locked on it and the manager is notified.
+    fr:
+      - FR-IAM-002
+  - code: PIN_NOT_ALLOWED_ON_BRANCH
+    http: 403
+    meaning: The user has no role assignment covering this device's branch.
+    fr:
+      - FR-IAM-002
+      - FR-IAM-004
+  - code: USER_LOGIN_TAKEN
+    http: 409
+    meaning: The email or phone already belongs to a user of this tenant.
+    fr:
+      - FR-IAM-013
+  - code: USER_OWNER_PROTECTED
+    http: 422
+    meaning: The last tenant owner cannot be deactivated or lose the owner role.
+    fr:
+      - FR-IAM-003
+      - FR-IAM-013
+  - code: ROLE_CODE_TAKEN
+    http: 409
+    meaning: A role with this code exists.
+    fr:
+      - FR-IAM-003
+  - code: ROLE_IN_USE
+    http: 409
+    meaning: The role has active assignments; revoke them first.
+    fr:
+      - FR-IAM-003
+  - code: CANNOT_GRANT_UNHELD_PERMISSION
+    http: 403
+    meaning: A user can only put permissions they hold themselves into roles or assignments.
+    fr:
+      - FR-IAM-003
+  - code: PERMISSION_REALM_INVALID
+    http: 422
+    meaning: Platform-realm permissions cannot be granted to tenant roles; unknown codes are rejected.
+    fr:
+      - FR-IAM-003
+      - FR-IAM-012
+  - code: APPROVAL_REQUIRED
+    http: 403
+    meaning: "The action needs a manager approval: retry with X-Approval-Token from iam_createApproval. details name the permission."
+    fr:
+      - FR-IAM-006
+  - code: APPROVAL_TOKEN_INVALID
+    http: 422
+    meaning: The approval token is expired, already used, or bound to a different command.
+    fr:
+      - FR-IAM-006
+  - code: APPROVER_NOT_AUTHORIZED
+    http: 403
+    meaning: The approver does not hold the permission in scope, or the credential is wrong.
+    fr:
+      - FR-IAM-006
+  - code: SELF_APPROVAL_NOT_ALLOWED
+    http: 422
+    meaning: Approver = requester, and self-approval is not allowed for this role or tenant.
+    fr:
+      - FR-IAM-006
+components:
+  schemas:
+    UserSummary:
+      type: object
+      required:
+        - id
+        - displayName
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        displayName:
+          type: string
+        email:
+          type:
+            - string
+            - "null"
+        phone:
+          type:
+            - string
+            - "null"
+        preferredLocale:
+          type: string
+          enum:
+            - en
+            - bn
+        isTenantOwner:
+          type: boolean
+    PermissionGrant:
+      type: object
+      required:
+        - permission
+        - scopeType
+      properties:
+        permission:
+          type: string
+        scopeType:
+          type: string
+          enum:
+            - TENANT
+            - BRAND
+            - BRANCHES
+        brandId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        branchIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+    StaffSessionInfo:
+      type: object
+      required:
+        - user
+        - tenant
+        - readOnly
+        - mustChangePassword
+        - idleExpiresAt
+        - absoluteExpiresAt
+        - permissions
+      properties:
+        user:
+          $ref: "#/components/schemas/UserSummary"
+        tenant:
+          type: object
+          required:
+            - id
+            - slug
+            - tradeName
+            - status
+          properties:
+            id:
+              $ref: ./common.yaml#/components/schemas/Uuid
+            slug:
+              type: string
+            tradeName:
+              type: string
+            status:
+              type: string
+              enum:
+                - TRIAL
+                - ACTIVE
+                - SUSPENDED
+                - OFFBOARDING
+                - OFFBOARDED
+        readOnly:
+          type: boolean
+          description: "Tenant suspended or subscription expired: reads and exports only (FR-IAM-001 AC-4)."
+        mustChangePassword:
+          type: boolean
+        idleExpiresAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        absoluteExpiresAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        csrfToken:
+          type: string
+          description: Send as X-CSRF-Token on state-changing requests.
+        permissions:
+          type: array
+          items:
+            $ref: "#/components/schemas/PermissionGrant"
+          description: Effective permissions with scope; the server re-checks every request (FR-IAM-005).
+    LoginRequest:
+      type: object
+      required:
+        - tenant
+        - login
+        - password
+      properties:
+        tenant:
+          type: string
+          description: Tenant slug (admin subdomain or tenant code).
+        login:
+          type: string
+          description: Email or E.164 phone number.
+        password:
+          type: string
+          format: password
+    PasswordResetRequest:
+      type: object
+      required:
+        - tenant
+        - login
+      properties:
+        tenant:
+          type: string
+        login:
+          type: string
+          description: Email or E.164 phone number.
+    CompletePasswordResetRequest:
+      type: object
+      required:
+        - token
+        - newPassword
+      properties:
+        token:
+          type: string
+          description: Single-use reset token from the email/manual link.
+        newPassword:
+          type: string
+          description: "Password policy: ≥ 10 characters, not in the common-password list (FR-IAM-007)."
+          minLength: 10
+          format: password
+    AcceptInvitationRequest:
+      type: object
+      required:
+        - token
+        - password
+      properties:
+        token:
+          type: string
+        password:
+          type: string
+          description: "Password policy: ≥ 10 characters, not in the common-password list (FR-IAM-007)."
+          minLength: 10
+          format: password
+        pin:
+          type: string
+          description: 4–6 digit personal PIN.
+          pattern: ^[0-9]{4,6}$
+          format: password
+    ChangePasswordRequest:
+      type: object
+      required:
+        - currentPassword
+        - newPassword
+      properties:
+        currentPassword:
+          type: string
+          format: password
+        newPassword:
+          type: string
+          description: "Password policy: ≥ 10 characters, not in the common-password list (FR-IAM-007)."
+          minLength: 10
+          format: password
+    StartDeviceUserSessionRequest:
+      type: object
+      required:
+        - id
+        - pin
+        - startedAt
+        - connectivity
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        userId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        employeeCode:
+          type: string
+        pin:
+          type: string
+          description: 4–6 digit personal PIN.
+          pattern: ^[0-9]{4,6}$
+          format: password
+        startedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        connectivity:
+          type: string
+          enum:
+            - ONLINE
+            - LAN_ONLY
+            - DEVICE_ONLY
+    DeviceUserSession:
+      type: object
+      required:
+        - id
+        - userId
+        - displayName
+        - startedAt
+        - staffToken
+        - idleLockSeconds
+        - permissions
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        userId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        displayName:
+          type: string
+        startedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        staffToken:
+          type: string
+          description: Send as X-Staff-Session with the device token; orders record this user (FR-IAM-002 AC-1).
+        idleLockSeconds:
+          type: integer
+          description: Auto-lock after inactivity (FR-IAM-008), from config.
+        permissions:
+          type: array
+          items:
+            type: string
+          description: Permission codes the user holds in this branch.
+        pinMustChange:
+          type: boolean
+    EndDeviceUserSessionRequest:
+      type: object
+      required:
+        - endReason
+        - endedAt
+      properties:
+        endReason:
+          type: string
+          enum:
+            - SIGN_OUT
+            - SWITCH_USER
+            - AUTO_LOCK
+        endedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    PinVerifier:
+      type: object
+      description: Salted slow hash for local PIN checks in LAN_ONLY / DEVICE_ONLY (FR-IAM-002 AC-3). Never the PIN.
+      required:
+        - algorithm
+        - salt
+        - hash
+        - params
+      properties:
+        algorithm:
+          type: string
+          enum:
+            - argon2id
+        salt:
+          type: string
+          description: base64
+        hash:
+          type: string
+          description: base64
+        params:
+          type: object
+          additionalProperties: true
+          description: Cost parameters.
+    DeviceStaffEntry:
+      type: object
+      required:
+        - userId
+        - displayName
+        - permissions
+        - pinVerifier
+        - validUntil
+      properties:
+        userId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        displayName:
+          type: string
+        employeeCode:
+          type:
+            - string
+            - "null"
+        photoUrl:
+          type:
+            - string
+            - "null"
+        permissions:
+          type: array
+          items:
+            type: string
+        limits:
+          type: object
+          additionalProperties: true
+          description: Role limits relevant offline (e.g. max discount percent).
+        pinVerifier:
+          anyOf:
+            - $ref: "#/components/schemas/PinVerifier"
+            - type: "null"
+        pinMustChange:
+          type: boolean
+        validUntil:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    StaffProfile:
+      type: object
+      required:
+        - fullName
+      properties:
+        fullName:
+          type: string
+        displayName:
+          type:
+            - string
+            - "null"
+        employeeCode:
+          type:
+            - string
+            - "null"
+          maxLength: 32
+        photoUrl:
+          type:
+            - string
+            - "null"
+          format: uri
+        jobTitle:
+          type:
+            - string
+            - "null"
+    User:
+      type: object
+      required:
+        - id
+        - status
+        - isTenantOwner
+        - profile
+        - branchIds
+        - hasPin
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        email:
+          type:
+            - string
+            - "null"
+          format: email
+        phone:
+          type:
+            - string
+            - "null"
+        preferredLocale:
+          type: string
+          enum:
+            - en
+            - bn
+        status:
+          type: string
+          enum:
+            - INVITED
+            - ACTIVE
+            - DEACTIVATED
+        isTenantOwner:
+          type: boolean
+        profile:
+          $ref: "#/components/schemas/StaffProfile"
+        branchIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+          description: Branches the staff member works in (FR-IAM-013).
+        canUseAdminWeb:
+          type: boolean
+          description: false for PIN-only staff (no email/phone + password).
+        hasPin:
+          type: boolean
+        lockedUntil:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        lastLoginAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        deactivatedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        deactivationReason:
+          type:
+            - string
+            - "null"
+        version:
+          $ref: ./common.yaml#/components/schemas/Version
+    CreateRoleAssignmentRequest:
+      type: object
+      required:
+        - id
+        - roleId
+        - scopeType
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        roleId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        scopeType:
+          type: string
+          enum:
+            - TENANT
+            - BRAND
+            - BRANCHES
+        brandId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        branchIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+    CreateUserRequest:
+      type: object
+      description: A waiter with only phone and PIN can use devices of assigned branches but not the admin web (FR-IAM-013 AC-1).
+      required:
+        - id
+        - profile
+        - branchIds
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+          pattern: ^\+[1-9][0-9]{6,14}$
+        preferredLocale:
+          type: string
+          enum:
+            - en
+            - bn
+        profile:
+          $ref: "#/components/schemas/StaffProfile"
+        branchIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+        roleAssignments:
+          type: array
+          items:
+            $ref: "#/components/schemas/CreateRoleAssignmentRequest"
+        pin:
+          type: string
+          description: 4–6 digit personal PIN.
+          pattern: ^[0-9]{4,6}$
+          format: password
+        invite:
+          type: object
+          description: Send an admin-web invitation (needs email for EMAIL).
+          required:
+            - channel
+          properties:
+            channel:
+              type: string
+              enum:
+                - EMAIL
+                - MANUAL_LINK
+    UpdateUserRequest:
+      type: object
+      properties:
+        email:
+          type:
+            - string
+            - "null"
+          format: email
+        phone:
+          type:
+            - string
+            - "null"
+        preferredLocale:
+          type: string
+          enum:
+            - en
+            - bn
+        profile:
+          $ref: "#/components/schemas/StaffProfile"
+    SetUserBranchesRequest:
+      type: object
+      required:
+        - branchIds
+      properties:
+        branchIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+    DeactivateUserRequest:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          minLength: 3
+    ResetPinRequest:
+      type: object
+      required:
+        - mustChange
+      properties:
+        newPin:
+          type: string
+          description: 4–6 digit personal PIN.
+          pattern: ^[0-9]{4,6}$
+          format: password
+        mustChange:
+          type: boolean
+          description: User must choose a new PIN at next device sign-in.
+    SetOwnPinRequest:
+      type: object
+      required:
+        - newPin
+      properties:
+        currentPin:
+          type: string
+          description: 4–6 digit personal PIN.
+          pattern: ^[0-9]{4,6}$
+          format: password
+        newPin:
+          type: string
+          description: 4–6 digit personal PIN.
+          pattern: ^[0-9]{4,6}$
+          format: password
+    Invitation:
+      type: object
+      required:
+        - userId
+        - channel
+        - expiresAt
+      properties:
+        userId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        channel:
+          type: string
+          enum:
+            - EMAIL
+            - MANUAL_LINK
+        expiresAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        link:
+          type:
+            - string
+            - "null"
+          description: Only for MANUAL_LINK; shown once.
+    SessionEntry:
+      type: object
+      required:
+        - id
+        - kind
+        - startedAt
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        kind:
+          type: string
+          enum:
+            - ADMIN_WEB
+            - DEVICE
+        deviceId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        startedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        lastSeenAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        ip:
+          type:
+            - string
+            - "null"
+        userAgent:
+          type:
+            - string
+            - "null"
+        current:
+          type: boolean
+    RevokeSessionsResult:
+      type: object
+      required:
+        - revokedCount
+      properties:
+        revokedCount:
+          type: integer
+    Permission:
+      type: object
+      required:
+        - code
+        - context
+        - description
+        - realm
+        - sensitive
+      properties:
+        code:
+          type: string
+        context:
+          type: string
+        description:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        realm:
+          type: string
+          enum:
+            - TENANT
+            - PLATFORM
+        sensitive:
+          type: boolean
+        requiresReason:
+          type: boolean
+        supportsOverride:
+          type: boolean
+    RoleTemplate:
+      type: object
+      required:
+        - id
+        - code
+        - name
+        - isOwner
+        - permissionCodes
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        code:
+          type: string
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        description:
+          type:
+            - string
+            - "null"
+        isOwner:
+          type: boolean
+        permissionCodes:
+          type: array
+          items:
+            type: string
+    Role:
+      type: object
+      required:
+        - id
+        - code
+        - name
+        - isOwnerRole
+        - permissionCodes
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        code:
+          type: string
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        sourceTemplateId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        isOwnerRole:
+          type: boolean
+        permissionCodes:
+          type: array
+          items:
+            type: string
+        assignmentCount:
+          type: integer
+        archivedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        version:
+          $ref: ./common.yaml#/components/schemas/Version
+    CreateRoleRequest:
+      type: object
+      required:
+        - id
+        - code
+        - name
+        - permissionCodes
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        code:
+          type: string
+          pattern: ^[A-Z][A-Z0-9_]{1,31}$
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        sourceTemplateCode:
+          type: string
+          description: Copy permissions from a template.
+        permissionCodes:
+          type: array
+          items:
+            type: string
+    UpdateRoleRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+    SetRolePermissionsRequest:
+      type: object
+      required:
+        - permissionCodes
+      properties:
+        permissionCodes:
+          type: array
+          items:
+            type: string
+          description: Full set; removed links get removed_at.
+    RoleAssignment:
+      type: object
+      required:
+        - id
+        - userId
+        - roleId
+        - scopeType
+        - branchIds
+        - grantedAt
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        userId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        roleId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        scopeType:
+          type: string
+          enum:
+            - TENANT
+            - BRAND
+            - BRANCHES
+        brandId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        branchIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+        grantedByUserId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        grantedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        revokedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+    SetAssignmentBranchesRequest:
+      type: object
+      required:
+        - branchIds
+      properties:
+        branchIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+          minItems: 1
+    RevokeAssignmentRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+    CreateApprovalRequest:
+      type: object
+      required:
+        - id
+        - permissionCode
+        - commandType
+        - commandHash
+        - targetType
+        - reason
+        - credential
+        - occurredAt
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        permissionCode:
+          type: string
+          description: The permission the action needs (e.g. ordering.item.void_after_fire).
+        commandType:
+          type: string
+          description: operationId of the command being approved.
+        commandId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        commandHash:
+          type: string
+          description: base64 SHA-256 of the canonical command body; the approval is bound to it (BR-IAM-010).
+        targetType:
+          type: string
+        targetId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        reason:
+          type: string
+          minLength: 3
+        reasonCode:
+          type: string
+        approverUserId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        credential:
+          type: object
+          required:
+            - method
+            - secret
+          properties:
+            method:
+              type: string
+              enum:
+                - PIN
+                - PASSWORD
+            secret:
+              type: string
+              format: password
+        occurredAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    Approval:
+      type: object
+      required:
+        - id
+        - approvalToken
+        - expiresAt
+        - approverUserId
+        - approverName
+        - isSelfApproved
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        approvalToken:
+          type: string
+          description: Single use, valid 60 s, only for the bound command; send as X-Approval-Token.
+        expiresAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        approverUserId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        approverName:
+          type: string
+        isSelfApproved:
+          type: boolean
+          description: OWNER/BRANCH_MANAGER self-approval (BR-IAM-009); flagged in reports.

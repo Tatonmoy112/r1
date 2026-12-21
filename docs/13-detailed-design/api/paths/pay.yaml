@@ -1,0 +1,890 @@
+# Paths of PAY (D-03, Phase 2 Wave A). Conventions: ../../design-conventions.md §2, ../api-guide.md.
+# Keys are full paths; tools/doc-qa/build-openapi.mjs wires them into openapi.yaml.
+/api/v1/payment-methods:
+  get:
+    tags:
+      - Payments
+    operationId: pay_listPaymentMethods
+    summary: List payment methods
+    description: With `branchId` and `channel`, only the methods enabled for that branch and channel (FR-PAY-001 AC-1); devices also receive them in their sync snapshot.
+    x-fr-ids:
+      - FR-PAY-001
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: branchId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: channel
+        in: query
+        required: false
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Channel
+      - name: includeInactive
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/pay.yaml#/components/schemas/PaymentMethod
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+  post:
+    tags:
+      - Payments
+    operationId: pay_createPaymentMethod
+    summary: Create a payment method
+    description: Create a payment method
+    security: &a1
+      - staffSession: []
+    x-fr-ids:
+      - FR-PAY-001
+      - FR-PAY-003
+      - FR-PAY-007
+    x-permission: payments.method.configure
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/pay.yaml#/components/schemas/CreatePaymentMethodRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/pay.yaml#/components/schemas/PaymentMethod
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/payment-methods/{paymentMethodId}:
+  patch:
+    tags:
+      - Payments
+    operationId: pay_updatePaymentMethod
+    summary: Update a payment method
+    description: Update a payment method
+    security: *a1
+    x-fr-ids:
+      - FR-PAY-001
+    x-permission: payments.method.configure
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/pay.yaml#/components/parameters/PaymentMethodId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/pay.yaml#/components/schemas/UpdatePaymentMethodRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/pay.yaml#/components/schemas/PaymentMethod
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/payment-methods/{paymentMethodId}/branches/{branchId}:
+  put:
+    tags:
+      - Payments
+    operationId: pay_setBranchPaymentMethod
+    summary: Enable or disable a method for a branch and its channels
+    description: Enable or disable a method for a branch and its channels
+    security: *a1
+    x-fr-ids:
+      - FR-PAY-001
+    x-permission: payments.method.configure
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/pay.yaml#/components/parameters/PaymentMethodId
+      - $ref: ../components/pay.yaml#/components/parameters/BranchId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/pay.yaml#/components/schemas/SetBranchPaymentMethodRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/pay.yaml#/components/schemas/BranchPaymentMethod
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/checks/{checkId}/payments:
+  post:
+    tags:
+      - Payments
+    operationId: pay_recordPayment
+    summary: Record a payment on a check (cash, external card, manual MFS)
+    description: |-
+      Captures one payment; several payments of any methods settle one check (split tender, FR-PAY-004/005). The `Idempotency-Key` is the payment's command id, so a double tap or an offline replay yields one payment (FR-PAY-008, FR-POS-006 AC-3).
+      - **Cash:** needs the OPEN shift of the device's register; `amount` = tendered − change (FR-PAY-002); writes a CASH_SALE movement.
+      - **External card:** approval code, card type and last 4 digits only (FR-PAY-003); offline captures go to 'Payments to verify'.
+      - **Manual MFS:** provider + TrxID, unique per tenant (FR-PAY-007); always needs verification.
+      When the payment makes the check PAID, the invoice is issued in the same transaction with the next number of the paying register's series (FR-BIL-005, FR-BIL-012). An offline device sends the invoice it already issued in `issuedInvoice`.
+
+      Context errors: `PAYMENT_METHOD_NOT_ENABLED`, `PAYMENT_METHOD_NOT_ALLOWED_OFFLINE`, `PAYMENT_NO_REGISTER`, `PAYMENT_NO_OPEN_SHIFT`, `PAYMENT_CHECK_NOT_PAYABLE`, `PAYMENT_EXCEEDS_BALANCE`, `PAYMENT_TENDERED_TOO_LOW`, `PAYMENT_REFERENCE_REQUIRED`, `PAYMENT_CARD_DATA_REJECTED`, `PAYMENT_TXN_ID_INVALID`, `PAYMENT_TXN_ID_DUPLICATE`, `PAYMENT_INVOICE_FACT_INVALID`, `CHECK_BUYER_DETAILS_REQUIRED` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-PAY-002
+      - FR-PAY-003
+      - FR-PAY-004
+      - FR-PAY-005
+      - FR-PAY-007
+      - FR-PAY-008
+      - FR-BIL-005
+      - FR-BIL-012
+      - FR-POS-006
+      - FR-POS-010
+      - FR-WTR-010
+    x-permission: payments.payment.capture
+    x-idempotent: true
+    x-audited: true
+    x-offline: device
+    parameters:
+      - $ref: ../components/bil.yaml#/components/parameters/CheckId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/pay.yaml#/components/schemas/RecordPaymentRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/pay.yaml#/components/schemas/RecordPaymentResult
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/payments:
+  get:
+    tags:
+      - Payments
+    operationId: pay_listPayments
+    summary: List payments
+    description: Drill-down from the payment report (FR-RPT-004 AC-2).
+    x-fr-ids:
+      - FR-PAY-004
+      - FR-RPT-004
+    x-permission: billing.check.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: checkId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: shiftId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: businessDayId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: methodType
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - CASH
+            - CARD_EXTERNAL
+            - MFS_MANUAL
+            - GATEWAY
+            - OTHER
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - CAPTURED
+            - VOIDED
+            - PENDING
+            - FAILED
+      - name: providerTxnId
+        in: query
+        required: false
+        description: Find a payment by MFS TrxID.
+        schema:
+          type: string
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/pay.yaml#/components/schemas/Payment
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/payments/{paymentId}:
+  get:
+    tags:
+      - Payments
+    operationId: pay_getPayment
+    summary: Get a payment with its status history and verifications
+    description: Get a payment with its status history and verifications
+    x-fr-ids:
+      - FR-PAY-004
+      - FR-PAY-008
+    x-permission: billing.check.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/pay.yaml#/components/parameters/PaymentId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/pay.yaml#/components/schemas/Payment
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/payments/{paymentId}:void:
+  post:
+    tags:
+      - Payments
+    operationId: pay_voidPayment
+    summary: Void a payment before the invoice is issued and the shift closes
+    description: |-
+      Restores the check balance (PAID → PARTIALLY_PAID/OPEN) and, for cash, writes a CASH_SALE_VOID movement so expected cash decreases (FR-PAY-011 AC-1). Not allowed after the invoice is issued or the shift is CLOSED: use a refund (AC-2). Online only (Q-160).
+
+      Context errors: `PAYMENT_VOID_NOT_ALLOWED`, `PAYMENT_VOID_APPROVAL_REQUIRED`, `PAYMENT_NOT_CAPTURED`, `SHIFT_CLOSED` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-PAY-011
+      - FR-BIL-012
+      - FR-POS-013
+    x-permission: payments.payment.void
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/pay.yaml#/components/parameters/PaymentId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/ApprovalToken
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/pay.yaml#/components/schemas/VoidPaymentRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/pay.yaml#/components/schemas/RecordPaymentResult
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/payments/{paymentId}/slip:print:
+  post:
+    tags:
+      - Payments
+    operationId: pay_printPaymentSlip
+    summary: Print a payment slip for one split portion
+    description: A guest who pays one portion and leaves gets a payment slip, not an invoice (Q-262); the invoice is issued when the check is PAID.
+    x-fr-ids:
+      - FR-BIL-002
+      - FR-POS-007
+    x-permission: payments.payment.capture
+    x-idempotent: true
+    x-audited: true
+    x-offline: lan
+    parameters:
+      - $ref: ../components/pay.yaml#/components/parameters/PaymentId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/bil.yaml#/components/schemas/PrintRequest
+    responses:
+      "202":
+        description: Accepted
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/bil.yaml#/components/schemas/PrintAccepted
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/payments-to-verify:
+  get:
+    tags:
+      - Payments
+    operationId: pay_listPaymentsToVerify
+    summary: "'Payments to verify' list"
+    description: Card and manual MFS payments captured while not ONLINE, without a VERIFIED record (FR-PAY-003 AC-5, FR-PAY-007 AC-5, CAND-14). Use `includeOnline=true` for every unverified MFS payment (reconciliation, FR-PAY-007 AC-3).
+    x-fr-ids:
+      - FR-PAY-003
+      - FR-PAY-007
+    x-permission: payments.payment.verify
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: branchId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: includeOnline
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/pay.yaml#/components/schemas/Payment
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/payments/{paymentId}/verifications:
+  post:
+    tags:
+      - Payments
+    operationId: pay_verifyPayment
+    summary: Mark a payment verified or disputed
+    description: |-
+      Appends a VERIFIED (once) or DISPUTED verification with the evidence. A dispute opens a sync conflict case that blocks the day close (FR-SYN-009).
+
+      Context errors: `PAYMENT_VERIFICATION_NOT_REQUIRED`, `PAYMENT_ALREADY_VERIFIED`, `PAYMENT_NOT_CAPTURED` ([api-guide §4.2](../api-guide.md)).
+    security: *a1
+    x-fr-ids:
+      - FR-PAY-003
+      - FR-PAY-007
+    x-permission: payments.payment.verify
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/pay.yaml#/components/parameters/PaymentId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/pay.yaml#/components/schemas/VerifyPaymentRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/pay.yaml#/components/schemas/Payment
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/invoices/{invoiceId}/refunds:
+  post:
+    tags:
+      - Payments
+    operationId: pay_requestRefund
+    summary: Request a refund (full, partial or by item)
+    description: |-
+      Creates a REQUESTED refund against an issued invoice with a reason code (FR-PAY-010 AC-5). Offline the request is queued and executed online only: no cash leaves the drawer and no credit note is issued (AC-7, Q-160, FR-POS-013 AC-2). Below a configured threshold it may be auto-approved.
+
+      Context errors: `REFUND_INVOICE_REQUIRED`, `REFUND_EXCEEDS_PAID` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-PAY-010
+      - FR-POS-013
+    x-permission: payments.refund.request
+    x-idempotent: true
+    x-audited: true
+    x-offline: lan
+    parameters:
+      - $ref: ../components/bil.yaml#/components/parameters/InvoiceId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/pay.yaml#/components/schemas/RequestRefundRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/pay.yaml#/components/schemas/Refund
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/refunds:
+  get:
+    tags:
+      - Payments
+    operationId: pay_listRefunds
+    summary: List refunds
+    description: List refunds
+    x-fr-ids:
+      - FR-PAY-010
+    x-permission: billing.invoice.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: branchId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - REQUESTED
+            - APPROVED
+            - REJECTED
+            - COMPLETED
+            - FAILED
+      - name: invoiceId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/pay.yaml#/components/schemas/Refund
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/refunds/{refundId}:
+  get:
+    tags:
+      - Payments
+    operationId: pay_getRefund
+    summary: Get a refund
+    description: Get a refund
+    x-fr-ids:
+      - FR-PAY-010
+    x-permission: billing.invoice.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/pay.yaml#/components/parameters/RefundId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/pay.yaml#/components/schemas/Refund
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/refunds/{refundId}:approve:
+  post:
+    tags:
+      - Payments
+    operationId: pay_approveRefund
+    summary: Approve a refund within the approver's limit
+    description: |-
+      The approver must differ from the requester unless self-approval is allowed (flagged), and the amount must be within the approver's refund limit (FR-PAY-010 AC-2/6, Q-227). Online only.
+
+      Context errors: `REFUND_INVALID_TRANSITION`, `REFUND_SELF_APPROVAL_NOT_ALLOWED`, `REFUND_APPROVER_LIMIT_EXCEEDED` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-PAY-010
+    x-permission: payments.refund.approve
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/pay.yaml#/components/parameters/RefundId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/pay.yaml#/components/schemas/ApproveRefundRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/pay.yaml#/components/schemas/Refund
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/refunds/{refundId}:reject:
+  post:
+    tags:
+      - Payments
+    operationId: pay_rejectRefund
+    summary: Reject a refund
+    description: |-
+      Reject a refund
+
+      Context errors: `REFUND_INVALID_TRANSITION` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-PAY-010
+    x-permission: payments.refund.approve
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/pay.yaml#/components/parameters/RefundId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/pay.yaml#/components/schemas/RejectRefundRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/pay.yaml#/components/schemas/Refund
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/refunds/{refundId}:complete:
+  post:
+    tags:
+      - Payments
+    operationId: pay_completeRefund
+    summary: Complete an approved refund and issue the credit note
+    description: |-
+      Pays the refund out (cash from the drawer of an OPEN shift, or a manual reference for MFS/card) and issues the Mushak 6.7 credit note for the amount incl. proportional VAT in the same transaction (FR-PAY-010 AC-1, FR-BIL-006 AC-2, BR-PAY-013). Prints the refund slip / credit note. Online only.
+
+      Context errors: `REFUND_INVALID_TRANSITION`, `REFUND_NO_OPEN_SHIFT`, `CREDIT_NOTE_EXCEEDS_INVOICE` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-PAY-010
+      - FR-BIL-006
+      - FR-POS-013
+    x-permission: payments.refund.request
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/pay.yaml#/components/parameters/RefundId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/pay.yaml#/components/schemas/CompleteRefundRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/pay.yaml#/components/schemas/CompleteRefundResult
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired

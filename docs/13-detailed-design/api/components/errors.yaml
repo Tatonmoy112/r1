@@ -1,0 +1,68 @@
+# Error model and standard error responses (architecture-overview §7, §7.1; api-guide §4).
+components:
+  schemas:
+    ErrorDetail:
+      type: object
+      required: [message]
+      properties:
+        field: { type: string, description: "JSON pointer or field name the detail refers to." }
+        code: { type: string }
+        message: { type: string }
+    Error:
+      type: object
+      required: [code, message, traceId]
+      properties:
+        code:
+          type: string
+          pattern: "^[A-Z][A-Z0-9_]+$"
+          description: Stable machine-readable code (platform codes in api-guide §4.1, context codes in §4.2).
+        message: { type: string, description: "Human-readable, localized by Accept-Language. No stack traces or SQL." }
+        details:
+          type: array
+          items: { $ref: "#/components/schemas/ErrorDetail" }
+        currentVersion:
+          type: integer
+          description: Present on VERSION_CONFLICT; the aggregate's current version.
+        traceId: { type: string }
+    ErrorResponse:
+      type: object
+      required: [success, error]
+      properties:
+        success: { type: boolean, const: false }
+        error: { $ref: "#/components/schemas/Error" }
+      examples:
+        - success: false
+          error: { code: VERSION_CONFLICT, message: "The order was changed by someone else.", currentVersion: 7, traceId: "4bf92f3577b34da6a3ce929d0e0e4736" }
+  responses:
+    BadRequest:
+      description: Validation failed or IDEMPOTENCY_KEY_REQUIRED.
+      content: { application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } } }
+    Unauthorized:
+      description: Not authenticated, or the session/token expired.
+      content: { application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } } }
+    Forbidden:
+      description: Missing permission, NOT_ENTITLED or MODULE_NOT_ENABLED.
+      content: { application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } } }
+    NotFound:
+      description: Not found (also returned for other tenants' IDs; never 403).
+      content: { application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } } }
+    Conflict:
+      description: VERSION_CONFLICT, REQUEST_IN_PROGRESS or an invalid state transition.
+      content: { application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } } }
+    Gone:
+      description: SESSION_CLOSED — the dining or staff session is closed.
+      content: { application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } } }
+    UnprocessableEntity:
+      description: Business-rule violation (context code) or IDEMPOTENCY_KEY_REUSED.
+      content: { application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } } }
+    UpgradeRequired:
+      description: UPGRADE_REQUIRED — device app below the supported minimum.
+      content: { application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } } }
+    TooManyRequests:
+      description: Rate limited.
+      headers:
+        Retry-After: { $ref: "./common.yaml#/components/headers/RetryAfter" }
+      content: { application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } } }
+    ServiceUnavailable:
+      description: A dependency is unavailable.
+      content: { application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } } }
