@@ -1,17 +1,18 @@
 # 13 — Detailed Design (Phase 2)
 
-> Status: Draft v0.1 · Lifecycle stage: 2 — Document (Phase 2) · Related: [roadmap](../12-project-management/roadmap-and-releases.md), [WBS §1](../12-project-management/wbs-and-mvp-backlog.md), [delivery-lifecycle](../12-project-management/delivery-lifecycle.md), [design-conventions](design-conventions.md)
+> Status: Wave A approved (APR-007) · Lifecycle stage: 2 — Document (Phase 2) · Related: [roadmap](../12-project-management/roadmap-and-releases.md), [WBS §1](../12-project-management/wbs-and-mvp-backlog.md), [delivery-lifecycle](../12-project-management/delivery-lifecycle.md), [design-conventions](design-conventions.md)
 
 Phase 2 turns Baseline v1.0 (APR-002) into **build-ready contracts** for R1. It is delivered in three waves, each reviewed as one pull request and approved in the [approval-log](../12-project-management/approval-log.md):
 
 | Wave | Work packages | Approval | Status |
 |---|---|---|---|
-| **A — Core contracts** | D-02 [data model](data-model/README.md) · D-03 [API](api/api-guide.md) · D-04 [events](events/event-catalog.md) · D-05 [offline sync protocol](sync/offline-sync-protocol.md) | APR-007 | **Ready for approval** (pull request open) |
+| **A — Core contracts** | D-02 [data model](data-model/README.md) · D-03 [API](api/api-guide.md) · D-04 [events](events/event-catalog.md) · D-05 [offline sync protocol](sync/offline-sync-protocol.md) | APR-007 | **Approved** 2026-12-21 (PR #1) |
 | B — Experience & tests | D-06 UX flows, wireframes, HTML prototypes · D-07 design-system package · D-08 R1 test cases | APR-008 | Not started |
 | C — Operability & readiness | D-09 infra & CI/CD · D-10 hardware lab · D-11 threat model · pilot discovery kit · D-12 design baseline | APR-009 | Not started |
 
 **Rules:**
 - The baseline is not changed silently. A gap or conflict found here becomes a **CR candidate**, listed below and decided at the wave's approval.
+- Wave A's candidates CR-C01..C25 were **accepted as proposed** with APR-007 and are applied to the baseline as CR-003 (Baseline v1.1). CR-C10 and CR-C25 stay subject to G-TAX.
 - Scope is R1. R2+ appears only as a reserved extension point.
 
 ## How to validate
