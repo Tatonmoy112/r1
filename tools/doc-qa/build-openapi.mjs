@@ -59,6 +59,7 @@ for (const f of fs.readdirSync(path.join(api, "paths")).filter((f) => f.endsWith
       if (typeof op["x-audited"] !== "boolean") fail(`${where}: x-audited missing`);
       if (MUTATING.includes(method)) {
         if (op["x-idempotent"] !== true) fail(`${where}: mutating operations are x-idempotent: true`);
+        if (!["online-only", "lan", "device"].includes(op["x-offline"])) fail(`${where}: x-offline must be online-only | lan | device (offline-and-sync §3)`);
         const params = [...(item.parameters ?? []), ...(op.parameters ?? [])].map((x) => x.$ref ?? x.name);
         if (!params.some((x) => /IdempotencyKey$|^Idempotency-Key$/.test(x ?? ""))) fail(`${where}: mutating operation lacks the IdempotencyKey parameter`);
       }
@@ -67,7 +68,7 @@ for (const f of fs.readdirSync(path.join(api, "paths")).filter((f) => f.endsWith
       const codes = Object.keys(op.responses ?? {});
       if (!codes.some((c) => /^2/.test(c))) fail(`${where}: no 2xx response`);
       if (!codes.some((c) => /^4/.test(c))) fail(`${where}: no 4xx response`);
-      operations.push({ ctx, method: method.toUpperCase(), path: p, id, perm, fr: fr ?? [], idem: op["x-idempotent"], audited: op["x-audited"], summary: op.summary ?? "" });
+      operations.push({ ctx, method: method.toUpperCase(), path: p, id, perm, fr: fr ?? [], idem: op["x-idempotent"], audited: op["x-audited"], offline: op["x-offline"] ?? "", summary: op.summary ?? "" });
     }
   }
 }
@@ -109,9 +110,9 @@ if (fs.existsSync(guidePath)) {
       errorCodes.map((e) => `| ${e.ctx} | \`${e.code}\` | ${e.http} | ${esc(e.meaning)} | ${esc((e.fr ?? []).join(", "))} |`).join("\n")
     : "_No context codes declared yet._");
   put("operation-index", operations.length
-    ? `Operations: **${operations.length}**.\n\n| Method | Path | operationId | Permission | Idem. | Audited | FRs |\n|---|---|---|---|---|---|---|\n` +
+    ? `Operations: **${operations.length}**. Offline: \`online-only\`, \`lan\` (also via the edge agent in LAN_ONLY), \`device\` (also queued on the device in DEVICE_ONLY).\n\n| Method | Path | operationId | Permission | Idem. | Audited | Offline | FRs |\n|---|---|---|---|---|---|---|---|\n` +
       [...operations].sort((a, b) => a.ctx.localeCompare(b.ctx) || a.path.localeCompare(b.path) || a.method.localeCompare(b.method))
-        .map((o) => `| ${o.method} | \`${o.path}\` | \`${o.id}\` | \`${o.perm}\` | ${o.idem ? "yes" : "no"} | ${o.audited ? "yes" : "no"} | ${o.fr.join(", ")} |`).join("\n")
+        .map((o) => `| ${o.method} | \`${o.path}\` | \`${o.id}\` | \`${o.perm}\` | ${o.idem ? "yes" : "no"} | ${o.audited ? "yes" : "no"} | ${o.offline} | ${o.fr.join(", ")} |`).join("\n")
     : "_No operations yet._");
   fs.writeFileSync(guidePath, g);
 }

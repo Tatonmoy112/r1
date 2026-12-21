@@ -11,7 +11,7 @@ This guide explains how client teams use the HTTP API: POS, waiter, KDS, kiosk, 
 | Base URL | Cloud: `https://api.<env>.<domain>/api/v1`. Branch edge agent (LAN mode): `https://<agent-host>.<branch>.<domain>:8443/api/v1`, same paths for the subset the agent serves ([offline-sync-protocol](../sync/offline-sync-protocol.md)). |
 | Format | JSON (UTF-8). Field names camelCase. Timestamps ISO-8601 UTC (`2026-12-21T08:15:00Z`); business dates `YYYY-MM-DD` in the branch time zone (Asia/Dhaka). |
 | Language | `Accept-Language: bn` or `en` localizes `error.message` and server-built texts. Catalog texts come as `{ "en": "…", "bn": "…" }` (`I18nText`) so devices can switch language offline. |
-| Money | Always `{ "amountMinor": 25000, "currency": "BDT" }` (poisha, integer). Never floats; never computed by the client for the official total. |
+| Money | Always `{ "amount": 25000, "currency": "BDT" }`, `amount` in minor units (poisha, integer). Never floats; never computed by the client for the official total. |
 | IDs | UUIDv7. A client creating an aggregate supplies its id (`orderId`, `checkId`, …) so offline-created records keep their id after sync (ADR-008). |
 
 ## 2. Authentication and tenant context
@@ -106,9 +106,9 @@ Clients do not poll. State changes are pushed over Socket.IO rooms (`t:{tenant}:
 Generated from the contract by `tools/doc-qa/build-openapi.mjs`: one row per operation with method, path, operationId, permission and FRs.
 
 <!-- BEGIN GENERATED: operation-index -->
-Operations: **1**.
+Operations: **1**. Offline: `online-only`, `lan` (also via the edge agent in LAN_ONLY), `device` (also queued on the device in DEVICE_ONLY).
 
-| Method | Path | operationId | Permission | Idem. | Audited | FRs |
-|---|---|---|---|---|---|---|
-| GET | `/api/v1/health` | `core_getHealth` | `public` | no | no | FR-PLT-010 |
+| Method | Path | operationId | Permission | Idem. | Audited | Offline | FRs |
+|---|---|---|---|---|---|---|---|
+| GET | `/api/v1/health` | `core_getHealth` | `public` | no | no |  | FR-PLT-010 |
 <!-- END GENERATED: operation-index -->
