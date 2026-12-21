@@ -1,6 +1,6 @@
 # Business Rules Index
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · **Generated** index of all business rules defined in the [functional requirement files](functional/) (do not edit by hand; edit the rule in its FR file and regenerate) · Related: [requirements catalog](README.md), [permissions-matrix](permissions-matrix.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · **Generated** index of all business rules defined in the [functional requirement files](functional/) (do not edit by hand; edit the rule in its FR file and regenerate) · Related: [requirements catalog](README.md), [permissions-matrix](permissions-matrix.md)
 
 Business rules are owned by the FR file of their area; this index lets reviewers and testers see every rule in one place. **Total rules: 278.**
 
@@ -155,7 +155,7 @@ Business rules are owned by the FR file of their area; this index lets reviewers
 | BR-IAM-010 | Approvals are single-use and bound to the command hash. | [Proposed] | FR-IAM-006 | [FR-IAM](functional/FR-IAM.md) |
 | BR-IAM-011 | Password: ≥10 chars, blocklist check, lockout after 5 failures. | [Proposed] | FR-IAM-007 | [FR-IAM](functional/FR-IAM.md) |
 | BR-IAM-012 | Deactivating a user revokes all their sessions. | [Proposed] | FR-IAM-008 | [FR-IAM](functional/FR-IAM.md) |
-| BR-IAM-013 | MFA mandatory for platform users and tenant owners (R2). | [Proposed] | FR-IAM-009 | [FR-IAM](functional/FR-IAM.md) |
+| BR-IAM-013 | MFA mandatory for platform users from R1 (FR-IAM-012) and for tenant owners from R2 (FR-IAM-009). | [Confirmed CR-003] | FR-IAM-009, FR-IAM-012 | [FR-IAM](functional/FR-IAM.md) |
 | BR-IAM-014 | OTP: 6 digits, 5-minute validity, 3 attempts, send rate-limited. | [Proposed] | FR-IAM-010 | [FR-IAM](functional/FR-IAM.md) |
 | BR-IAM-015 | Guest identity is limited to the session/order; no account without opt-in. | [Proposed] | FR-IAM-011 | [FR-IAM](functional/FR-IAM.md) |
 | BR-IAM-016 | Platform and tenant identities are separate realms. | [Proposed] | FR-IAM-012 | [FR-IAM](functional/FR-IAM.md) |
@@ -262,7 +262,7 @@ Business rules are owned by the FR file of their area; this index lets reviewers
 | ID | Rule | Tag | Applies to | Defined in |
 |---|---|---|---|---|
 | BR-ORG-001 | A tenant has ≥1 active brand; brands with active branches cannot be deactivated. | [Proposed] | FR-ORG-001 | [FR-ORG](functional/FR-ORG.md) |
-| BR-ORG-002 | A branch in SETUP is invisible to customer channels. | [Proposed] | FR-ORG-002 | [FR-ORG](functional/FR-ORG.md) |
+| BR-ORG-002 | A branch in SETUP is invisible to public customer channels. Paired devices and staff-preview QR codes can reach a SETUP branch in TRAINING mode, so staff can practise QR ordering (FR-PLT-016) [CR-003]. | [Proposed] | FR-ORG-002 | [FR-ORG](functional/FR-ORG.md) |
 | BR-ORG-003 | Operating-hour ranges may cross midnight; they belong to the day they start. | [Proposed] | FR-ORG-002 | [FR-ORG](functional/FR-ORG.md) |
 | BR-ORG-004 | Temporary closures stop new orders only; in-flight orders continue. | [Proposed] | FR-ORG-003 | [FR-ORG](functional/FR-ORG.md) |
 | BR-ORG-005 | Floors and tables are deactivated, never hard-deleted, once used in an order. | [Proposed] | FR-ORG-004, 005 | [FR-ORG](functional/FR-ORG.md) |
@@ -271,7 +271,7 @@ Business rules are owned by the FR file of their area; this index lets reviewers
 | BR-ORG-008 | Pairing codes are single-use, expire in 15 minutes and are rate-limited. | [Proposed] | FR-ORG-007 | [FR-ORG](functional/FR-ORG.md) |
 | BR-ORG-009 | A device is bound to exactly one branch and one role mode at a time. | [Proposed] | FR-ORG-007 | [FR-ORG](functional/FR-ORG.md) |
 | BR-ORG-010 | Device profile settings are device-level configuration and follow CFG resolution. | [Proposed] | FR-ORG-008 | [FR-ORG](functional/FR-ORG.md) |
-| BR-ORG-011 | A revoked device uploads unsynced outbox data before wiping; a revoked credential is never accepted again. | [Proposed] | FR-ORG-009 | [FR-ORG](functional/FR-ORG.md) |
+| BR-ORG-011 | A revoked device uploads unsynced outbox data before wiping. After revocation its credential is accepted **only** for that final outbox upload and the wipe confirmation, until the wipe is confirmed (`wiped_at` set); every other request gets `DEVICE_REVOKED` [CR-003]. | [Proposed] | FR-ORG-009 | [FR-ORG](functional/FR-ORG.md) |
 | BR-ORG-012 | Print routing is by printer role; each station must have a KDS or KOT printer. | [Proposed] | FR-ORG-010 | [FR-ORG](functional/FR-ORG.md) |
 | BR-ORG-013 | Orders in multi-brand branches always carry a brand ID. | [Proposed] | FR-ORG-011 | [FR-ORG](functional/FR-ORG.md) |
 | BR-ORG-014 | Branch-group scopes resolve to concrete branch IDs at authorization time. | [Proposed] | FR-ORG-012 | [FR-ORG](functional/FR-ORG.md) |
@@ -385,7 +385,7 @@ Business rules are owned by the FR file of their area; this index lets reviewers
 | BR-SYN-005 | Commands from one device are applied in device sequence order. | [Proposed] | FR-SYN-003 | [FR-SYN](functional/FR-SYN.md) |
 | BR-SYN-006 | Only registered, active devices of the same branch may use the edge agent. | [Proposed] | FR-SYN-004 | [FR-SYN](functional/FR-SYN.md) |
 | BR-SYN-007 | The edge agent uses the same domain library version as the cloud for the rules it applies. | [Proposed] | FR-SYN-004 | [FR-SYN](functional/FR-SYN.md) |
-| BR-SYN-008 | Print jobs are idempotent by job ID; reprints are explicit and counted. | [Proposed] | FR-SYN-005 | [FR-SYN](functional/FR-SYN.md) |
+| BR-SYN-008 | Print jobs are idempotent by job ID; reprints are explicit and counted. An automatic retry after a paper fault or partial output prints a "REPRINT" marker but is not a counted reprint (EC-040) [CR-003]. | [Proposed] | FR-SYN-005 | [FR-SYN](functional/FR-SYN.md) |
 | BR-SYN-009 | Offline order numbers come only from allocated ranges or device-prefixed fallback. | [Proposed] | FR-SYN-006 | [FR-SYN](functional/FR-SYN.md) |
 | BR-SYN-010 | Online/gateway payments and refunds are not available offline. | [Proposed] | FR-SYN-007 | [FR-SYN](functional/FR-SYN.md) |
 | BR-SYN-011 | Offline duration beyond `offline.max_hours` requires an audited manager extension. | [Proposed] | FR-SYN-007 | [FR-SYN](functional/FR-SYN.md) |

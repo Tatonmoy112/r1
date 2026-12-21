@@ -1,6 +1,6 @@
 # ADR-009 — Money in integer minor units; price/tax snapshots; append-only financial records
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [ADR index](README.md) · [FR-PRC](../04-requirements/functional/FR-PRC.md) · [FR-BIL](../04-requirements/functional/FR-BIL.md) · [bangladesh-context](../03-business-domain/bangladesh-context.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [ADR index](README.md) · [FR-PRC](../04-requirements/functional/FR-PRC.md) · [FR-BIL](../04-requirements/functional/FR-BIL.md) · [bangladesh-context](../03-business-domain/bangladesh-context.md)
 
 | Field | Value |
 |---|---|
@@ -25,7 +25,7 @@ FR-PRC-003/004/011/012/013 · FR-BIL-005/006 · FR-PAY-010/011 · NFR-REL-002 ·
 **A.**
 
 1. **Amounts** are stored as `bigint` **minor units** (BDT: poisha, 1 ৳ = 100 poisha) plus a `currency` code (ISO 4217) on every monetary record. In TypeScript, money is a `Money { amountMinor: bigint | integer-safe number, currency }` type from `packages/domain`. **No `number` arithmetic on money outside the helper.**
-2. **Rates** (tax %, service charge %, discount %) are stored as `numeric(9,4)` and computed with a decimal library in `packages/domain` [Verify library choice at kickoff].
+2. **Rates** (tax %, service charge %, discount %) are stored as `numeric(6,3)` percent (5% = `5.000`) [CR-003] and computed with a decimal library in `packages/domain` [Verify library choice at kickoff].
 3. **Rounding:**
    - Rounding happens per configured rule (FR-PRC-011) **at defined points only**: line tax, check total and the cash-rounding adjustment.
    - Line tax is rounded half-up to the minor unit; the check total is the sum of rounded components.
@@ -65,3 +65,9 @@ FR-PRC-003/004/011/012/013 · FR-BIL-005/006 · FR-PAY-010/011 · NFR-REL-002 ·
 
 ## Related
 [ADR-008](ADR-008-uuidv7-idempotency.md) · [ADR-010](ADR-010-outbox-domain-events.md) · [state-machines](../06-domain-model/state-machines.md) · [FR-PAY](../04-requirements/functional/FR-PAY.md)
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C06 rate precision numeric(6,3) | CR-003 / APR-007 |

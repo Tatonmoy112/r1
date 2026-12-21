@@ -319,7 +319,7 @@
       - staffSession: []
     x-fr-ids:
       - FR-CUS-008
-    x-permission: customers.data.erase
+    x-permission: customers.data_request.manage
     x-idempotent: false
     x-audited: true
     parameters:
@@ -376,7 +376,7 @@
     security: *a1
     x-fr-ids:
       - FR-CUS-008
-    x-permission: customers.data.erase
+    x-permission: customers.data_request.manage
     x-idempotent: true
     x-audited: true
     x-offline: online-only
@@ -420,7 +420,7 @@
     security: *a1
     x-fr-ids:
       - FR-CUS-008
-    x-permission: customers.data.export
+    x-permission: customers.data_request.manage
     x-idempotent: true
     x-audited: true
     x-offline: online-only
@@ -464,7 +464,7 @@
     security: *a1
     x-fr-ids:
       - FR-CUS-008
-    x-permission: customers.data.erase
+    x-permission: customers.data_request.manage
     x-idempotent: false
     x-audited: true
     parameters:
@@ -500,7 +500,7 @@
     security: *a1
     x-fr-ids:
       - FR-CUS-008
-    x-permission: customers.data.erase
+    x-permission: customers.data_request.manage
     x-idempotent: true
     x-audited: true
     x-offline: online-only
@@ -551,7 +551,7 @@
     security: *a1
     x-fr-ids:
       - FR-CUS-008
-    x-permission: customers.data.erase
+    x-permission: customers.data_request.manage
     x-idempotent: true
     x-audited: true
     x-offline: online-only

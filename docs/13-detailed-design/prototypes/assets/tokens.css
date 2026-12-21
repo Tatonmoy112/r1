@@ -1,0 +1,95 @@
+/* Design tokens for the D-06 prototypes.
+   Values come from docs/09-ui-ux/design-system.md §2: the reference palette (§2.1), the a11y
+   corrections (§2.2), the semantic status tokens (§2.3), the KDS dark theme, typography (§2.4),
+   radius/shadow (§2.5) and density modes (§2.6). This file is the source for the D-07 contrast
+   table (tools/doc-qa/contrast-check.mjs reads the "contrast:" comments). Synthetic prototype only. */
+
+:root {
+  /* §2.1 reference palette */
+  --background: #ffffff;
+  --foreground: #13162a;
+  --surface: #f9fafb;
+  --muted: #f3f4f6;
+  --border-soft: #e5e7eb;
+  --primary: #486ab8;            /* tenant-overridable (FR-CFG-011) */
+  --primary-foreground: #ffffff;
+  --primary-hover: #3a5799;
+  --brand-orange: #f5a623;       /* accent, decoration only */
+  --brand-cyan: #00b4d8;         /* accent, decoration only */
+  --theme-border: #e0f2f1;
+  --theme-header: #e0f7fa;
+  --theme-header-text: #334155;
+  --section-highlight: #f59e0b;  /* section accent bar */
+
+  /* §2.2 a11y corrections */
+  --danger-icon: #ff5252;        /* icon-only buttons */
+  --danger-strong: #dc2626;      /* text buttons */
+  --text-muted: #64748b;         /* informative secondary text (slate-500) */
+  --text-decor: #94a3b8;         /* decoration only, never informative text */
+
+  /* §2.3 status tokens: text / background */
+  --st-neutral-fg: #475569;   --st-neutral-bg: #f1f5f9;
+  --st-info-fg: #3a5799;      --st-info-bg: #eef2fb;
+  --st-progress-fg: #0e7490;  --st-progress-bg: #ecfeff;
+  --st-attention-fg: #b45309; --st-attention-bg: #fffbeb;
+  --st-success-fg: #047857;   --st-success-bg: #ecfdf5;
+  --st-danger-fg: #b91c1c;    --st-danger-bg: #fef2f2;
+  --st-special-fg: #6d28d9;   --st-special-bg: #f5f3ff;
+  /* solid variants, white text */
+  --solid-info: #3a5799; --solid-success: #047857; --solid-attention: #b45309; --solid-danger: #dc2626;
+
+  /* §2.3 KDS dark theme */
+  --kds-bg: #0f172a; --kds-card: #1e293b; --kds-text: #ffffff;
+  --kds-age-normal: #93c5fd; --kds-age-warning: #facc15; --kds-age-late: #f87171; --kds-ready: #4ade80;
+
+  /* §2.4 typography (installed fonts only: prototypes never download fonts) */
+  --font-sans: "Outfit", "Hind Siliguri", "Noto Sans Bengali", "Nirmala UI", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Fira Code", "Cascadia Mono", Consolas, monospace;
+
+  /* §2.5 radius and shadow */
+  --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-xl: 16px; --r-nav: 13px;
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 3px rgb(15 23 42 / 0.08);
+  --shadow-hover: 0 4px 8px rgb(15 23 42 / 0.10);
+  --shadow-overlay: 0 24px 48px rgb(15 23 42 / 0.25);
+  --backdrop: rgb(15 23 42 / 0.5);
+  --focus: #2563eb;
+
+  /* §2.6 density: admin (default) */
+  --fs-body: 13px; --fs-small: 11px; --fs-section: 14px; --fs-title: 20px; --fs-price: 15px;
+  --target: 32px; --space: 4px; --gap: 16px; --pad: 16px;
+}
+[data-density="touch"] { --fs-body: 16px; --fs-small: 14px; --fs-section: 18px; --fs-title: 22px; --fs-price: 20px; --target: 48px; --space: 5px; --gap: 16px; --pad: 18px; }
+[data-density="kds"]   { --fs-body: 18px; --fs-small: 16px; --fs-section: 20px; --fs-title: 22px; --fs-price: 20px; --target: 56px; --space: 5px; --gap: 14px; --pad: 16px; }
+
+/* contrast: pairs checked by tools/doc-qa/contrast-check.mjs — "fg on bg : kind" (kind = text | large | ui | decor)
+   contrast: --foreground on --background : text
+   contrast: --foreground on --surface : text
+   contrast: --primary-foreground on --primary : text
+   contrast: --primary-foreground on --primary-hover : text
+   contrast: --theme-header-text on --theme-header : text
+   contrast: --text-muted on --background : text
+   contrast: --text-decor on --background : decor
+   contrast: --primary-foreground on --danger-strong : text
+   contrast: --primary-foreground on --danger-icon : ui
+   contrast: --foreground on --section-highlight : text
+   contrast: --st-neutral-fg on --st-neutral-bg : text
+   contrast: --st-info-fg on --st-info-bg : text
+   contrast: --st-progress-fg on --st-progress-bg : text
+   contrast: --st-attention-fg on --st-attention-bg : text
+   contrast: --st-success-fg on --st-success-bg : text
+   contrast: --st-danger-fg on --st-danger-bg : text
+   contrast: --st-special-fg on --st-special-bg : text
+   contrast: --primary-foreground on --solid-info : text
+   contrast: --primary-foreground on --solid-success : text
+   contrast: --primary-foreground on --solid-attention : text
+   contrast: --primary-foreground on --solid-danger : text
+   contrast: --kds-text on --kds-bg : text
+   contrast: --kds-text on --kds-card : text
+   contrast: --kds-age-normal on --kds-bg : text
+   contrast: --kds-age-warning on --kds-bg : text
+   contrast: --kds-age-late on --kds-bg : text
+   contrast: --kds-ready on --kds-bg : text
+   contrast: --kds-age-late on --kds-card : text
+   contrast: --focus on --background : ui
+   contrast: --border-soft on --background : decor
+*/

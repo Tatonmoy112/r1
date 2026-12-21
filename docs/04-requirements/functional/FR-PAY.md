@@ -1,6 +1,6 @@
 # FR-PAY — Payments
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-BIL](FR-BIL.md) · [FR-CSH](FR-CSH.md) · [FR-INT](FR-INT.md) · [state-machines](../../06-domain-model/state-machines.md) · [06-split-bill-and-payment](../../05-workflows/06-split-bill-and-payment.md) · [07-refund-void-cancel](../../05-workflows/07-refund-void-cancel.md) · [ADR-008](../../11-adr/ADR-008-uuidv7-idempotency.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-BIL](FR-BIL.md) · [FR-CSH](FR-CSH.md) · [FR-INT](FR-INT.md) · [state-machines](../../06-domain-model/state-machines.md) · [06-split-bill-and-payment](../../05-workflows/06-split-bill-and-payment.md) · [07-refund-void-cancel](../../05-workflows/07-refund-void-cancel.md) · [ADR-008](../../11-adr/ADR-008-uuidv7-idempotency.md)
 
 ## 1. Scope
 
@@ -27,7 +27,8 @@ Payment is the most failure-sensitive area. **Every payment command is idempoten
     - GATEWAY (SSLCommerz/bKash/Nagad, R2)
     - GIFT_CARD (R3)
     - CARD_INTEGRATED (R3)
-    - COD (cash on delivery/pickup)
+    - COD (cash on delivery, R2 with delivery)
+  - The R1 enum holds CASH, CARD_EXTERNAL, MFS_MANUAL and OTHER (GATEWAY in R2). COD, GIFT_CARD and CARD_INTEGRATED are reserved values, added to the enum by migration in their release [CR-003].
   - Each method has: display name (EN/BN), enabled channels, whether a reference is required, whether it is allowed offline, whether it opens the drawer, and its sort order.
   - Methods are filtered by entitlement and configuration (FR-CFG-004).
 - **Acceptance criteria:**
@@ -255,3 +256,9 @@ Payment (id UUIDv7, tenant_id, branch_id, check allocations, method, amount, cur
 - **Q-208 (→ Q-227) — Answered 2026-12-21:** refunds are manager-only; BRANCH_MANAGER up to ৳5,000; above → OWNER (or a manager with a raised refund limit).
 - **Q-209 — Answered 2026-12-21:** MFS_MANUAL is allowed offline with a mandatory TrxID; the payment goes onto the "Payments to verify" list; per-tenant setting, default on.
 - **Q-160 — Answered 2026-12-21:** no refunds are executed offline; they are queued as requests (FR-PAY-010 AC-7).
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C11 reserved payment methods (R2/R3) | CR-003 / APR-007 |

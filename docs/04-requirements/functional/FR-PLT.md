@@ -1,6 +1,6 @@
 # FR-PLT — Platform & Subscription
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-CFG](FR-CFG.md) · [FR-IAM](FR-IAM.md) · [multi-tenancy-and-config](../../07-architecture/multi-tenancy-and-config.md) · [ADR-003](../../11-adr/ADR-003-postgresql-multitenancy-rls.md) · [ADR-013](../../11-adr/ADR-013-configuration-entitlements.md) · [workflow](../../05-workflows/10-tenant-onboarding-and-configuration.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-CFG](FR-CFG.md) · [FR-IAM](FR-IAM.md) · [multi-tenancy-and-config](../../07-architecture/multi-tenancy-and-config.md) · [ADR-003](../../11-adr/ADR-003-postgresql-multitenancy-rls.md) · [ADR-013](../../11-adr/ADR-013-configuration-entitlements.md) · [workflow](../../05-workflows/10-tenant-onboarding-and-configuration.md)
 
 ## 1. Scope
 
@@ -9,7 +9,7 @@
 | Bounded context | **Platform & Subscription** |
 | Owns | Tenant, Plan, PlanModule, PlanLimit, Subscription, AddOn, EntitlementSnapshot, SupportAccessGrant, PlatformInvoice (R2), Announcement (R3), DataExportJob |
 | Depends on | IAM (platform users, tenant owner creation), Configuration (templates), Audit |
-| Publishes | `TenantCreated`, `TenantSuspended`, `TenantReactivated`, `EntitlementsChanged`, `SubscriptionExpiring`, `SupportAccessGranted/Revoked` |
+| Publishes | `platform.tenant.created`, `platform.tenant.suspended`, `platform.tenant.reactivated`, `platform.entitlements.changed`, `platform.subscription.changed` (expiry reminders are notifications), `platform.support_access.approved/revoked` |
 | Out of scope | Collecting card payments from tenants (handled externally; R2 only records invoices), CRM/sales pipeline |
 
 **Tenant isolation [Proposed]:** a tenant is the root of isolation. Every tenant-owned row carries a `tenant_id`, enforced by application scoping **and** PostgreSQL Row-Level Security ([ADR-003](../../11-adr/ADR-003-postgresql-multitenancy-rls.md), NFR-SEC-001). Platform users never get blanket access. They see tenant data only through audited support grants (FR-PLT-011).
@@ -29,9 +29,9 @@
   - Template application (FR-PLT-012) is optional.
   - A unique tenant slug is used for subdomains.
 - **Acceptance criteria:**
-  - AC-1: Given valid input, when created, then the tenant, subscription and owner exist, `TenantCreated` is published and an audit entry is written.
+  - AC-1: Given valid input, when created, then the tenant, subscription and owner exist, `platform.tenant.created` is published and an audit entry is written.
   - AC-2: Given a duplicate slug, then `SLUG_TAKEN`.
-  - AC-3: Given a PLATFORM_SUPPORT user (no create permission), then `FORBIDDEN`.
+  - AC-3: Given a PLATFORM_SUPPORT user (no create permission), then `PERMISSION_DENIED`.
   - AC-4: Given the owner email already belongs to another tenant's user, then creation is allowed (identities are per tenant) and the email is flagged for review ([Open Q-167]).
 - **Business rules:** BR-PLT-001, BR-PLT-002
 - **Depends on:** FR-IAM-012, FR-PLT-004
@@ -99,7 +99,7 @@
 - **Story:** As PLATFORM_FINANCE, I want limits enforced, so that pricing tiers mean something.
 - **Details:**
   - Branch, device and user creation check the counts atomically: a row lock on the tenant counter prevents races.
-  - Above the limit → `LIMIT_REACHED` with an upgrade hint.
+  - Above a numeric cap → `LIMIT_REACHED` (403) with an upgrade hint. A module that is not in the plan is `NOT_ENTITLED` (403) [CR-003].
   - Deactivated items don't count.
 - **Acceptance criteria:**
   - AC-1: Given a limit of 3 branches with 3 active, when a 4th is created, then `LIMIT_REACHED`.
@@ -158,8 +158,8 @@
   - Every action under the grant is tagged `supportGrantId` and audited.
   - Grants expire automatically and can be revoked at any time.
 - **Acceptance criteria:**
-  - AC-1: Given no approved grant, when support opens tenant data, then `FORBIDDEN` (enforced by RLS context).
-  - AC-2: Given a read-only grant, when support tries to change a setting, then `FORBIDDEN`.
+  - AC-1: Given no approved grant, when support opens tenant data, then `PERMISSION_DENIED` (enforced by RLS context).
+  - AC-2: Given a read-only grant, when support tries to change a setting, then `PERMISSION_DENIED`.
   - AC-3: Given a grant expiring at 18:00, then requests after 18:00 fail.
   - AC-4: Given any support action, then the tenant's audit viewer shows it (FR-AUD-006).
 - **Business rules:** BR-PLT-012, BR-PLT-013
@@ -221,6 +221,7 @@
   - Branch mode: **TRAINING** or **LIVE** (new branches start in TRAINING). Switching uses `config.training_mode.manage`; going LIVE uses `config.branch.go_live` and is audited.
   - In TRAINING, every order, check, payment and shift is flagged `training=true`. Training records are **excluded from reports, VAT returns, invoices, inventory and legal invoice numbering**: receipts print "TRAINING — NOT A TAX INVOICE / প্রশিক্ষণ — কর চালান নয়" and never consume a number from the register's invoice series (BR-BIL-012).
   - Every screen of the ops, kiosk and QR apps shows a "TRAINING" banner; KOTs print a "TRAINING" header so the kitchen does not cook them by mistake.
+  - While a new branch is in SETUP and TRAINING, paired devices and staff-preview QR codes can reach it; public customers cannot (BR-ORG-002) [CR-003].
   - Training data is purged on switching to LIVE (after confirmation) or kept in a separate training view for 30 days **[Proposed]**.
   - **Go-live checklist** (must pass before LIVE; each item links to the screen that fixes it):
     1. Catalog published to the branch (FR-CAT-012).
@@ -293,3 +294,9 @@
 |---|---|
 | Q-167 | Can one person (same email/phone) be a user in several tenants with one login, or is identity strictly per tenant? (Proposed: per tenant in R1.) |
 | Q-168 | Commercial model: per branch, per device, or per plan tier? What are the plan contents and limits for launch? (Business owner) |
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C03 SETUP branch reachable in training; CR-C18 event names aligned to the event catalog; CR-C20 ACs aligned to the error catalog | CR-003 / APR-007 |

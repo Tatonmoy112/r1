@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Back office — menu to go-live</title>
+  <link rel="stylesheet" href="assets/tokens.css">
+  <link rel="stylesheet" href="assets/proto.css">
+  <style>
+    .wrap-main { display: flex; flex-direction: column; min-width: 0; }
+    .topbar .spacer { flex: 1; }
+    .side .brand-row { display: flex; align-items: center; gap: 8px; padding: 6px 12px 12px; font-weight: 700; color: var(--primary); font-size: 15px; }
+    .page-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .page-head h2 { font-size: var(--fs-title); margin-right: auto; }
+    .split { display: grid; grid-template-columns: 260px 1fr; gap: 16px; align-items: start; }
+    .list-btn { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 8px 10px; border: 1px solid transparent; border-radius: var(--r-md); background: none; cursor: pointer; text-align: left; }
+    .list-btn[aria-current="true"] { background: var(--st-info-bg); border-color: var(--st-info-fg); color: var(--st-info-fg); font-weight: 600; }
+    .cat-row { display: grid; grid-template-columns: auto 1fr auto auto; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--theme-border); border-radius: var(--r-md); background: var(--background); }
+    .cat-row .ord { display: flex; gap: 2px; }
+    .cat-row .ord button { width: 26px; height: 26px; border: 1px solid var(--border-soft); border-radius: 6px; background: var(--background); cursor: pointer; }
+    .thumb { width: 36px; height: 36px; border-radius: var(--r-md); display: grid; place-items: center; background: linear-gradient(135deg, #e0f7fa, #eef2fb); font-size: 18px; }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .change { display: grid; grid-template-columns: 26px 110px 1fr; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--border-soft); }
+    .change .sym { font-weight: 700; text-align: center; }
+    .issue { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r-md); }
+    .code-big { font: 700 40px/1 var(--font-mono); letter-spacing: .3em; font-variant-numeric: tabular-nums; text-align: center; padding: 14px; border: 2px dashed var(--primary); border-radius: var(--r-lg); color: var(--foreground); }
+    .check-item { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--theme-border); }
+    .check-item:last-child { border-bottom: 0; }
+    .mark { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff; }
+    .mark.ok { background: var(--solid-success); } .mark.no { background: var(--solid-danger); }
+    .src { font-size: var(--fs-small); color: var(--text-muted); }
+    .bars { display: flex; align-items: flex-end; gap: 4px; height: 90px; padding-top: 8px; }
+    .bars span { flex: 1; background: var(--primary); border-radius: 3px 3px 0 0; min-height: 4px; }
+    .mix { display: flex; height: 22px; border-radius: 6px; overflow: hidden; font-size: 11px; color: #fff; font-weight: 600; }
+    .mix span { display: grid; place-items: center; }
+    .tabbar { display: flex; gap: 4px; border-bottom: 1px solid var(--border-soft); flex-wrap: wrap; }
+    .tabbar button { padding: 8px 12px; border: 0; background: none; border-bottom: 2px solid transparent; cursor: pointer; }
+    .tabbar button[aria-selected="true"] { border-bottom-color: var(--primary); color: var(--primary); font-weight: 600; }
+    dialog.wide { max-width: min(860px, 96vw); }
+    .banner-offline-admin { background: var(--st-neutral-bg); color: var(--st-neutral-fg); }
+    .kpi .src { margin-top: 2px; }
+    dialog .dlg-h { padding: 14px var(--pad); border-bottom: 1px solid var(--border-soft); display: flex; justify-content: space-between; align-items: center; }
+    dialog .dlg-f { padding: 12px var(--pad); border-top: 1px solid var(--border-soft); display: flex; justify-content: flex-end; gap: 8px; }
+  </style>
+</head>
+<body data-flow="Admin" data-density="admin">
+  <h1 class="sr-only">Back office prototype — menu to go-live</h1>
+
+  <div class="frame frame-desktop">
+    <div class="shell">
+      <nav class="side" aria-label="Back office navigation">
+        <div class="brand-row"><span aria-hidden="true">🍽</span><span data-bn="টেস্ট কিচেন">Test Kitchen</span></div>
+        <button type="button" data-go="dashboard" data-nav="dashboard"><span data-bn="ড্যাশবোর্ড">Dashboard</span></button>
+        <span class="group" data-bn="সংগঠন">Organization</span>
+        <button type="button" class="child" data-go="devices" data-nav="devices"><span data-bn="ডিভাইস">Devices</span></button>
+        <span class="group" data-bn="মেনু ও মূল্য">Menu &amp; pricing</span>
+        <button type="button" class="child" data-go="menus" data-nav="menus"><span data-bn="মেনু ও ক্যাটাগরি">Menus &amp; categories</span></button>
+        <button type="button" class="child" data-go="products" data-nav="products"><span data-bn="পণ্য">Products</span></button>
+        <button type="button" class="child" data-go="publish" data-nav="publish"><span data-bn="প্রকাশ">Publish</span></button>
+        <span class="group" data-bn="সেটিংস">Settings</span>
+        <button type="button" class="child" data-go="config" data-nav="config"><span data-bn="কনফিগারেশন">Configuration</span></button>
+        <button type="button" class="child" data-go="golive" data-nav="golive"><span data-bn="গো-লাইভ">Go-live</span></button>
+      </nav>
+
+      <div class="wrap-main">
+        <div class="topbar">
+          <span class="brand" data-bn="ব্যাক অফিস">Back office</span>
+          <label class="sr-only" for="branch-switch">Branch</label>
+          <select class="input" id="branch-switch">
+            <option>Dhanmondi branch</option>
+            <option>Gulshan branch</option>
+          </select>
+          <span class="spacer"></span>
+          <button type="button" class="btn btn-ghost" aria-label="Notifications, 3 unread" data-bn-label="নোটিফিকেশন, ৩টি অপঠিত" data-go="dashboard">🔔 3</button>
+          <label class="switch small"><input type="checkbox" id="conn-toggle"> <span data-bn="অফলাইন দেখান">Simulate offline</span></label>
+          <span class="badge st-neutral">Owner 01 · OWNER</span>
+        </div>
+        <div class="banner banner-training" id="training-banner" role="status">
+          <span aria-hidden="true">⚠</span><span data-bn="প্রশিক্ষণ — ধানমন্ডি শাখা — এই ডেটা আসল বিক্রি নয়">TRAINING — Dhanmondi branch — data is not real sales</span>
+        </div>
+        <div class="banner banner-offline-admin" id="offline-banner" role="status" hidden>
+          <span aria-hidden="true">⛔</span><span data-bn="সংযোগ নেই: পরিবর্তন বন্ধ">No connection: changes are disabled</span>
+          <span class="small" id="stale-note">Updated 14:05</span>
+        </div>
+
+        <div class="main">
+
+          <!-- ============ SCR-ADM-002 Owner dashboard ============ -->
+          <section data-step="dashboard" data-scr="SCR-ADM-002" data-fr="FR-RPT-011,FR-RPT-014,FR-NTF-001" data-ops="org_listBranches,csh_listBusinessDays,rpt_getOwnerDashboard,rpt_listMetricDefinitions,ntf_listMyNotifications,ntf_acknowledgeNotification" data-events="billing.invoice.issued,payments.payment.captured,dining.session.opened,dining.session.closed,notifications.notification.created,sync.conflict.raised,org.device.went_offline" data-title="Owner dashboard" data-wf="adm.md">
+            <div class="col">
+              <div class="page-head">
+                <h2 data-bn="ড্যাশবোর্ড">Dashboard</h2>
+                <span class="badge st-success">Business day 21 Dec · OPEN</span>
+              </div>
+              <p class="crumbs" data-bn="প্রশিক্ষণের অর্ডার এই টাইলগুলোতে গোনা হয় না।">Training orders are not counted in these tiles (FR-PLT-016).</p>
+              <div class="grid g4">
+                <div class="card kpi stat"><span class="small muted" data-bn="নিট বিক্রি">Net sales</span><span class="v money" id="kpi-sales"></span><span class="src">▲ 12% vs last Friday · updated 14:05</span></div>
+                <div class="card kpi stat"><span class="small muted" data-bn="অর্ডার">Orders</span><span class="v num">132</span><span class="src">QR 41 · POS 70 · Waiter 21 · updated 14:05</span></div>
+                <div class="card kpi stat"><span class="small muted" data-bn="গড় চেক">Average check</span><span class="v money" id="kpi-avg"></span><span class="src">updated 14:05</span></div>
+                <div class="card kpi stat"><span class="small muted" data-bn="খোলা টেবিল">Open tables</span><span class="v num">5 / 12</span><span class="src">updated 14:06</span></div>
+              </div>
+              <div class="grid g2">
+                <div class="card col">
+                  <span class="section-title" data-bn="চ্যানেল মিক্স">Channel mix</span>
+                  <div class="mix" role="img" aria-label="POS 53 percent, QR 31 percent, Waiter 16 percent">
+                    <span style="width:53%;background:var(--solid-info)">POS 53%</span>
+                    <span style="width:31%;background:var(--st-progress-fg)">QR 31%</span>
+                    <span style="width:16%;background:var(--solid-attention)">W 16%</span>
+                  </div>
+                  <span class="section-title" data-bn="ঘণ্টা অনুযায়ী বিক্রি">Sales by hour</span>
+                  <div class="bars" role="img" aria-label="Sales by hour from 11:00 to 23:00, peak at 14:00 and 21:00">
+                    <span style="height:15%"></span><span style="height:30%"></span><span style="height:85%"></span><span style="height:100%"></span><span style="height:55%"></span><span style="height:25%"></span><span style="height:20%"></span><span style="height:35%"></span><span style="height:60%"></span><span style="height:90%"></span><span style="height:95%"></span><span style="height:50%"></span>
+                  </div>
+                  <span class="small muted">11:00 … 22:00 (business day may cross midnight)</span>
+                </div>
+                <div class="card col">
+                  <span class="section-title" data-bn="সতর্কতা">Alerts</span>
+                  <div class="issue st-attention"><span aria-hidden="true">⚠</span><span class="grow">2 payments to verify (offline MFS)</span><button type="button" class="btn" data-toast="Opens SCR-ADM-044 Payments to verify">Review</button></div>
+                  <div class="issue st-attention"><span aria-hidden="true">⚠</span><span class="grow">KDS grill not paired yet</span><button type="button" class="btn" data-go="devices">Devices</button></div>
+                  <div class="issue st-info"><span aria-hidden="true">ⓘ</span><span class="grow">Catalog has 3 unpublished changes</span><button type="button" class="btn" data-go="publish">Publish</button></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============ SCR-ADM-012 Menus & categories ============ -->
+          <section data-step="menus" data-scr="SCR-ADM-012" data-fr="FR-CAT-001,FR-CAT-002,FR-CAT-016" data-ops="cat_listPublications,cat_listMenus,cat_createMenu,cat_getMenu,cat_updateMenu,cat_archiveMenu,cat_listCategories,cat_createCategory,cat_updateCategory,cat_archiveCategory,cat_listCourses,cat_setCourses" data-title="Menus &amp; categories" data-wf="adm.md">
+            <div class="col">
+              <div class="page-head">
+                <h2 data-bn="মেনু ও ক্যাটাগরি">Menus &amp; categories</h2>
+                <span class="badge st-attention" id="draft-badge-menus"></span>
+                <button type="button" class="btn" data-go="publish" data-bn="প্রকাশ পাতায় যান">Go to publish</button>
+              </div>
+              <div class="split">
+                <div class="card col">
+                  <span class="section-title" data-bn="মেনু">Menus</span>
+                  <button type="button" class="list-btn" aria-current="true"><span data-bn="সারাদিন">All day</span><span class="badge st-success">ACTIVE</span></button>
+                  <button type="button" class="list-btn" aria-current="false"><span data-bn="লাঞ্চ সেট">Lunch set</span><span class="badge st-neutral">DRAFT</span></button>
+                  <button type="button" class="btn" data-toast="Draft menu created (cat_createMenu)" data-toast-bn="খসড়া মেনু তৈরি হয়েছে">+ Menu</button>
+                </div>
+                <div class="card col">
+                  <span class="section-title" data-bn="মেনু: সারাদিন">Menu: All day</span>
+                  <div class="two">
+                    <div class="field"><label for="menu-en">Name (EN)</label><input type="text" class="input" id="menu-en" value="All day"></div>
+                    <div class="field"><label for="menu-bn">নাম (বাংলা)</label><input type="text" class="input" id="menu-bn" value="সারাদিন" lang="bn"></div>
+                  </div>
+                  <div class="two">
+                    <div class="field"><label for="menu-sched" data-bn="সময়সূচি">Schedule (Asia/Dhaka)</label><input type="text" class="input" id="menu-sched" value="Sat–Thu 11:00–23:00 · Fri 14:00–23:00"></div>
+                    <fieldset class="field" style="border:0;padding:0;margin:0">
+                      <legend class="small" style="font-weight:600;color:var(--theme-header-text)" data-bn="চ্যানেল">Channels</legend>
+                      <div class="row wrap" style="gap:12px">
+                        <label class="switch"><input type="checkbox" id="ch-pos" checked> POS</label>
+                        <label class="switch"><input type="checkbox" id="ch-wtr" checked> Waiter</label>
+                        <label class="switch"><input type="checkbox" id="ch-qr" checked> QR</label>
+                      </div>
+                    </fieldset>
+                  </div>
+                  <div class="row between center">
+                    <span class="section-title" data-bn="ক্যাটাগরি (ক্রম বদলাতে তীর চাপুন)">Categories (use the arrows to reorder)</span>
+                    <button type="button" class="btn" data-open="dlg-category">+ Category</button>
+                  </div>
+                  <div class="col" id="cat-list" style="gap:6px"></div>
+                  <div class="row center between">
+                    <span><b data-bn="কোর্স">Courses</b>: <span class="muted">Starter · Main · Dessert · Drink</span></span>
+                    <button type="button" class="btn" data-toast="Courses saved (cat_setCourses)">Edit courses</button>
+                  </div>
+                  <p class="hint">A missing Bangla name falls back to English and is marked “EN” in the editor (FR-CFG-013).</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============ SCR-ADM-013 Products ============ -->
+          <section data-step="products" data-scr="SCR-ADM-013" data-fr="FR-CAT-003,FR-CAT-004,FR-CAT-008,FR-CAT-009,FR-CAT-010,FR-CAT-016,FR-KIT-001" data-ops="cat_listProducts,cat_getProduct,cat_createProduct,cat_updateProduct,cat_uploadProductImage,prc_listTaxCategories,cat_createVariant,cat_updateVariant,cat_listModifierGroups,org_listStations,cat_listCourses,cat_listTags,cat_setSoldOut,cat_listSoldOut,cat_archiveProduct" data-events="catalog.availability.changed" data-title="Products" data-wf="adm.md">
+            <div class="col">
+              <div class="page-head">
+                <h2 data-bn="পণ্য">Products</h2>
+                <span class="badge st-attention" id="draft-badge-products"></span>
+                <button type="button" class="btn btn-primary" id="btn-new-product">+ Product</button>
+              </div>
+              <div class="toolbar">
+                <label class="sr-only" for="prod-search">Search products</label>
+                <input class="input grow" id="prod-search" type="search" placeholder="⌕ Name or SKU" data-bn-placeholder="⌕ নাম বা SKU">
+                <label class="sr-only" for="prod-cat">Category</label>
+                <select class="input" id="prod-cat"><option value="">All categories</option></select>
+                <span class="hint" id="prod-count"></span>
+              </div>
+              <table class="dt">
+                <thead><tr><th scope="col"><span class="sr-only">Image</span></th><th scope="col" data-bn="নাম">Name</th><th scope="col">SKU</th><th scope="col" data-bn="ক্যাটাগরি">Category</th><th scope="col" data-bn="স্টেশন">Station</th><th scope="col" class="r" data-bn="মূল দাম">Base price</th><th scope="col" data-bn="আজ শেষ">Sold out today</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+                <tbody id="prod-rows"></tbody>
+              </table>
+              <p class="hint">Sold out applies immediately without publishing and resets next business day (FR-CAT-010). Prices here are base prices; branch and channel prices are on Price lists.</p>
+            </div>
+          </section>
+
+          <!-- ============ SCR-ADM-015 Catalog publish ============ -->
+          <section data-step="publish" data-scr="SCR-ADM-015" data-fr="FR-CAT-012,FR-PRC-012,FR-SYN-010" data-ops="cat_listVersions,cat_getVersion,cat_validateCatalog,cat_publishCatalog,cat_listPublications,cat_getPublication,cat_cancelPublication,cat_rollbackCatalog,syn_getBranchSyncStatus" data-events="catalog.version.published,catalog.publication.failed,pricing.snapshot.published" data-title="Catalog publish" data-wf="adm.md">
+            <div class="col">
+              <div class="page-head">
+                <h2 data-bn="ক্যাটালগ প্রকাশ">Publish catalog</h2>
+                <span class="badge st-success" id="current-version"></span>
+              </div>
+              <div class="grid g2">
+                <div class="card col">
+                  <div class="row between center">
+                    <span class="section-title" id="changes-title"></span>
+                    <button type="button" class="btn btn-primary" id="btn-validate" data-bn="যাচাই করুন">Validate</button>
+                  </div>
+                  <div id="change-list"></div>
+                  <p class="hint">Gap noted in the wireframe: the contract has no explicit diff yet; this list would come from a <code>changes</code> list in the validate response (CR candidate).</p>
+                </div>
+                <div class="card col">
+                  <span class="section-title" data-bn="যাচাইয়ের ফল">Validation</span>
+                  <div id="validation" class="col" style="gap:6px"><p class="muted" data-bn="এখনো যাচাই করা হয়নি।">Not validated yet.</p></div>
+                </div>
+              </div>
+              <div class="card col">
+                <span class="section-title" data-bn="প্রকাশ করুন">Publish</span>
+                <fieldset class="row wrap center" style="border:0;padding:0;margin:0;gap:14px">
+                  <legend class="sr-only">Branches</legend>
+                  <span class="small muted" data-bn="শাখা">Branches</span>
+                  <label class="switch"><input type="checkbox" id="pub-dhn" checked> Dhanmondi</label>
+                  <label class="switch"><input type="checkbox" id="pub-gls" checked> Gulshan</label>
+                </fieldset>
+                <fieldset class="row wrap center" style="border:0;padding:0;margin:0;gap:14px">
+                  <legend class="sr-only">When</legend>
+                  <span class="small muted" data-bn="কখন">When</span>
+                  <label class="switch"><input type="radio" name="when" id="when-now" checked> Now</label>
+                  <label class="switch"><input type="radio" name="when" id="when-at"> At</label>
+                  <label class="sr-only" for="when-time">Publish time</label>
+                  <input class="input" type="time" id="when-time" value="23:30">
+                </fieldset>
+                <div class="row center">
+                  <button type="button" class="btn btn-primary btn-lg" id="btn-publish" disabled>Publish</button>
+                  <span class="hint" id="publish-hint">Validate first. Publishing with errors publishes nothing (FR-CAT-012 AC-2).</span>
+                </div>
+              </div>
+              <div class="grid g2">
+                <div class="card col">
+                  <span class="section-title" data-bn="ইতিহাস">History</span>
+                  <table class="dt"><thead><tr><th scope="col">Version</th><th scope="col">Published</th><th scope="col">By</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody id="history-rows"></tbody></table>
+                </div>
+                <div class="card col">
+                  <span class="section-title" data-bn="ডিভাইস সিঙ্ক">Device sync</span>
+                  <p id="sync-line" class="num"></p>
+                  <p class="hint">Offline devices pick up the new version when they reconnect (EC-060). Open carts keep their snapshot prices (EC-012).</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============ SCR-ADM-021 Configuration ============ -->
+          <section data-step="config" data-scr="SCR-ADM-021" data-fr="FR-CFG-001,FR-CFG-002,FR-CFG-003,FR-CFG-004,FR-CFG-005,FR-CFG-006,FR-CFG-007,FR-CFG-008,FR-CFG-014,FR-PLT-005" data-ops="cfg_listSettingDefinitions,cfg_getEffectiveConfig,cfg_getBranchEnablement,cfg_setEnablement,plt_getEntitlements,cfg_checkDependencies,cfg_setTenantSetting,cfg_setBranchSetting,cfg_lockSetting,cfg_unlockSetting,cfg_listSettingRevisions,cfg_rollbackSetting,cfg_listDrainOperations,cfg_confirmDrain,cfg_cancelDrain" data-events="config.enablement.enabled,config.enablement.disabled,config.settings.changed,config.enablement.draining" data-title="Configuration" data-wf="adm.md">
+            <div class="col">
+              <div class="page-head">
+                <h2 data-bn="কনফিগারেশন">Configuration</h2>
+                <label class="small" for="cfg-level" data-bn="স্তর">Level</label>
+                <select class="input" id="cfg-level">
+                  <option value="branch">Branch: Dhanmondi</option>
+                  <option value="tenant">Tenant: Tenant A</option>
+                </select>
+              </div>
+              <div class="banner banner-warn" id="drain-banner" role="status" hidden>
+                <span aria-hidden="true">⏳</span><span class="grow">QR is draining: 3 open orders finish first; new QR orders are refused (CHANNEL_DISABLED).</span>
+                <button type="button" class="btn" id="btn-drain-cancel">Cancel drain</button>
+                <button type="button" class="btn btn-attention" id="btn-drain-confirm">Confirm disable</button>
+              </div>
+              <div class="tabbar" role="tablist" aria-label="Configuration sections">
+                <button type="button" role="tab" id="tab-ch" aria-controls="panel-ch" aria-selected="true" data-tab="ch" data-bn="চ্যানেল ও মডিউল">Channels &amp; modules</button>
+                <button type="button" role="tab" id="tab-rules" aria-controls="panel-rules" aria-selected="false" data-tab="rules" data-bn="ব্যবসার নিয়ম">Business rules</button>
+                <button type="button" role="tab" id="tab-off" aria-controls="panel-off" aria-selected="false" data-tab="off" data-bn="অফলাইন">Offline</button>
+                <button type="button" role="tab" id="tab-hist" aria-controls="panel-hist" aria-selected="false" data-tab="hist" data-bn="ইতিহাস">History</button>
+              </div>
+              <div class="card" role="tabpanel" id="panel-ch" aria-labelledby="tab-ch">
+                <table class="dt"><thead><tr><th scope="col">Channel / module</th><th scope="col">Enabled</th><th scope="col">Setting</th><th scope="col">Source</th><th scope="col">Dependencies</th></tr></thead><tbody id="channel-rows"></tbody></table>
+              </div>
+              <div class="card" role="tabpanel" id="panel-rules" aria-labelledby="tab-rules" hidden>
+                <table class="dt"><thead><tr><th scope="col">Setting</th><th scope="col">Effective</th><th scope="col">Source</th><th scope="col">Override</th><th scope="col"><span class="sr-only">Lock</span></th></tr></thead><tbody id="rule-rows"></tbody></table>
+              </div>
+              <div class="card" role="tabpanel" id="panel-off" aria-labelledby="tab-off" hidden>
+                <table class="dt"><thead><tr><th scope="col">Setting</th><th scope="col">Effective</th><th scope="col">Source</th><th scope="col">Override</th><th scope="col"><span class="sr-only">Lock</span></th></tr></thead><tbody id="offline-rows"></tbody></table>
+              </div>
+              <div class="card" role="tabpanel" id="panel-hist" aria-labelledby="tab-hist" hidden>
+                <table class="dt"><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Setting</th><th scope="col">Change</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody id="hist-rows"></tbody></table>
+              </div>
+              <div class="card row wrap center" style="gap:14px">
+                <span class="small muted" data-bn="কার্যকর">Effective from</span>
+                <label class="switch"><input type="radio" name="eff" id="eff-now" checked> Now</label>
+                <label class="switch"><input type="radio" name="eff" id="eff-at"> At</label>
+                <label class="sr-only" for="eff-time">Effective time</label>
+                <input class="input" type="datetime-local" id="eff-time" value="2026-12-24T04:00">
+                <span class="grow"></span>
+                <span class="hint">Devices pick up changes within 60 s.</span>
+                <button type="button" class="btn btn-primary" id="btn-cfg-save" data-bn="সংরক্ষণ">Save</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============ SCR-ADM-008 Devices ============ -->
+          <section data-step="devices" data-scr="SCR-ADM-008" data-fr="FR-ORG-007,FR-ORG-008,FR-ORG-009,FR-PLT-006,FR-CSH-001" data-ops="org_createDevice,plt_getEntitlements,org_listDevices,org_getDevice,org_issuePairingCode,org_updateDevice,csh_listRegisters,csh_bindRegister,org_suspendDevice,org_reactivateDevice,org_revokeDevice" data-events="org.device.paired,org.device.changed,org.device.went_offline,org.device.revoked,cash.register.bound" data-title="Devices" data-wf="adm.md">
+            <div class="col">
+              <div class="page-head">
+                <h2 data-bn="ডিভাইস">Devices</h2>
+                <span class="badge st-neutral" id="device-usage"></span>
+                <button type="button" class="btn btn-primary" data-open="dlg-pair" id="btn-add-device">+ Add device</button>
+              </div>
+              <table class="dt">
+                <thead><tr><th scope="col" data-bn="নাম">Name</th><th scope="col">Mode</th><th scope="col">Register</th><th scope="col">Status</th><th scope="col">Last seen</th><th scope="col">App</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+                <tbody id="device-rows"></tbody>
+              </table>
+              <p class="hint">A device without a heartbeat for 10 min during opening hours shows OFFLINE with its last-seen time. Profile changes apply within 60 s without re-pairing.</p>
+            </div>
+          </section>
+
+          <!-- ============ SCR-ADM-043 Training mode & go-live ============ -->
+          <section data-step="golive" data-scr="SCR-ADM-043" data-fr="FR-PLT-016,FR-PLT-012,FR-CFG-006" data-ops="org_getBranch,plt_getOnboardingStatus,cfg_getGoLiveChecklist,org_purgeTrainingData,org_goLive,org_returnToTraining,iam_createApproval" data-events="org.branch.went_live,org.branch.returned_to_training" data-title="Training &amp; go-live" data-wf="adm.md">
+            <div class="col">
+              <div class="page-head">
+                <h2 data-bn="গো-লাইভ — ধানমন্ডি">Go-live — Dhanmondi</h2>
+                <span class="badge" id="mode-badge"></span>
+              </div>
+              <div class="card col">
+                <div class="row between center">
+                  <span class="section-title" data-bn="অনবোর্ডিং">Onboarding</span>
+                  <span class="num" id="onb-progress"></span>
+                </div>
+                <div class="steps-track" id="onb-track" aria-hidden="true"></div>
+              </div>
+              <div class="card col">
+                <span class="section-title" data-bn="চেকলিস্ট">Checklist</span>
+                <div id="checklist"></div>
+              </div>
+              <div class="card col">
+                <span class="section-title" data-bn="প্রশিক্ষণের ডেটা">Training data</span>
+                <fieldset class="row wrap center" style="border:0;padding:0;margin:0;gap:14px">
+                  <legend class="sr-only">Training data after go-live</legend>
+                  <span class="num">42 training orders</span>
+                  <label class="switch"><input type="radio" name="purge" id="purge-now" checked> Purge on go-live</label>
+                  <label class="switch"><input type="radio" name="purge" id="purge-keep"> Keep 30 days (training.retention_days)</label>
+                </fieldset>
+                <p class="hint">Training invoices never use real invoice numbers (FR-PLT-016 AC-2).</p>
+              </div>
+              <div class="row center">
+                <button type="button" class="btn btn-success btn-lg" id="btn-golive">Go live</button>
+                <button type="button" class="btn" id="btn-return" hidden>Return to training…</button>
+                <span class="hint" id="golive-hint"></span>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ dialogs ============ -->
+  <dialog id="dlg-category" aria-labelledby="dlg-category-title">
+    <div class="dlg-h"><h3 id="dlg-category-title">New category</h3><button type="button" class="btn btn-ghost" data-close aria-label="Close">✕</button></div>
+    <div class="body">
+      <div class="two">
+        <div class="field"><label for="cat-en">Name (EN)</label><input type="text" class="input" id="cat-en" value="Kebabs"></div>
+        <div class="field"><label for="cat-bn">নাম (বাংলা)</label><input type="text" class="input" id="cat-bn" value="কাবাব" lang="bn"></div>
+      </div>
+    </div>
+    <div class="dlg-f"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn btn-primary" id="btn-cat-save">Add category</button></div>
+  </dialog>
+
+  <dialog id="dlg-product" class="wide" aria-labelledby="dlg-product-title">
+    <div class="dlg-h"><h3 id="dlg-product-title">Edit product</h3><button type="button" class="btn btn-ghost" data-close aria-label="Close">✕</button></div>
+    <div class="body">
+      <div class="two">
+        <div class="field"><label for="p-en">Name (EN)</label><input type="text" class="input" id="p-en"></div>
+        <div class="field"><label for="p-bn">নাম (বাংলা)</label><input type="text" class="input" id="p-bn" lang="bn"></div>
+      </div>
+      <div class="two">
+        <div class="field"><label for="p-desc-en">Description (EN)</label><textarea class="input" id="p-desc-en">Slow-cooked with aromatic rice and potato.</textarea></div>
+        <div class="field"><label for="p-desc-bn">বিবরণ (বাংলা)</label><textarea class="input" id="p-desc-bn" lang="bn">সুগন্ধি চাল ও আলুর সাথে দমে রান্না।</textarea></div>
+      </div>
+      <div class="three">
+        <div class="field"><label for="p-sku">SKU</label><input type="text" class="input mono" id="p-sku"></div>
+        <div class="field"><label for="p-price">Base price (৳)</label><input type="text" class="input num" id="p-price" inputmode="decimal"></div>
+        <div class="field"><label for="p-tax">Tax category</label><select class="input" id="p-tax"><option value="">— not set —</option><option value="FOOD">Food (VAT, example rate)</option><option value="BEV">Beverage (VAT, example rate)</option></select><span class="error-text" id="p-tax-err" hidden>Required before publishing.</span></div>
+      </div>
+      <div class="three">
+        <div class="field"><label for="p-cat">Category</label><select class="input" id="p-cat"></select></div>
+        <div class="field"><label for="p-station">Kitchen station</label><select class="input" id="p-station"><option>KITCHEN</option><option>GRILL</option><option>BAR</option></select></div>
+        <div class="field"><label for="p-course">Course</label><select class="input" id="p-course"><option>Starter</option><option selected>Main</option><option>Dessert</option><option>Drink</option></select></div>
+      </div>
+      <div class="field">
+        <span class="small" style="font-weight:600;color:var(--theme-header-text)">Variants</span>
+        <div class="row wrap" id="p-variants" style="gap:8px"></div>
+      </div>
+      <div class="field">
+        <span class="small" style="font-weight:600;color:var(--theme-header-text)">Modifier groups</span>
+        <div class="row wrap" id="p-groups" style="gap:8px"></div>
+      </div>
+      <fieldset class="row wrap" style="border:0;padding:0;margin:0;gap:12px">
+        <legend class="small" style="font-weight:600;color:var(--theme-header-text)">Tags (shown on every channel; allergens highlight on KDS)</legend>
+        <label class="switch"><input type="checkbox" id="tag-veg"> Vegetarian</label>
+        <label class="switch"><input type="checkbox" id="tag-spicy"> Spicy</label>
+        <label class="switch"><input type="checkbox" id="tag-nuts"> Contains nuts</label>
+        <label class="switch"><input type="checkbox" id="tag-dairy"> Contains dairy</label>
+      </fieldset>
+      <fieldset class="row wrap" style="border:0;padding:0;margin:0;gap:12px">
+        <legend class="small" style="font-weight:600;color:var(--theme-header-text)">Availability (channel × fulfillment)</legend>
+        <label class="switch"><input type="checkbox" id="av-pos" checked> POS</label>
+        <label class="switch"><input type="checkbox" id="av-wtr" checked> Waiter</label>
+        <label class="switch"><input type="checkbox" id="av-qr" checked> QR</label>
+        <label class="switch"><input type="checkbox" id="av-dine" checked> Dine-in</label>
+        <label class="switch"><input type="checkbox" id="av-ta" checked> Takeaway</label>
+      </fieldset>
+      <div class="card tight col">
+        <span class="small muted">POS tile preview (2-line clamp, R-108)</span>
+        <div class="tile" style="width:180px;cursor:default"><span class="name" id="p-preview-name"></span><span class="price" id="p-preview-price"></span></div>
+      </div>
+    </div>
+    <div class="dlg-f"><button type="button" class="btn btn-danger" id="btn-p-archive">Archive</button><span class="grow"></span><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn btn-primary" id="btn-p-save">Save draft</button></div>
+  </dialog>
+
+  <dialog id="dlg-publish" aria-labelledby="dlg-publish-title">
+    <div class="dlg-h"><h3 id="dlg-publish-title">Publish catalog?</h3><button type="button" class="btn btn-ghost" data-close aria-label="Close">✕</button></div>
+    <div class="body"><p id="publish-confirm-text"></p><p class="hint">Also publishes the pricing snapshot (FR-PRC-012). Only one publication runs at a time.</p></div>
+    <div class="dlg-f"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn btn-primary" id="btn-publish-confirm">Publish</button></div>
+  </dialog>
+
+  <dialog id="dlg-pair" aria-labelledby="dlg-pair-title">
+    <div class="dlg-h"><h3 id="dlg-pair-title">Add device</h3><button type="button" class="btn btn-ghost" data-close aria-label="Close">✕</button></div>
+    <div class="body">
+      <div class="two">
+        <div class="field"><label for="d-name">Device name</label><input type="text" class="input" id="d-name" value="Waiter phone 2"></div>
+        <div class="field"><label for="d-mode">Mode</label><select class="input" id="d-mode"><option>WAITER</option><option>POS</option><option>KDS</option><option>EXPO</option></select></div>
+      </div>
+      <button type="button" class="btn btn-primary" id="btn-get-code">Create &amp; get pairing code</button>
+      <div id="code-box" class="col" hidden>
+        <div class="code-big" id="pair-code" aria-live="polite"></div>
+        <div class="row between center"><span class="num" id="pair-countdown"></span><button type="button" class="btn" id="btn-new-code">New code</button></div>
+        <p class="hint">Enter this code on the device (SCR-POS-001). Single use, valid 15 minutes (CR-C01).</p>
+        <button type="button" class="btn" id="btn-sim-pair">Prototype: simulate the device entering the code</button>
+      </div>
+    </div>
+    <div class="dlg-f"><button type="button" class="btn" data-close>Done</button></div>
+  </dialog>
+
+  <dialog id="dlg-revoke" aria-labelledby="dlg-revoke-title">
+    <div class="dlg-h"><h3 id="dlg-revoke-title">Revoke device</h3><button type="button" class="btn btn-ghost" data-close aria-label="Close">✕</button></div>
+    <div class="body">
+      <p>Unsynced orders on this device upload first if it reconnects; then it is wiped and its credential is refused (EC-021, CR-C02).</p>
+      <div class="field"><label for="rv-reason">Reason</label><select class="input" id="rv-reason"><option value="">— choose —</option><option>Lost or stolen</option><option>Replaced</option><option>Other</option></select></div>
+      <div class="field"><label for="rv-name">Type the device name to confirm: <b id="rv-target"></b></label><input type="text" class="input" id="rv-name" autocomplete="off"></div>
+    </div>
+    <div class="dlg-f"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn btn-danger" id="btn-revoke-confirm" disabled>Revoke</button></div>
+  </dialog>
+
+  <dialog id="dlg-golive" aria-labelledby="dlg-golive-title">
+    <div class="dlg-h"><h3 id="dlg-golive-title">Go live with Dhanmondi?</h3><button type="button" class="btn btn-ghost" data-close aria-label="Close">✕</button></div>
+    <div class="body"><p>Real sales, real invoice numbers and real reports start now. Devices drop the training banner within 10 seconds. This action is audited.</p><p class="hint" id="golive-purge-note"></p></div>
+    <div class="dlg-f"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn btn-success" id="btn-golive-confirm">Go live</button></div>
+  </dialog>
+
+  <dialog id="dlg-return" aria-labelledby="dlg-return-title">
+    <div class="dlg-h"><h3 id="dlg-return-title">Return to training</h3><button type="button" class="btn btn-ghost" data-close aria-label="Close">✕</button></div>
+    <div class="body">
+      <p>Needs OWNER approval and no open shift (BRANCH_HAS_OPEN_SHIFTS).</p>
+      <div class="field"><label for="ret-pin">Owner PIN (approval)</label><input class="input mono" id="ret-pin" type="password" inputmode="numeric" autocomplete="off"></div>
+    </div>
+    <div class="dlg-f"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn btn-attention" id="btn-return-confirm">Approve &amp; return</button></div>
+  </dialog>
+
+  <script src="assets/mock-data.js"></script>
+  <script src="assets/proto.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    var M = window.MOCK, P = window.Proto;
+    var $ = function (id) { return document.getElementById(id); };
+    var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+    /* admin shows ৳ with two decimals (FR-CFG-013 AC-2); the API carries minor units */
+    var moneyAdmin = function (minor) { return "৳" + (minor / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+
+    var state = {
+      offline: false,
+      products: M.products.map(function (p, i) {
+        return { id: p.id, cat: p.cat, en: p.en, bn: p.bn, price: p.price, station: p.station, tags: p.tags.slice(), groups: (p.groups || []).slice(), emoji: p.emoji,
+          sku: "TK-" + String(i + 1).padStart(3, "0"), tax: p.id === "p6" ? "" : (p.cat === "c5" ? "BEV" : "FOOD"), soldOut: !!p.soldOut };
+      }),
+      categories: M.categories.map(function (c) { return { id: c.id, en: c.en, bn: c.bn }; }),
+      changes: [
+        { sym: "+", kind: "Product", en: "Beef tehari / বিফ তেহারি", pid: "p6" },
+        { sym: "~", kind: "Price", en: "Mutton kacchi biryani Half ৳420.00 → ৳450.00 (all channels)" },
+        { sym: "−", kind: "Product", en: "Lemon soda (archived)" }
+      ],
+      validated: null, version: 14,
+      history: [{ v: 14, at: "18 Dec 22:10", by: "Owner 01" }, { v: 13, at: "10 Dec 21:45", by: "Owner 01" }, { v: 12, at: "2 Dec 23:02", by: "Manager 01" }],
+      devices: M.devices.map(function (d) { return { name: d.name, mode: d.mode, state: d.state, lastSeen: d.lastSeen, app: d.app, register: d.mode === "POS" ? "Register 1 (" + M.register.code + ")" : "—" }; }),
+      planLimit: 12,
+      mode: "TRAINING",
+      checklist: [
+        { en: "Catalog published to this branch", ok: true, fix: "publish" },
+        { en: "Tax profile and price mode set", ok: true },
+        { en: "Invoice template with BIN; register series configured", ok: true },
+        { en: "Devices paired; edge agent online with LAN certificate", ok: false, fix: "devices", why: "KDS grill is still PENDING pairing" },
+        { en: "Printers tested", ok: false, fix: "test-print", why: "KOT-Bar printer not tested" },
+        { en: "Users with PINs; roles and limits reviewed", ok: true },
+        { en: "Opening float counted on every register", ok: true },
+        { en: "Test order done in TRAINING (A-T-004)", ok: true },
+        { en: "Site survey recorded (G-SITE)", ok: true }
+      ],
+      rules: [
+        { key: "ordering.acceptance_timeout_minutes", label: "QR order acceptance timeout (min)", eff: "5", src: "template", proposed: true },
+        { key: "ordering.void_fired_requires_approval", label: "Void after fire needs approval", eff: "true", src: "template" },
+        { key: "dining.qr_auto_open_session", label: "QR scan opens a session automatically", eff: "false", src: "tenant", locked: true },
+        { key: "dining.service_request_escalation_seconds", label: "Service request escalation (s)", eff: "120", src: "template", proposed: true },
+        { key: "kitchen.ready_escalation_minutes", label: "Ready-item escalation (min)", eff: "3", src: "template", proposed: true },
+        { key: "kitchen.recall_window_minutes", label: "KDS recall window (min)", eff: "15", src: "template" },
+        { key: "pricing.cash_rounding_unit", label: "Cash rounding unit (৳)", eff: "0 (off)", src: "template", proposed: true },
+        { key: "cash.shift_variance_approval_threshold", label: "Shift variance needing approval (৳)", eff: "100", src: "template" }
+      ],
+      offlineRules: [
+        { key: "offline.max_hours", label: "Maximum offline duration (h)", eff: "12", src: "template" },
+        { key: "offline.max_discount_percent", label: "Maximum discount while offline (%)", eff: "10", src: "template" },
+        { key: "offline.allowed_payment_methods", label: "Payment methods allowed offline", eff: "CASH, CARD_EXTERNAL, MFS_MANUAL", src: "template" },
+        { key: "payments.mfs_manual_offline_allowed", label: "Manual bKash/Nagad offline (TrxID required)", eff: "true", src: "tenant" },
+        { key: "offline.require_agent_for_kitchen", label: "Kitchen tickets need the edge agent", eff: "true", src: "template" }
+      ],
+      channels: [
+        { key: "channel.pos.enabled", en: "POS", on: true, src: "template" },
+        { key: "channel.waiter.enabled", en: "Waiter", on: true, src: "template" },
+        { key: "channel.qr.enabled", en: "QR table ordering", on: true, src: "template", extra: "channel.qr.mode = ORDER", deps: "tables ✓ · dining sessions ✓" },
+        { key: "channel.phone.enabled", en: "Phone orders", on: true, src: "template" },
+        { key: "channel.kiosk.enabled", en: "Kiosk", on: false, src: "plan", locked: "Not in plan (R2)" },
+        { key: "channel.online.enabled", en: "Online ordering", on: false, src: "plan", locked: "Not in plan (R2)" }
+      ],
+      hist: [{ at: "21 Dec 14:02", who: "Owner 01", key: "ordering.acceptance_timeout_minutes", ch: "3 → 5" }],
+      draining: false
+    };
+
+    var catName = function (id) { var c = state.categories.find(function (x) { return x.id === id; }); return c ? P.t(c.en, c.bn) : id; };
+    var draftCount = function () { return state.changes.length; };
+
+    /* ---------- shell ---------- */
+    function syncNav(step) {
+      document.querySelectorAll("[data-nav]").forEach(function (b) {
+        var on = b.dataset.nav === step;
+        b.classList.toggle("active", on);
+        if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+      });
+    }
+    function applyOffline() {
+      $("offline-banner").hidden = !state.offline;
+      document.querySelectorAll(".main .btn-primary, .main .btn-success, .main .btn-danger, .main .btn-attention, #btn-add-device").forEach(function (b) {
+        if (state.offline) { b.setAttribute("aria-disabled", "true"); b.title = "Needs connection"; }
+        else { b.removeAttribute("aria-disabled"); b.removeAttribute("title"); }
+      });
+    }
+    function blocked() { if (state.offline) { P.toast(P.t("Needs connection: admin is online-only", "সংযোগ দরকার")); return true; } return false; }
+
+    /* ---------- dashboard ---------- */
+    function renderDashboard() {
+      $("kpi-sales").textContent = moneyAdmin(8425000);
+      $("kpi-avg").textContent = moneyAdmin(63826);
+    }
+
+    /* ---------- menus ---------- */
+    function renderMenus() {
+      var n = draftCount();
+      $("draft-badge-menus").textContent = n ? "DRAFT · " + n + " unpublished" : "Published";
+      $("draft-badge-products").textContent = n ? "DRAFT · " + n + " unpublished" : "Published";
+      $("cat-list").innerHTML = state.categories.map(function (c, i) {
+        var count = state.products.filter(function (p) { return p.cat === c.id; }).length;
+        return '<div class="cat-row"><span class="ord">' +
+          '<button type="button" data-move="' + i + ':-1" aria-label="Move ' + esc(c.en) + ' up"' + (i === 0 ? " disabled" : "") + '>▲</button>' +
+          '<button type="button" data-move="' + i + ':1" aria-label="Move ' + esc(c.en) + ' down"' + (i === state.categories.length - 1 ? " disabled" : "") + '>▼</button></span>' +
+          '<span><b>' + esc(c.en) + '</b> / <span lang="bn">' + esc(c.bn) + '</span></span>' +
+          '<span class="muted num">' + count + ' items</span>' +
+          '<button type="button" class="btn btn-ghost" data-go="products" data-cat="' + c.id + '">Products ▶</button></div>';
+      }).join("");
+    }
+    $("cat-list").addEventListener("click", function (e) {
+      var mv = e.target.closest("[data-move]");
+      if (mv) {
+        if (blocked()) return;
+        var parts = mv.dataset.move.split(":"), i = +parts[0], j = i + +parts[1];
+        var tmp = state.categories[i]; state.categories[i] = state.categories[j]; state.categories[j] = tmp;
+        addChange("~", "Category", "Order changed: " + tmp.en);
+        renderMenus();
+      }
+      var go = e.target.closest("[data-cat]");
+      if (go) { $("prod-cat").value = go.dataset.cat; renderProducts(); }
+    });
+    $("btn-cat-save").addEventListener("click", function () {
+      if (blocked()) return;
+      var en = $("cat-en").value.trim() || "New category", bn = $("cat-bn").value.trim();
+      state.categories.push({ id: "c" + (state.categories.length + 10), en: en, bn: bn || en });
+      addChange("+", "Category", en + (bn ? " / " + bn : " (BN missing, falls back to EN)"));
+      $("dlg-category").close(); renderMenus(); fillCatSelects();
+      P.toast(P.t("Category added to the draft", "খসড়ায় ক্যাটাগরি যোগ হয়েছে"));
+    });
+
+    function addChange(sym, kind, en, pid) { state.changes.push({ sym: sym, kind: kind, en: en, pid: pid }); state.validated = null; renderMenus(); renderPublish(); }
+
+    /* ---------- products ---------- */
+    function fillCatSelects() {
+      var opts = state.categories.map(function (c) { return '<option value="' + c.id + '">' + esc(P.t(c.en, c.bn)) + '</option>'; }).join("");
+      var cur = $("prod-cat").value;
+      $("prod-cat").innerHTML = '<option value="">' + esc(P.t("All categories", "সব ক্যাটাগরি")) + '</option>' + opts;
+      $("prod-cat").value = cur;
+      $("p-cat").innerHTML = opts;
+    }
+    function renderProducts() {
+      var q = $("prod-search").value.trim().toLowerCase(), cat = $("prod-cat").value;
+      var list = state.products.filter(function (p) {
+        return (!cat || p.cat === cat) && (!q || (p.en + " " + p.bn + " " + p.sku).toLowerCase().indexOf(q) >= 0);
+      });
+      $("prod-count").textContent = list.length + " of " + state.products.length;
+      $("prod-rows").innerHTML = list.length ? list.map(function (p) {
+        return "<tr><td><span class=\"thumb\" aria-hidden=\"true\">" + p.emoji + "</span></td>" +
+          "<td><b>" + esc(P.t(p.en, p.bn)) + "</b><br><span class=\"small muted\" lang=\"" + (P.settings.lang === "bn" ? "en" : "bn") + "\">" + esc(P.settings.lang === "bn" ? p.en : p.bn) + "</span>" +
+          (p.tax ? "" : " <span class=\"badge st-danger\">No tax category</span>") + "</td>" +
+          "<td class=\"mono\">" + p.sku + "</td><td>" + esc(catName(p.cat)) + "</td><td>" + p.station + "</td>" +
+          "<td class=\"r money\">" + moneyAdmin(p.price) + "</td>" +
+          "<td><label class=\"switch\" for=\"so-" + p.id + "\"><input type=\"checkbox\" id=\"so-" + p.id + "\" data-soldout=\"" + p.id + "\"" + (p.soldOut ? " checked" : "") + "> " +
+          (p.soldOut ? "<span class=\"badge st-danger\">SOLD OUT</span>" : "<span class=\"badge st-success\">Available</span>") + "</label></td>" +
+          "<td><button type=\"button\" class=\"btn\" data-edit=\"" + p.id + "\">Edit</button></td></tr>";
+      }).join("") : '<tr><td colspan="8"><p class="muted">No products match. Clear the filters or add a product.</p></td></tr>';
+    }
+    $("prod-search").addEventListener("input", renderProducts);
+    $("prod-cat").addEventListener("change", renderProducts);
+    $("prod-rows").addEventListener("change", function (e) {
+      var id = e.target.dataset.soldout; if (!id) return;
+      if (blocked()) { e.target.checked = !e.target.checked; return; }
+      var p = state.products.find(function (x) { return x.id === id; });
+      p.soldOut = e.target.checked;
+      P.toast(p.en + (p.soldOut ? " sold out on every channel now (cat_setSoldOut)" : " available again"));
+      renderProducts();
+    });
+    var editing = null;
+    function openProduct(p) {
+      editing = p;
+      $("dlg-product-title").textContent = p ? "Edit: " + p.en : "New product";
+      $("p-en").value = p ? p.en : ""; $("p-bn").value = p ? p.bn : "";
+      $("p-sku").value = p ? p.sku : "TK-" + String(state.products.length + 1).padStart(3, "0");
+      $("p-price").value = p ? (p.price / 100).toFixed(2) : "";
+      $("p-tax").value = p ? p.tax : "FOOD"; $("p-tax-err").hidden = true;
+      $("p-cat").value = p ? p.cat : state.categories[0].id;
+      $("p-station").value = p ? p.station : "KITCHEN";
+      ["veg", "spicy"].forEach(function (t) { $("tag-" + t).checked = !!(p && p.tags.indexOf(t) >= 0); });
+      var groups = p ? p.groups : [];
+      $("p-variants").innerHTML = (groups.indexOf("size") >= 0
+        ? '<span class="chip">Half · ' + moneyAdmin(p.price) + '</span><span class="chip">Full · ' + moneyAdmin(p.price + 18000) + '</span>'
+        : '<span class="chip">Regular · ' + (p ? moneyAdmin(p.price) : "—") + '</span>') + '<button type="button" class="btn" data-toast="Variant added (cat_createVariant)">+ Variant</button>';
+      $("p-groups").innerHTML = Object.keys(M.modifierGroups).map(function (k) {
+        var g = M.modifierGroups[k], on = groups.indexOf(k) >= 0;
+        return '<button type="button" class="chip" aria-pressed="' + on + '" data-toggle-pressed data-group="' + k + '">' + esc(g.en) + ' · ' + (g.min ? "required " : "optional ") + g.min + "–" + g.max + '</button>';
+      }).join("");
+      preview();
+      $("dlg-product").showModal();
+    }
+    function preview() {
+      $("p-preview-name").textContent = P.settings.lang === "bn" ? ($("p-bn").value || $("p-en").value) : $("p-en").value;
+      var v = parseFloat($("p-price").value); $("p-preview-price").textContent = isNaN(v) ? "—" : P.money(Math.round(v * 100));
+    }
+    ["p-en", "p-bn", "p-price"].forEach(function (id) { $(id).addEventListener("input", preview); });
+    $("prod-rows").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-edit]"); if (!b) return;
+      openProduct(state.products.find(function (p) { return p.id === b.dataset.edit; }));
+    });
+    $("btn-new-product").addEventListener("click", function () { if (!blocked()) openProduct(null); });
+    $("btn-p-save").addEventListener("click", function () {
+      if (blocked()) return;
+      var en = $("p-en").value.trim(), price = parseFloat($("p-price").value);
+      if (!en || isNaN(price)) { P.toast("Name (EN) and base price are required (VALIDATION_FAILED)"); return; }
+      var groups = Array.prototype.map.call(document.querySelectorAll("#p-groups [aria-pressed=true]"), function (b) { return b.dataset.group; });
+      var tags = ["veg", "spicy"].filter(function (t) { return $("tag-" + t).checked; });
+      if (editing) {
+        var oldPrice = editing.price;
+        Object.assign(editing, { en: en, bn: $("p-bn").value.trim() || en, price: Math.round(price * 100), tax: $("p-tax").value, cat: $("p-cat").value, station: $("p-station").value, groups: groups, tags: tags });
+        if (oldPrice !== editing.price) addChange("~", "Price", en + " " + moneyAdmin(oldPrice) + " → " + moneyAdmin(editing.price));
+        else addChange("~", "Product", en + " edited", editing.id);
+      } else {
+        var np = { id: "n" + Date.now(), cat: $("p-cat").value, en: en, bn: $("p-bn").value.trim() || en, price: Math.round(price * 100), station: $("p-station").value, tags: tags, groups: groups, emoji: "🍽", sku: $("p-sku").value, tax: $("p-tax").value, soldOut: false };
+        state.products.push(np); addChange("+", "Product", en + " / " + np.bn, np.id);
+      }
+      $("dlg-product").close(); renderProducts();
+      P.toast(P.t("Saved to the draft. Publish to send it to devices.", "খসড়ায় সংরক্ষিত। ডিভাইসে পাঠাতে প্রকাশ করুন।"));
+    });
+    $("btn-p-archive").addEventListener("click", function () {
+      if (!editing || blocked()) return;
+      state.products = state.products.filter(function (p) { return p !== editing; });
+      addChange("−", "Product", editing.en + " (archived)");
+      $("dlg-product").close(); renderProducts();
+      P.toast("Archived. Items on open orders stay on those orders.");
+    });
+
+    /* ---------- publish ---------- */
+    function branchCount() { return [$("pub-dhn").checked, $("pub-gls").checked].filter(Boolean).length; }
+    function renderPublish() {
+      $("current-version").textContent = "Current: v" + state.version + " (" + state.history[0].at + ")";
+      $("changes-title").textContent = P.t("Changes since v", "v") + state.version + P.t("", " থেকে পরিবর্তন") + " (" + draftCount() + ")";
+      $("change-list").innerHTML = draftCount() ? state.changes.map(function (c) {
+        return '<div class="change"><span class="sym" aria-label="' + (c.sym === "+" ? "added" : c.sym === "−" ? "removed" : "changed") + '">' + c.sym + '</span><span class="badge st-neutral">' + c.kind + '</span><span>' + esc(c.en) + '</span></div>';
+      }).join("") : '<p class="muted">No changes since v' + state.version + '. Publish is disabled.</p>';
+      var v = state.validated;
+      var btn = $("btn-publish");
+      btn.textContent = "Publish v" + (state.version + 1) + " to " + branchCount() + " branch" + (branchCount() === 1 ? "" : "es");
+      btn.disabled = !v || v.errors.length > 0 || !draftCount() || !branchCount();
+      $("publish-hint").textContent = !draftCount() ? "Nothing to publish." : !v ? "Validate first. Publishing with errors publishes nothing (FR-CAT-012 AC-2)." : v.errors.length ? "Fix the errors, then validate again." : "Ready. Warnings do not block publishing.";
+      $("history-rows").innerHTML = state.history.map(function (h, i) {
+        return "<tr><td class=\"num\">v" + h.v + (i === 0 ? ' <span class="badge st-success">LIVE</span>' : "") + "</td><td>" + h.at + "</td><td>" + h.by + "</td><td>" +
+          (i === 0 ? "" : '<button type="button" class="btn" data-rollback="' + h.v + '">Roll back to v' + h.v + "</button>") + "</td></tr>";
+      }).join("");
+      var paired = state.devices.filter(function (d) { return d.state === "ACTIVE"; }).length;
+      $("sync-line").textContent = "Devices on v" + state.version + ": " + paired + " / " + state.devices.length + " · KDS grill not paired (gets the version after pairing)";
+    }
+    ["pub-dhn", "pub-gls"].forEach(function (id) { $(id).addEventListener("change", renderPublish); });
+    $("btn-validate").addEventListener("click", function () {
+      if (blocked()) return;
+      var errors = state.products.filter(function (p) { return !p.tax; }).map(function (p) { return { text: p.en + " has no tax category", pid: p.id }; });
+      state.validated = { errors: errors, warnings: [{ text: "Dessert course items route to KITCHEN; station BAR has no KDS or printer test yet (EC-041)" }] };
+      $("validation").innerHTML =
+        '<p><b>' + (errors.length ? "✗ " + errors.length + " error" + (errors.length > 1 ? "s" : "") : "✓ No errors") + '</b> · ⚠ 1 warning</p>' +
+        errors.map(function (e) { return '<div class="issue st-danger"><span aria-hidden="true">✗</span><span class="grow">' + esc(e.text) + ' (CATALOG_PUBLISH_VALIDATION_FAILED)</span><button type="button" class="btn" data-fix="' + e.pid + '">Fix</button></div>'; }).join("") +
+        state.validated.warnings.map(function (w) { return '<div class="issue st-attention"><span aria-hidden="true">⚠</span><span class="grow">' + esc(w.text) + '</span></div>'; }).join("");
+      renderPublish();
+    });
+    $("validation").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-fix]"); if (!b) return;
+      try { P.show("products"); } catch (err) { /* history API unavailable: stay on page */ }
+      openProduct(state.products.find(function (p) { return p.id === b.dataset.fix; }));
+      $("p-tax-err").hidden = false; $("p-tax").focus();
+    });
+    $("btn-publish").addEventListener("click", function () {
+      if (blocked()) return;
+      $("publish-confirm-text").textContent = "Publish v" + (state.version + 1) + " with " + draftCount() + " changes to " + branchCount() + " branch(es)" + ($("when-at").checked ? " at " + $("when-time").value : " now") + "?";
+      $("dlg-publish").showModal();
+    });
+    $("btn-publish-confirm").addEventListener("click", function () {
+      state.version += 1;
+      state.history.unshift({ v: state.version, at: "21 Dec 14:20", by: "Owner 01" });
+      state.changes = []; state.validated = null;
+      $("validation").innerHTML = '<p class="muted">Not validated yet.</p>';
+      $("dlg-publish").close();
+      state.checklist[0].ok = true;
+      renderMenus(); renderPublish(); renderGoLive();
+      P.toast("v" + state.version + " published (catalog.version.published). Devices update within 60 s.");
+    });
+    $("history-rows").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-rollback]"); if (!b || blocked()) return;
+      state.version += 1;
+      state.history.unshift({ v: state.version, at: "21 Dec 14:25", by: "Owner 01 (rollback to v" + b.dataset.rollback + ")" });
+      renderPublish();
+      P.toast("Rollback creates v" + state.version + " with the content of v" + b.dataset.rollback + " (FR-CAT-012 AC-4)");
+    });
+
+    /* ---------- configuration ---------- */
+    function ruleRows(list, prefix) {
+      var tenantLevel = $("cfg-level").value === "tenant";
+      return list.map(function (r, i) {
+        var lockedHere = r.locked && !tenantLevel;
+        return "<tr><td><b>" + esc(r.label) + "</b><br><code class=\"small\">" + r.key + "</code>" + (r.proposed ? ' <span class="badge st-attention">Confirm with client</span>' : "") + "</td>" +
+          "<td class=\"num\">" + esc(r.eff) + "</td><td class=\"src\">" + r.src + (r.locked ? " 🔒" : "") + "</td>" +
+          "<td><label class=\"sr-only\" for=\"" + prefix + i + "\">Override " + esc(r.label) + "</label><input class=\"input\" id=\"" + prefix + i + "\" data-rule=\"" + prefix + i + "\" placeholder=\"inherit\"" + (lockedHere ? " disabled" : "") + "></td>" +
+          "<td>" + (lockedHere ? '<span class="small muted">Locked by owner (SETTING_LOCKED)</span>' : (tenantLevel ? '<button type="button" class="btn btn-ghost" data-lock="' + prefix + i + '" aria-label="' + (r.locked ? "Unlock " : "Lock ") + esc(r.label) + '">' + (r.locked ? "🔒" : "🔓") + "</button>" : "")) + "</td></tr>";
+      }).join("");
+    }
+    function renderConfig() {
+      $("channel-rows").innerHTML = state.channels.map(function (c, i) {
+        return "<tr><td><b>" + esc(c.en) + "</b><br><code class=\"small\">" + c.key + "</code></td>" +
+          "<td>" + (c.locked ? '<span class="badge st-neutral">🔒 ' + c.locked + '</span>' :
+            "<label class=\"switch\" for=\"chn-" + i + "\"><input type=\"checkbox\" id=\"chn-" + i + "\" data-channel=\"" + i + "\"" + (c.on ? " checked" : "") + "> " + (c.on ? "on" : "off") + "</label>") + "</td>" +
+          "<td>" + (c.extra ? "<code class=\"small\">" + c.extra + "</code>" : "—") + "</td><td class=\"src\">" + c.src + "</td>" +
+          "<td class=\"small\">" + (c.deps ? "✓ " + c.deps : "—") + "</td></tr>";
+      }).join("");
+      $("rule-rows").innerHTML = ruleRows(state.rules, "r");
+      $("offline-rows").innerHTML = ruleRows(state.offlineRules, "o");
+      $("hist-rows").innerHTML = state.hist.map(function (h) {
+        return "<tr><td>" + h.at + "</td><td>" + h.who + "</td><td><code class=\"small\">" + h.key + "</code></td><td class=\"num\">" + esc(h.ch) + "</td><td><button type=\"button\" class=\"btn\" data-toast=\"Roll back creates a new revision (cfg_rollbackSetting)\">Roll back</button></td></tr>";
+      }).join("");
+      $("drain-banner").hidden = !state.draining;
+    }
+    document.querySelector(".tabbar").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-tab]"); if (!b) return;
+      document.querySelectorAll(".tabbar [data-tab]").forEach(function (t) {
+        var on = t === b; t.setAttribute("aria-selected", String(on)); $("panel-" + t.dataset.tab).hidden = !on;
+      });
+    });
+    $("cfg-level").addEventListener("change", renderConfig);
+    $("channel-rows").addEventListener("change", function (e) {
+      var i = e.target.dataset.channel; if (i === undefined) return;
+      if (blocked()) { e.target.checked = !e.target.checked; return; }
+      var c = state.channels[+i];
+      if (!e.target.checked && c.key === "channel.qr.enabled") { state.draining = true; renderConfig(); P.toast("Drain started: open QR orders finish first (FR-CFG-014)"); return; }
+      c.on = e.target.checked; renderConfig();
+      P.toast(c.en + (c.on ? " enabled (dependencies checked)" : " disabled"));
+    });
+    $("btn-drain-cancel").addEventListener("click", function () { state.draining = false; renderConfig(); P.toast("Drain cancelled: QR stays on"); });
+    $("btn-drain-confirm").addEventListener("click", function () { state.draining = false; state.channels[2].on = false; renderConfig(); P.toast("QR disabled (config.enablement.disabled)"); });
+    document.querySelector('[data-step="config"]').addEventListener("click", function (e) {
+      var b = e.target.closest("[data-lock]"); if (!b || blocked()) return;
+      var list = b.dataset.lock[0] === "r" ? state.rules : state.offlineRules, r = list[+b.dataset.lock.slice(1)];
+      r.locked = !r.locked; renderConfig();
+      P.toast(r.key + (r.locked ? " locked for lower levels" : " unlocked"));
+    });
+    $("btn-cfg-save").addEventListener("click", function () {
+      if (blocked()) return;
+      var changed = 0;
+      document.querySelectorAll("[data-rule]").forEach(function (inp) {
+        if (!inp.value.trim()) return;
+        var list = inp.dataset.rule[0] === "r" ? state.rules : state.offlineRules, r = list[+inp.dataset.rule.slice(1)];
+        state.hist.unshift({ at: "21 Dec 14:30", who: "Owner 01", key: r.key, ch: r.eff + " → " + inp.value.trim() });
+        r.eff = inp.value.trim(); r.src = $("cfg-level").value; r.proposed = false; changed++;
+      });
+      renderConfig();
+      P.toast(changed ? changed + " setting(s) saved" + ($("eff-at").checked ? ", effective " + $("eff-time").value.replace("T", " ") : "") + " (config.settings.changed)" : "No overrides entered");
+    });
+
+    /* ---------- devices ---------- */
+    function renderDevices() {
+      $("device-usage").textContent = state.devices.length + " of " + state.planLimit + " devices (plan)";
+      $("device-rows").innerHTML = state.devices.map(function (d, i) {
+        var st = d.state === "ACTIVE" ? "st-success" : d.state === "PENDING" ? "st-attention" : d.state === "REVOKED" ? "st-danger" : "st-neutral";
+        return "<tr><td><b>" + esc(d.name) + "</b></td><td>" + d.mode + "</td><td>" + d.register + "</td><td><span class=\"badge " + st + "\">" + d.state + "</span></td><td>" + d.lastSeen + "</td><td class=\"num\">" + d.app + "</td><td>" +
+          (d.state === "REVOKED" ? "" : d.state === "PENDING" ? '<button type="button" class="btn" data-code="' + i + '">Show code</button>' : '<button type="button" class="btn btn-danger" data-revoke="' + i + '">Revoke…</button>') + "</td></tr>";
+      }).join("");
+    }
+    var timer = null, revoking = null, pairing = null;
+    /* checklist item 4 follows the device list: passes when no device is still PENDING */
+    function syncDeviceCheck() {
+      var pending = state.devices.filter(function (d) { return d.state === "PENDING"; });
+      state.checklist[3].ok = pending.length === 0;
+      state.checklist[3].why = pending.length ? pending.map(function (d) { return d.name; }).join(", ") + " still PENDING pairing" : "";
+    }
+    function newCode() {
+      var code = String(Math.floor(100000 + Math.random() * 900000));
+      $("pair-code").textContent = code;
+      $("code-box").hidden = false;
+      var left = 15 * 60;
+      clearInterval(timer);
+      var tick = function () {
+        var m = Math.floor(left / 60), s = left % 60;
+        $("pair-countdown").textContent = left > 0 ? "Expires in " + m + ":" + String(s).padStart(2, "0") : "Expired: get a new code";
+        if (left-- <= 0) clearInterval(timer);
+      };
+      tick(); timer = setInterval(tick, 1000);
+    }
+    $("btn-get-code").addEventListener("click", function () {
+      if (blocked()) return;
+      if (state.devices.length >= state.planLimit) { P.toast("LIMIT_REACHED: the plan allows " + state.planLimit + " devices"); return; }
+      pairing = { name: $("d-name").value || "New device", mode: $("d-mode").value, state: "PENDING", lastSeen: "—", app: "—", register: $("d-mode").value === "POS" ? "Bind after pairing" : "—" };
+      state.devices.push(pairing);
+      syncDeviceCheck(); renderDevices(); renderGoLive(); newCode();
+    });
+    $("btn-new-code").addEventListener("click", newCode);
+    $("btn-sim-pair").addEventListener("click", function () {
+      if (!pairing) return;
+      pairing.state = "ACTIVE"; pairing.lastSeen = "now"; pairing.app = "1.0.0";
+      clearInterval(timer); $("dlg-pair").close();
+      syncDeviceCheck(); renderDevices(); renderGoLive();
+      P.toast(pairing.name + " paired (org.device.paired)");
+    });
+    $("dlg-pair").addEventListener("close", function () { clearInterval(timer); $("code-box").hidden = true; });
+    $("btn-add-device").addEventListener("click", function (e) { if (state.offline) { e.stopPropagation(); } });
+    $("device-rows").addEventListener("click", function (e) {
+      var c = e.target.closest("[data-code]");
+      if (c) { if (blocked()) return; pairing = state.devices[+c.dataset.code]; $("dlg-pair").showModal(); newCode(); return; }
+      var r = e.target.closest("[data-revoke]"); if (!r || blocked()) return;
+      revoking = state.devices[+r.dataset.revoke];
+      $("rv-target").textContent = revoking.name; $("rv-name").value = ""; $("rv-reason").value = "";
+      $("btn-revoke-confirm").disabled = true; $("dlg-revoke").showModal();
+    });
+    function revokeReady() { $("btn-revoke-confirm").disabled = !(revoking && $("rv-reason").value && $("rv-name").value.trim() === revoking.name); }
+    $("rv-name").addEventListener("input", revokeReady); $("rv-reason").addEventListener("change", revokeReady);
+    $("btn-revoke-confirm").addEventListener("click", function () {
+      revoking.state = "REVOKED"; revoking.lastSeen = "revoked 14:32";
+      $("dlg-revoke").close(); syncDeviceCheck(); renderDevices(); renderGoLive();
+      P.toast(revoking.name + " revoked (org.device.revoked). Audited with reason.");
+    });
+
+    /* ---------- go-live ---------- */
+    function renderGoLive() {
+      var live = state.mode === "LIVE";
+      $("mode-badge").className = "badge " + (live ? "st-success" : "st-attention");
+      $("mode-badge").textContent = live ? "Mode: LIVE" : "Mode: TRAINING (since 15 Dec)";
+      $("training-banner").hidden = live;
+      var done = state.checklist.filter(function (c) { return c.ok; }).length;
+      $("onb-progress").textContent = "Onboarding: " + (done + 1) + " of 10 steps done";
+      $("onb-track").innerHTML = new Array(10).fill(0).map(function (_, i) { return '<span class="' + (i <= done ? "on" : "") + '"></span>'; }).join("");
+      $("checklist").innerHTML = state.checklist.map(function (c, i) {
+        return '<div class="check-item"><span class="mark ' + (c.ok ? "ok" : "no") + '" aria-hidden="true">' + (c.ok ? "✓" : "✗") + '</span>' +
+          '<span><b>' + (i + 1) + ". " + esc(c.en) + '</b><br><span class="small ' + (c.ok ? "muted" : "error-text") + '">' + (c.ok ? "Passed" : "Missing: " + esc(c.why)) + '</span></span>' +
+          (c.ok ? '<span class="badge st-success">PASS</span>' : c.fix === "test-print" ? '<button type="button" class="btn" data-test-print="' + i + '">Test print</button>' : '<button type="button" class="btn" data-go="' + c.fix + '">Fix</button>') + '</div>';
+      }).join("");
+      var allOk = state.checklist.every(function (c) { return c.ok; });
+      var btn = $("btn-golive");
+      btn.textContent = live ? "Branch is LIVE" : "Go live";
+      btn.disabled = live || !allOk;
+      $("btn-return").hidden = !live;
+      $("golive-hint").textContent = live ? "Return to training needs OWNER approval and no open shift." : allOk ? "All items pass." : "Disabled until all items pass (GO_LIVE_CHECKLIST_INCOMPLETE).";
+    }
+    $("checklist").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-test-print]"); if (!b || blocked()) return;
+      state.checklist[+b.dataset.testPrint].ok = true; renderGoLive();
+      P.toast("Test page printed on KOT-Bar; marked as tested");
+    });
+    $("btn-golive").addEventListener("click", function () {
+      if (blocked()) return;
+      $("golive-purge-note").textContent = $("purge-now").checked ? "42 training orders will be purged (audited purge path)." : "Training orders are kept for 30 days, then purged.";
+      $("dlg-golive").showModal();
+    });
+    $("btn-golive-confirm").addEventListener("click", function () {
+      state.mode = "LIVE"; $("dlg-golive").close(); renderGoLive();
+      P.toast("Dhanmondi is LIVE (org.branch.went_live)");
+    });
+    $("btn-return").addEventListener("click", function () { if (!blocked()) $("dlg-return").showModal(); });
+    $("btn-return-confirm").addEventListener("click", function () {
+      if ($("ret-pin").value.length < 4) { P.toast("Owner PIN required (approval)"); return; }
+      state.mode = "TRAINING"; $("ret-pin").value = ""; $("dlg-return").close(); renderGoLive();
+      P.toast("Returned to training (org.branch.returned_to_training)");
+    });
+
+    /* ---------- wiring ---------- */
+    $("conn-toggle").addEventListener("change", function (e) { state.offline = e.target.checked; applyOffline(); });
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest("[aria-disabled=true]");
+      if (b && state.offline) { e.stopImmediatePropagation(); e.preventDefault(); P.toast(P.t("Needs connection", "সংযোগ দরকার")); }
+    }, true);
+    document.addEventListener("proto:show", function (e) { syncNav(e.detail); });
+    function renderAll() { syncDeviceCheck(); renderDashboard(); fillCatSelects(); renderMenus(); renderProducts(); renderPublish(); renderConfig(); renderDevices(); renderGoLive(); applyOffline(); }
+    document.addEventListener("proto:lang", renderAll);
+    document.addEventListener("DOMContentLoaded", function () { renderAll(); syncNav((document.querySelector("section.active") || {}).dataset ? document.querySelector("section.active").dataset.step : "dashboard"); });
+  })();
+  </script>
+</body>
+</html>

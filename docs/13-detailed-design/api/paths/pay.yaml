@@ -647,7 +647,7 @@
     description: List refunds
     x-fr-ids:
       - FR-PAY-010
-    x-permission: billing.invoice.view
+    x-permission: payments.refund.view
     x-idempotent: false
     x-audited: false
     parameters:
@@ -707,7 +707,7 @@
     description: Get a refund
     x-fr-ids:
       - FR-PAY-010
-    x-permission: billing.invoice.view
+    x-permission: payments.refund.view
     x-idempotent: false
     x-audited: false
     parameters:

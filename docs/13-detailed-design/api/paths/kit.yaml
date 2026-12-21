@@ -476,7 +476,7 @@
       - deviceToken: []
     x-fr-ids:
       - FR-KIT-006
-    x-permission: kitchen.ticket.reprint
+    x-permission: kitchen.print_queue.manage
     x-idempotent: true
     x-audited: true
     x-offline: lan
@@ -510,7 +510,7 @@
       - deviceToken: []
     x-fr-ids:
       - FR-KIT-006
-    x-permission: kitchen.ticket.reprint
+    x-permission: kitchen.print_queue.manage
     x-idempotent: true
     x-audited: true
     x-offline: lan
@@ -549,7 +549,7 @@
       - FR-TKW-002
       - FR-TKW-003
       - FR-TKW-006
-    x-permission: fulfillment.pickup.collect
+    x-permission: fulfillment.pickup.view
     x-idempotent: false
     x-audited: false
     parameters:
@@ -583,7 +583,7 @@
       - FR-TKW-002
       - FR-TKW-004
       - FR-TKW-006
-    x-permission: fulfillment.pickup.collect
+    x-permission: fulfillment.pickup.view
     x-idempotent: false
     x-audited: false
     parameters:

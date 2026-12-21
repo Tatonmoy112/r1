@@ -1,6 +1,6 @@
 # Permissions Matrix
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [catalog](README.md) · [FR-IAM](functional/FR-IAM.md) · [stakeholders-and-roles](../03-business-domain/stakeholders-and-roles.md) · [security-architecture](../07-architecture/security-architecture.md) · [ADR-012](../11-adr/ADR-012-authentication-devices-pin.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](README.md) · [FR-IAM](functional/FR-IAM.md) · [stakeholders-and-roles](../03-business-domain/stakeholders-and-roles.md) · [security-architecture](../07-architecture/security-architecture.md) · [ADR-012](../11-adr/ADR-012-authentication-devices-pin.md)
 
 ## 1. Principles [Proposed]
 
@@ -26,6 +26,8 @@ Legend: **Sens** = sensitive (audited with before/after) · **Reason** = reason 
 | `platform.support.request_access` | Request a support access grant | Y | Y | N |
 | `platform.support.access` | Use an approved grant (time-boxed) | Y | Y | N |
 | `platform.ops.view` | Platform operations dashboard | N | N | N |
+| `platform.user.manage` | Manage platform staff accounts and their MFA | Y | Y | N |
+| `platform.agent_release.manage` | Publish and roll out signed edge-agent releases | Y | Y | N |
 
 ### 2.2 Organization (ORG)
 | Permission | Description | Sens | Reason | Ovr |
@@ -60,9 +62,11 @@ Legend: **Sens** = sensitive (audited with before/after) · **Reason** = reason 
 ### 2.5 Catalog (CAT) and Pricing (PRC)
 | Permission | Description | Sens | Reason | Ovr |
 |---|---|---|---|---|
+| `catalog.view` | Read the catalog: drafts, versions and publications (all staff roles) | N | N | N |
 | `catalog.item.manage` | Products, variants, modifiers, categories, menus (draft) | N | N | N |
 | `catalog.publish` | Publish a catalog version to branches | Y | N | N |
 | `catalog.availability.toggle_sold_out` | Sold-out (86) toggle | N | N | Y |
+| `pricing.view` | Read tax categories and profiles, price lists, charge rules and pricing snapshots | N | N | N |
 | `pricing.price.manage` | Price lists and base prices | Y | N | N |
 | `pricing.tax.manage` | Tax categories and rates | Y | Y | N |
 | `pricing.charge.manage` | Service, packaging and delivery charges | Y | N | N |
@@ -84,7 +88,9 @@ Legend: **Sens** = sensitive (audited with before/after) · **Reason** = reason 
 | `ordering.order.merge_split` | Merge or split orders | N | N | N |
 | `ordering.order.view_all_branch` | View all orders in the branch (not only own) | N | N | N |
 | `ordering.order.override_schedule` | Sell an item outside its menu schedule window | Y | Y | Y |
+| `dining.floor.view` | View the live floor (tables, sessions, assigned waiters) | N | N | N |
 | `dining.session.open_close` | Open and close dining sessions | N | N | N |
+| `dining.session.request_bill` | Request the bill for a session (staff side) | N | N | N |
 | `dining.session.transfer_combine` | Transfer or combine tables | N | N | N |
 | `dining.session.reassign_waiter` | Reassign waiter or section | N | N | N |
 | `dining.service_request.handle` | Acknowledge and resolve service requests | N | N | N |
@@ -97,6 +103,8 @@ Legend: **Sens** = sensitive (audited with before/after) · **Reason** = reason 
 | `kitchen.ticket.recall` | Recall tickets | N | N | N |
 | `kitchen.ticket.reprint` | Reprint KOT | Y | N | N |
 | `kitchen.item.mark_served` | Mark served | N | N | N |
+| `kitchen.print_queue.manage` | Retry or cancel queued print jobs | Y | N | N |
+| `fulfillment.pickup.view` | View the pickup queue | N | N | N |
 | `fulfillment.pickup.collect` | Mark takeaway collected | N | N | N |
 | `fulfillment.pickup.early_handover` | Hand over before READY | Y | Y | Y |
 | `fulfillment.pickup.override_payment_timing` | Release prepaid order before payment | Y | Y | Y |
@@ -113,17 +121,22 @@ Legend: **Sens** = sensitive (audited with before/after) · **Reason** = reason 
 | `billing.receipt.reprint` | Reprint receipt or invoice | Y | N | Y |
 | `billing.invoice.view` | View invoices and credit notes | N | N | N |
 | `billing.invoice.edit_buyer` | Add buyer name/BIN before issue | N | N | N |
+| `billing.invoice_series.manage` | Start an invoice sub-series after a lost counter (manager action) | Y | Y | N |
+| `billing.invoice_number.resolve` | Explain or resolve an invoice-number exception (gap, duplicate) | Y | Y | N |
 | `payments.payment.capture` | Capture payments | Y | N | N |
 | `payments.payment.void` | Void a payment (own open shift, before invoice) | Y | Y | Y |
 | `payments.refund.request` | Request a refund | Y | Y | Y |
 | `payments.refund.approve` | Approve a refund (within limit) | Y | Y | — |
+| `payments.refund.view` | View refunds and their status | N | N | N |
 | `payments.mfs.verify` | Mark MFS payments verified | Y | N | N |
 | `payments.method.configure` | Configure payment methods | Y | N | N |
 | `cash.shift.open` / `cash.shift.close` | Open or close own shift | N | N | N |
 | `cash.shift.approve_variance` | Approve shift variance | Y | Y | — |
 | `cash.movement.paid_in` / `cash.movement.paid_out` | Paid-in / paid-out | Y | Y | Y |
+| `cash.movement.correct` | Correct a recorded cash movement with a reversing entry | Y | Y | N |
 | `cash.drawer.no_sale` | Open drawer without a sale | Y | Y | Y |
 | `cash.report.x` / `cash.report.z` | X and Z reports | N | N | N |
+| `cash.business_day.open` | Open the business day | Y | N | N |
 | `cash.business_day.close` | Close the business day | Y | N | N |
 | `cash.register.manage` | Manage registers | N | N | N |
 
@@ -135,6 +148,7 @@ Legend: **Sens** = sensitive (audited with before/after) · **Reason** = reason 
 | `customers.profile.view_pii` | View full phone/email (otherwise masked) | Y | N | N |
 | `customers.data.export` | Export personal data | Y | Y | N |
 | `customers.data.erase` | Execute an erasure request | Y | Y | N |
+| `customers.data_request.manage` | Receive, verify and reject personal-data requests | Y | Y | N |
 | `reports.sales.view` | Sales reports | N | N | N |
 | `reports.financial.view` | VAT and reconciliation reports | Y | N | N |
 | `reports.dashboard.view` | Owner dashboard | N | N | N |
@@ -166,6 +180,7 @@ Added in the documentation QA pass (2026-12-21) so that this catalog is the **si
 | `config.setting.view` | Configuration (read effective config) | R1 | [FR-CFG](functional/FR-CFG.md) |
 | `config.setting.lock` | Configuration (lock key for lower levels) | R1 | [FR-CFG](functional/FR-CFG.md) |
 | `catalog.product.manage` · `catalog.menu.manage` · `catalog.modifier.manage` | Fine-grained split of `catalog.item.manage` | R1 | [FR-CAT](functional/FR-CAT.md) |
+| `catalog.import` · `catalog.export` | Catalog bulk import/export (FR-CAT-014) | R2 | [FR-CAT](functional/FR-CAT.md) |
 | `pricing.service_charge.waive` | Pricing (charges) | R1 | [FR-PRC](functional/FR-PRC.md) |
 | `pricing.coupon.manage` | Pricing (coupons) | R2 | [FR-PRC](functional/FR-PRC.md) |
 | `pricing.promotion.manage` | Pricing (promotions) | R3 | [FR-PRC](functional/FR-PRC.md) |
@@ -230,7 +245,7 @@ Group columns:
 | PLATFORM_SUPPORT | view | via grant | — | via grant | — | — | — | — | — | — | — | — | — | — | — | via grant | view | view |
 | PLATFORM_FINANCE | subs | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | OWNER | — | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | view | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| ORG_ADMIN | — | ✓ | ✓ | ✓ | ✓ | view | — | view | view | view | — | — | — | — | ✓ | ✓ | ✓ | view |
+| ORG_ADMIN | — | ✓ | ✓ | ✓ | ✓ | view | — | view | view | view | — | — | — | — | view (no export) | view (no export) | ✓ | view |
 | BRANCH_MANAGER | — | ✓ (branch) | users (branch) | branch | sold-out, publish | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ approve | ✓ | ✓ | view | — | ✓ |
 | SUPERVISOR | — | — | — | — | sold-out | ✓ | L / O | ✓ | ✓ | ✓ | ✓ | L / O | S + approve L | — | shift | — | — | view |
 | CASHIER | — | — | — | — | — | ✓ | L | view, open | view | ✓ | ✓ | request | S | — | X/Z (S) | — | — | — |
@@ -246,6 +261,11 @@ Group columns:
 | GUEST_CUSTOMER / REGISTERED_CUSTOMER | — | — | — | — | — | own (QR/online, token-bound) | own (cancel before accept, R2) | own session requests | — | view own bill | own payments (R2) | — | — | — | — | — | — | — |
 
 Notes:
+- **CR-003 (CR-C12, CR-C19), decided 2026-12-21 with APR-007:**
+  - `catalog.publish` is granted to BRANCH_MANAGER for their own branches, as this matrix said (FR-CAT updated).
+  - ORG_ADMIN gets **no** `reports.export` and **no** `audit.log.export`, as the owning FRs say; exports stay with OWNER, ACCOUNTANT (reports) and AUDITOR (audit log).
+  - The 16 permissions added by CR-003 are granted by the role templates as in the [seed](../13-detailed-design/data-model/seed.md#3-role-templates): `catalog.view` to every staff role; `pricing.view` to ORG_ADMIN, BRANCH_MANAGER, ACCOUNTANT, AUDITOR; `dining.floor.view` to BRANCH_MANAGER, SUPERVISOR, CASHIER, WAITER, HOST, AUDITOR; `dining.session.request_bill` to BRANCH_MANAGER, SUPERVISOR, CASHIER, WAITER; `fulfillment.pickup.view` to BRANCH_MANAGER, SUPERVISOR, CASHIER, EXPO, PACKER; `kitchen.print_queue.manage` to BRANCH_MANAGER, SUPERVISOR, CASHIER, KITCHEN_MANAGER; `billing.invoice_series.manage` to ORG_ADMIN, BRANCH_MANAGER; `billing.invoice_number.resolve` to BRANCH_MANAGER, ACCOUNTANT; `payments.refund.view` to ORG_ADMIN, BRANCH_MANAGER, SUPERVISOR, CASHIER, ACCOUNTANT, AUDITOR; `cash.business_day.open` and `cash.movement.correct` to BRANCH_MANAGER, SUPERVISOR; `customers.data_request.manage` to ORG_ADMIN. OWNER holds every tenant permission. `catalog.import`/`catalog.export` are R2.
+  - **Platform roles map to permissions in code**, not in data (`plt.platform_user.platform_role`); §2.1 lists the permissions that code uses, including `platform.user.manage` and `platform.agent_release.manage`.
 - WAITER **PAY = config, default off** **[Confirmed Q-210]**: in R1 the waiter brings the bill folder to the cashier, who settles it. Waiters capture payments only if the tenant enables `payments.payment.capture` for waiters (FR-WTR-010).
 - WAITER discounts: **request only** (`pricing.discount.request`); a SUPERVISOR or BRANCH_MANAGER approves **[Confirmed Q-228]**.
 
@@ -286,3 +306,9 @@ Reason codes are always required for these actions (OSC-08). An OWNER may raise 
 - **Q-228 — Answered 2026-12-21:** waiters request discounts only.
 - **Q-210 — Answered 2026-12-21:** waiter payment capture is config-off by default.
 - **Q-104 — Answered 2026-12-21:** owner/manager self-approval allowed by default, audited and flagged (SoD-1 exception).
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C12/C19 16 permissions added; catalog.publish and export grants decided | CR-003 / APR-007 |

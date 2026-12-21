@@ -1,6 +1,6 @@
 # Architecture Overview
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [bounded-contexts](../06-domain-model/bounded-contexts.md), [data-flow](data-flow.md), [multi-tenancy-and-config](multi-tenancy-and-config.md), [realtime](realtime.md), [offline-and-sync](offline-and-sync.md), [security-architecture](security-architecture.md), [integrations-and-hardware](integrations-and-hardware.md), [deployment-and-infrastructure](deployment-and-infrastructure.md), [tech-stack](../08-tech-stack/tech-stack.md), [ADR index](../11-adr/README.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [bounded-contexts](../06-domain-model/bounded-contexts.md), [data-flow](data-flow.md), [multi-tenancy-and-config](multi-tenancy-and-config.md), [realtime](realtime.md), [offline-and-sync](offline-and-sync.md), [security-architecture](security-architecture.md), [integrations-and-hardware](integrations-and-hardware.md), [deployment-and-infrastructure](deployment-and-infrastructure.md), [tech-stack](../08-tech-stack/tech-stack.md), [ADR index](../11-adr/README.md)
 
 Everything in this document is **[Proposed]** unless tagged otherwise. It becomes binding once the baseline is approved.
 
@@ -210,10 +210,19 @@ These codes are stable and part of every API version. Context-specific codes (e.
 | `IDEMPOTENCY_KEY_REUSED` | 422 | The key was already used with a different request body |
 | `REQUEST_IN_PROGRESS` | 409 | The same key is still being processed; retry with the same key after `Retry-After` |
 | `MODULE_NOT_ENABLED` | 403 | The tenant is entitled but the module/feature is not enabled at this level (configuration) |
-| `NOT_ENTITLED` | 403 | The tenant's plan does not include the module or a cap is reached (FR-PLT-006) |
+| `NOT_ENTITLED` | 403 | The tenant's plan does not include the module (FR-PLT-006). A numeric plan cap is the context code `LIMIT_REACHED` (403) |
 | `SESSION_CLOSED` | 410 | The dining session or staff session is closed; QR guests must rescan or call staff |
 | `UPGRADE_REQUIRED` | 426 | The device app version is below the supported minimum (NFR-UPG-002) |
 | `VERSION_CONFLICT` | 409 | Optimistic-concurrency mismatch; the response carries the current version |
+| `INVALID_TRANSITION` | 409 | The resource's current state does not allow the action ([state-machines](../06-domain-model/state-machines.md)); a context may use a more specific `<NOUN>_INVALID_TRANSITION` |
+| `VALIDATION_FAILED` | 400 | Body or parameters invalid; `details` lists the fields |
+| `UNAUTHENTICATED` | 401 | No valid session or token |
+| `PERMISSION_DENIED` | 403 | Missing permission or branch scope |
+| `NOT_FOUND` | 404 | No such resource for this tenant (also returned for another tenant's IDs) |
+| `RATE_LIMITED` | 429 | Too many requests; `Retry-After` given (NFR-SEC-006) |
+| `SERVICE_UNAVAILABLE` | 503 | A dependency is unavailable; devices switch to offline mode |
+
+The last seven codes were added by CR-003 to match the API contract ([api-guide §4.1](../13-detailed-design/api/api-guide.md#41-platform-error-codes)).
 
 ## 8. Quality-attribute scenarios
 
@@ -245,3 +254,9 @@ These codes are stable and part of every API version. Context-specific codes (e.
 
 - **[Open Q-300]** Will any client (e.g. a large chain or hotel group) contractually require a dedicated database or region? This affects the tenancy-tier option in [multi-tenancy-and-config](multi-tenancy-and-config.md).
 - **[Open Q-301]** Expected tenant/branch/device counts for the first 24 months, to confirm NFR-SCAL-001 sizing.
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C21 platform error codes extended; CR-C20 NOT_ENTITLED vs LIMIT_REACHED | CR-003 / APR-007 |

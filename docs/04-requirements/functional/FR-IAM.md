@@ -1,6 +1,6 @@
 # FR-IAM — Identity & Access
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [permissions-matrix](../permissions-matrix.md) · [stakeholders-and-roles](../../03-business-domain/stakeholders-and-roles.md) · [security-architecture](../../07-architecture/security-architecture.md) · [ADR-012](../../11-adr/ADR-012-authentication-devices-pin.md) · [FR-EMP](FR-EMP.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [permissions-matrix](../permissions-matrix.md) · [stakeholders-and-roles](../../03-business-domain/stakeholders-and-roles.md) · [security-architecture](../../07-architecture/security-architecture.md) · [ADR-012](../../11-adr/ADR-012-authentication-devices-pin.md) · [FR-EMP](FR-EMP.md)
 
 ## 1. Scope
 
@@ -76,7 +76,7 @@
   - Authorization resolves permission ∧ scope.
   - Queries are automatically filtered to scope (BR-IAM-007), and RLS adds a defense in depth by tenant.
 - **Acceptance criteria:**
-  - AC-1: Given a BRANCH_MANAGER scoped to Branch A, when they request Branch B's orders or settings, then `FORBIDDEN`, and Branch B data is absent from list endpoints.
+  - AC-1: Given a BRANCH_MANAGER scoped to Branch A, when they request Branch B's orders or settings, then `PERMISSION_DENIED`, and Branch B data is absent from list endpoints.
   - AC-2: Given a user with CASHIER at Branches A and B, then their PIN works on devices of A and B only.
 - **Business rules:** BR-IAM-007
 - **Depends on:** FR-IAM-005, NFR-SEC-001
@@ -142,7 +142,7 @@
 ### FR-IAM-009 — Multi-factor authentication for tenant owners and platform users
 `Release: R2 · Priority: P1 · Status: [Proposed]`
 - **Story:** As an OWNER, I want MFA on my account, because it controls money and data.
-- **Details:** TOTP authenticator apps, SMS OTP as a fallback ([Open Q-171] SMS cost), recovery codes. Mandatory for platform users (R1 recommended), and for OWNER and ORG_ADMIN in R2. Detail when planned.
+- **Details:** TOTP authenticator apps, SMS OTP as a fallback ([Open Q-171] SMS cost), recovery codes. Mandatory for platform users from R1 (FR-IAM-012, CR-003), and for OWNER and ORG_ADMIN in R2. Detail when planned.
 - **Acceptance criteria:**
   - AC-1: Given MFA enrolled, then login requires a valid TOTP.
 - **Business rules:** BR-IAM-013
@@ -179,12 +179,12 @@
 - **Story:** As a PLATFORM_SUPER_ADMIN, I want platform staff accounts managed separately, so that they can never accidentally act as tenant users.
 - **Details:**
   - Separate user store and login domain (platform console). Roles: PLATFORM_SUPER_ADMIN, PLATFORM_SUPPORT, PLATFORM_FINANCE.
-  - MFA mandatory for platform users from R1 (proposed).
+  - MFA (TOTP) mandatory for every platform user from R1 [Confirmed CR-003]; tenant-user MFA stays R2 (FR-IAM-009).
   - No tenant data access without a support grant (FR-PLT-011).
 - **Acceptance criteria:**
   - AC-1: Given a platform user, when they try to log into a tenant admin, then it fails (different realm).
-  - AC-2: Given PLATFORM_SUPPORT without a grant, when requesting tenant data, then `FORBIDDEN`.
-- **Business rules:** BR-IAM-016
+  - AC-2: Given PLATFORM_SUPPORT without a grant, when requesting tenant data, then `PERMISSION_DENIED`.
+- **Business rules:** BR-IAM-013, BR-IAM-016
 - **Depends on:** FR-PLT-011
 
 ### FR-IAM-013 — Staff profile (employee code, contact, branch assignments, active status)
@@ -216,7 +216,7 @@
 | BR-IAM-010 | Approvals are single-use and bound to the command hash. | [Proposed] | FR-IAM-006 |
 | BR-IAM-011 | Password: ≥10 chars, blocklist check, lockout after 5 failures. | [Proposed] | FR-IAM-007 |
 | BR-IAM-012 | Deactivating a user revokes all their sessions. | [Proposed] | FR-IAM-008 |
-| BR-IAM-013 | MFA mandatory for platform users and tenant owners (R2). | [Proposed] | FR-IAM-009 |
+| BR-IAM-013 | MFA mandatory for platform users from R1 (FR-IAM-012) and for tenant owners from R2 (FR-IAM-009). | [Confirmed CR-003] | FR-IAM-009, FR-IAM-012 |
 | BR-IAM-014 | OTP: 6 digits, 5-minute validity, 3 attempts, send rate-limited. | [Proposed] | FR-IAM-010 |
 | BR-IAM-015 | Guest identity is limited to the session/order; no account without opt-in. | [Proposed] | FR-IAM-011 |
 | BR-IAM-016 | Platform and tenant identities are separate realms. | [Proposed] | FR-IAM-012 |
@@ -246,3 +246,9 @@
 |---|---|
 | Q-170 | Must staff PINs be unique within a branch (enables "PIN-only" login without selecting a name), or do staff select their name first and then enter a PIN? |
 | Q-171 | Is SMS OTP acceptable as an MFA fallback given cost, or authenticator app only? |
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C04 platform-staff MFA in R1; CR-C20 ACs aligned to the error catalog | CR-003 / APR-007 |

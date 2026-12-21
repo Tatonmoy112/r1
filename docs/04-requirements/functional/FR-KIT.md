@@ -1,6 +1,6 @@
 # FR-KIT — Kitchen & Fulfillment
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [bounded-contexts](../../06-domain-model/bounded-contexts.md) · [state-machines](../../06-domain-model/state-machines.md) · [FR-ORD](FR-ORD.md) · [FR-INT](FR-INT.md) · [FR-SYN](FR-SYN.md) · [realtime](../../07-architecture/realtime.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [bounded-contexts](../../06-domain-model/bounded-contexts.md) · [state-machines](../../06-domain-model/state-machines.md) · [FR-ORD](FR-ORD.md) · [FR-INT](FR-INT.md) · [FR-SYN](FR-SYN.md) · [realtime](../../07-architecture/realtime.md)
 
 ## 1. Scope
 
@@ -78,7 +78,7 @@ The kitchen **does not care which channel** created an order. Channel, table or 
 ### FR-KIT-004 — Recall a bumped ticket
 `Release: R1 · Priority: P0 · Status: [Proposed]`
 - **Story:** As KITCHEN_STAFF, I want to recall a ticket I bumped by mistake, so that it is not lost.
-- **Details:** A "recent" list shows tickets bumped within the configurable recall window (default 30 min **[Proposed]**). Recall moves the ticket DONE → RECALLED → IN_PROGRESS and reverts its items to PREPARING. Items already SERVED are not reverted.
+- **Details:** A "recent" list shows tickets bumped within the configurable recall window (`kitchen.recall_window_minutes`, default 30 min **[Proposed]**). Recall moves the ticket DONE → RECALLED → IN_PROGRESS and reverts its items to PREPARING. Items already SERVED are not reverted.
 - **Acceptance criteria:**
   - AC-1: Given a ticket bumped 5 minutes ago, when it is recalled, then it reappears in the queue with its original elapsed time and a "recalled" marker.
   - AC-2: Given an item already SERVED, when the ticket is recalled, then that item stays SERVED.
@@ -101,7 +101,7 @@ The kitchen **does not care which channel** created an order. Channel, table or 
 `Release: R1 · Priority: P0 · Status: [Proposed]`
 - **Story:** As a BRANCH_MANAGER, I want stations without screens to receive printed tickets, and printing as a backup when a KDS fails, so that kitchen operations never stop.
 - **Details:**
-  - Each station's mode is set in Configuration: KDS_ONLY, PRINT_ONLY or KDS_AND_PRINT.
+  - Each station's mode (`org.station.output_mode`) is set in Configuration: KDS_ONLY, PRINT_ONLY or KDS_AND_PRINT.
   - Print jobs go to the edge agent spooler (FR-SYN-005) and use the KOT template (FR-CFG-009).
   - Each print job has an ID derived from the ticket ID and its version, so a retry never prints a duplicate unless someone explicitly asks for a reprint.
   - Reprints are labelled "REPRINT".
@@ -157,7 +157,7 @@ The kitchen **does not care which channel** created an order. Channel, table or 
 ### FR-KIT-011 — Duplicate-ticket prevention (idempotent ticket per order round and station)
 `Release: R1 · Priority: P0 · Status: [Proposed]`
 - **Story:** As a KITCHEN_MANAGER, I want each round to produce one ticket per station even under retries, so that food is never prepared twice.
-- **Details:** The ticket identity is deterministic: `(order_id, round_no, station_id)` has a unique constraint. Event consumers are idempotent (they record processed event IDs). Relayed offline commands are deduplicated by command ID (FR-SYN-003).
+- **Details:** The ticket identity is deterministic: `(order_id, fire_no, station_id)` has a unique constraint. Event consumers are idempotent (they record processed event IDs). Relayed offline commands are deduplicated by command ID (FR-SYN-003).
 - **Acceptance criteria:**
   - AC-1: Given the same `ItemsFired` event is delivered twice, then exactly one ticket exists.
   - AC-2: Given an offline-created round that is later replayed to the cloud, then the cloud does not create a second ticket for it.
@@ -243,7 +243,7 @@ The kitchen **does not care which channel** created an order. Channel, table or 
 | BR-KIT-014 | The customer display shows only the token and optionally a first name; no phone numbers or amounts | [Proposed] | FR-KIT-013 |
 
 ## 4. Data touched
-KitchenTicket (id, tenant_id, branch_id, order_id, round_no, station_id, status, priority, created_at, version), TicketItem (order_item_id, qty, display snapshot, routing snapshot, status, timestamps), PrintJob (job_id, printer_id, payload ref, status, attempts). Reads Station, Device and Printer from ORG.
+KitchenTicket (id, tenant_id, branch_id, order_id, fire_no, station_id, status, priority, created_at, version), TicketItem (order_item_id, qty, display snapshot, routing snapshot, status, timestamps), PrintJob (job_id, printer_id, payload ref, status, attempts). Reads Station, Device and Printer from ORG.
 
 ## 5. Permissions introduced
 
@@ -260,3 +260,9 @@ KitchenTicket (id, tenant_id, branch_id, order_id, round_no, station_id, status,
 ## 6. Open questions
 - **Q-200:** Should mains auto-fire after a configurable delay, or always be fired manually by the waiter, for the pilot?
 - **Q-201 — Answered 2026-12-21:** no direct printing from POS devices in R1 (needs a native shell, Q-009 R3); mitigations are UPS, watchdog/auto-restart and a spare appliance (FR-KIT AC-3/AC-4 above) [Confirmed Q-201].
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C17 ticket key `fire_no` (was round_no); CR-C24 station output mode and recall window setting | CR-003 / APR-007 |

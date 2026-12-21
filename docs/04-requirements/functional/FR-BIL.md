@@ -1,6 +1,6 @@
 # FR-BIL — Billing (Checks, Splits, Invoices, Receipts)
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-PAY](FR-PAY.md) · [FR-PRC](FR-PRC.md) · [FR-DIN](FR-DIN.md) · [bangladesh-context](../../03-business-domain/bangladesh-context.md) · [06-split-bill-and-payment](../../05-workflows/06-split-bill-and-payment.md) · [ADR-009](../../11-adr/ADR-009-money-snapshots-append-only.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-PAY](FR-PAY.md) · [FR-PRC](FR-PRC.md) · [FR-DIN](FR-DIN.md) · [bangladesh-context](../../03-business-domain/bangladesh-context.md) · [06-split-bill-and-payment](../../05-workflows/06-split-bill-and-payment.md) · [ADR-009](../../11-adr/ADR-009-money-snapshots-append-only.md)
 
 ## 1. Scope
 
@@ -46,7 +46,7 @@ Money is stored as integer minor units (poisha). Totals are computed by the shar
       4. **By custom amount:** guests pay chosen amounts against the same check until the balance is 0. A partially paid check can always continue this way.
     - One pizza shared by three guests is **one line, paid by three tenders**.
   - Every check created by an item split is recalculated by the calculator (service charge and VAT per check). The sum of the new checks equals the original total within the rounding rule.
-  - Because amount splits never create checks, every check produces exactly **one invoice** when fully paid (FR-BIL-005, Q-262). A guest who leaves after paying a portion gets a payment slip, not a tax invoice; the invoice is issued once the balance reaches 0.
+  - Because amount splits never create checks, every check produces exactly **one invoice** when fully paid (FR-BIL-005, Q-262). A guest who leaves after paying a portion gets a payment slip, not a tax invoice; the invoice is issued once the balance reaches 0. **[Pending G-TAX — CR-003]** The tax advisor confirms at G-TAX that a per-portion payment slip without its own Mushak 6.3 is acceptable.
 - **Acceptance criteria:**
   - AC-1: Given a check of ৳1,000.00, when split equally in 3, then the check stays a single check with three payment portions of ৳333.34, ৳333.33 and ৳333.33, and one invoice of ৳1,000.00 is issued after the third payment.
   - AC-2: Given seats 1–4 with items, when split by seat, then 4 checks are created with each seat's items, and service charge and VAT are recomputed per check.
@@ -86,6 +86,7 @@ Money is stored as integer minor units (poisha). Totals are computed by the shar
     - No reset by default; a yearly reset on 1 July (fiscal year) is available as configuration.
     - Fallback if G-TAX rejects per-register series: the edge agent becomes the single branch-series issuer (risk R-502). If an EFD/SDC is enabled (FR-BIL-011), the fiscal device number governs.
     - Order numbers (kitchen and ticket display numbers, FR-SYN-006) are a separate series and never appear as the invoice number.
+    - **[Pending G-TAX — CR-003]** Accepted design, to be confirmed by the tax advisor at G-TAX (APR-003): a lost counter starts a sub-series with the suffix `-S<n>` (e.g. `DHK1-R2-S2-000001`); the fiscal-year label can be part of the prefix; credit notes use one cloud-numbered series per branch; an offline duplicate number is stored and flagged for review, not rejected.
   - The invoice uses the **superset Mushak 6.3 template** [Confirmed Q-115 · G-TAX]:
     - supplier name, address and BIN
     - invoice number, issue date **and time**
@@ -213,3 +214,9 @@ All answered 2026-12-21 (CR-001); each is confirmed at gate **G-TAX** before pil
 - **Q-204 (primary Q-116) — Answered:** offline pre-allocated ranges are not used for invoices. Each register has its own gap-free series and issues final numbers online or offline (BR-BIL-012).
 - **Q-205 (primary Q-008) — Answered:** R1 has a disabled EFD/SDC adapter interface; device integration in R2; the pilot is not on a highway; an existing NBR EFD runs in parallel (dual entry).
 - **Q-206 (with Q-115) — Answered:** superset Mushak 6.3 template, Mushak 6.7 credit notes, reprints marked "COPY / প্রতিলিপি", no numbering reset by default (1 July reset available as config).
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C10 and CR-C25 accepted, pending G-TAX | CR-003 / APR-007 |

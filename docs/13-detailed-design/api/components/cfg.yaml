@@ -844,6 +844,8 @@ components:
             - X_REPORT
             - Z_REPORT
             - TOKEN
+            - CREDIT_NOTE
+            - TEST
         paperWidthMm:
           type: integer
           enum:
@@ -909,6 +911,8 @@ components:
             - X_REPORT
             - Z_REPORT
             - TOKEN
+            - CREDIT_NOTE
+            - TEST
         paperWidthMm:
           type: integer
           enum:

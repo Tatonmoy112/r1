@@ -1,6 +1,6 @@
 # Offline Operation & Synchronization
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [ADR-007](../11-adr/ADR-007-offline-edge-agent.md), [ADR-008](../11-adr/ADR-008-uuidv7-idempotency.md), [FR-SYN](../04-requirements/functional/FR-SYN.md), [realtime](realtime.md), [data-flow](data-flow.md), [integrations-and-hardware](integrations-and-hardware.md), [workflow 09](../05-workflows/09-offline-and-resync.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [ADR-007](../11-adr/ADR-007-offline-edge-agent.md), [ADR-008](../11-adr/ADR-008-uuidv7-idempotency.md), [FR-SYN](../04-requirements/functional/FR-SYN.md), [realtime](realtime.md), [data-flow](data-flow.md), [integrations-and-hardware](integrations-and-hardware.md), [workflow 09](../05-workflows/09-offline-and-resync.md)
 
 Decision D3 **[Confirmed]**: cloud-first SaaS, with POS, waiter and KDS continuing to work offline on the branch LAN and syncing later. Everything else here is **[Proposed]**.
 
@@ -40,13 +40,13 @@ stateDiagram-v2
 |---|---|---|---|
 | POS: create/edit dine-in & takeaway orders | ✓ | ✓ | ✓ (device-local; other devices see it after resync) |
 | POS: cash payment, change, receipt | ✓ | ✓ (print via agent) | ✓ record only; print later ("receipt owed") |
-| POS: card on external terminal (manual reference) | ✓ | ✓ if `sync.offline.allowManualCard` | ✓ same |
-| POS/QR: MFS or gateway payment | ✓ | Gateway ✗. Manual MFS (TrxID) ✓ when `sync.offline.allowManualMfsReference` (default on) → "Payments to verify" list [Confirmed Q-209] | Manual MFS ✓ same |
+| POS: card on external terminal (manual reference) | ✓ | ✓ if `CARD_EXTERNAL` is in `offline.allowed_payment_methods` | ✓ same |
+| POS/QR: MFS or gateway payment | ✓ | Gateway ✗. Manual MFS (TrxID) ✓ when `payments.mfs_manual_offline_allowed` (default on) → "Payments to verify" list [Confirmed Q-209] | Manual MFS ✓ same |
 | Waiter: open session, take order, fire course | ✓ | ✓ | ✓ local only; kitchen does **not** receive it until LAN/online, and the device warns the user |
 | KDS: receive tickets, bump, recall | ✓ | ✓ (agent routes) | ✗ new tickets; can bump locally cached ones |
 | KOT printing | ✓ via agent | ✓ via agent | ✗ |
 | Floor view / table states | ✓ | ✓ (agent state) | Local view only |
-| Discounts | Per role limits | Reduced limit `sync.offline.maxDiscountPercent`; manager PIN verified locally | Same |
+| Discounts | Per role limits | Reduced limit `offline.max_discount_percent`; manager PIN verified locally | Same |
 | Refunds / payment voids | ✓ | ✗ (queued as request, executed online) [Confirmed Q-160] | ✗ |
 | Shift open/close | ✓ | Open ✓; close ✓ provisional (final Z after sync) | Open ✓; close blocked |
 | Invoice issue (Mushak 6.3) | ✓ | ✓ final number from the register's series (section 9.1) | ✓ same |
@@ -159,13 +159,13 @@ A small Node.js service from the monorepo (`apps/edge-agent`), one per branch ([
 
 | Setting (CFG key) | Default | Purpose |
 |---|---|---|
-| `sync.offline.maxDurationHours` | 12 | After this, devices block new orders until they sync (bounds risk and staff-credential staleness) |
-| `sync.offline.allowedPaymentMethods` | `[CASH, CARD_EXTERNAL_MANUAL, MFS_MANUAL]` | Gateway payments are impossible offline |
-| `sync.offline.allowManualMfsReference` | `true` | MFS is recorded with a mandatory TrxID and goes onto the "Payments to verify" list. The merchant's bKash/Nagad phone still receives the confirmation over mobile data [Confirmed Q-209] |
-| `sync.offline.maxDiscountPercent` | 10 | Lower discount ceiling without the cloud |
-| `sync.offline.allowRefunds` | `false` | Refunds are queued as requests |
-| `sync.offline.maxOpenOrdersPerDevice` | 200 | Protects the local store |
-| `sync.offline.requireAgentForKitchen` | `true` | Waiter warns when firing in DEVICE_ONLY |
+| `offline.max_hours` | 12 | After this, devices block new orders until they sync (bounds risk and staff-credential staleness) |
+| `offline.allowed_payment_methods` | `[CASH, CARD_EXTERNAL, MFS_MANUAL]` | Gateway payments are impossible offline |
+| `payments.mfs_manual_offline_allowed` | `true` | MFS is recorded with a mandatory TrxID and goes onto the "Payments to verify" list. The merchant's bKash/Nagad phone still receives the confirmation over mobile data [Confirmed Q-209] |
+| `offline.max_discount_percent` | 10 | Lower discount ceiling without the cloud |
+| — (not a setting) | — | Refunds are never executed offline; they are queued as requests (FR-SYN-007, Q-160) |
+| `offline.max_open_orders_per_device` | 200 | Protects the local store |
+| `offline.require_agent_for_kitchen` | `true` | Waiter warns when firing in DEVICE_ONLY |
 
 ## 9. Order number ranges (FR-SYN-006, FR-ORD-016)
 
@@ -219,3 +219,9 @@ A small Node.js service from the monorepo (`apps/edge-agent`), one per branch ([
 - **Q-306 — Answered:** dedicated fanless mini-PC with Ubuntu Server LTS, supplied and managed by the platform (section 6) [Confirmed Q-353 · G-SITE].
 - **Q-307 — Answered:** per-register invoice series; final numbers issued at the moment of issue, online or offline (section 9.1) [Confirmed Q-116 · G-TAX].
 - **Q-308 — Answered:** TLS on the LAN is mandatory in R1, with a publicly trusted certificate via ACME DNS-01 (section 10, NFR-SEC-007) [Confirmed Q-357].
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C13 setting keys renamed to the registry names | CR-003 / APR-007 |

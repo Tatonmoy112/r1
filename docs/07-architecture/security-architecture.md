@@ -1,6 +1,6 @@
 # Security Architecture
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [ADR-003](../11-adr/ADR-003-postgresql-multitenancy-rls.md), [ADR-012](../11-adr/ADR-012-authentication-devices-pin.md), [multi-tenancy-and-config](multi-tenancy-and-config.md), [offline-and-sync](offline-and-sync.md), [integrations-and-hardware](integrations-and-hardware.md), [permissions-matrix](../04-requirements/permissions-matrix.md), [non-functional](../04-requirements/non-functional.md), [components-reference-analysis](../02-analysis/components-reference-analysis.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [ADR-003](../11-adr/ADR-003-postgresql-multitenancy-rls.md), [ADR-012](../11-adr/ADR-012-authentication-devices-pin.md), [multi-tenancy-and-config](multi-tenancy-and-config.md), [offline-and-sync](offline-and-sync.md), [integrations-and-hardware](integrations-and-hardware.md), [permissions-matrix](../04-requirements/permissions-matrix.md), [non-functional](../04-requirements/non-functional.md), [components-reference-analysis](../02-analysis/components-reference-analysis.md)
 
 All content is **[Proposed]**. Security is designed in from stage 2, not added at audit (stage 6).
 
@@ -68,11 +68,11 @@ flowchart LR
 |---|---|---|---|
 | **Admin / back-office user** | Email or phone + password → server session. Optional/mandatory MFA (TOTP) by role (FR-IAM-009). | **HttpOnly, Secure, SameSite=Lax** session cookie (opaque ID; server-side session in Redis/DB). **CSRF token** for unsafe methods (double submit), compatible with the reference client's `X-CSRF-Token` header | Idle 30 min, absolute 12 h [Proposed] |
 | **Platform user** | Separate login realm + **mandatory MFA** | Separate cookie name/domain | Idle 15 min |
-| **Device** | Admin creates device → one-time **pairing code** (8 chars, 10 min TTL) → device exchanges code + generated device key pair → receives **device token** (opaque, hashed server-side) bound to device ID, tenant and branch | Token in device storage. Public key registered for command signing. Pairing also grants Chrome's **Local Network Access** permission for the agent's LAN host [Confirmed Q-357]. Managed devices must have OS disk encryption on (Android FBE, BitLocker) [Confirmed Q-159]. | Rotated every 30 days and on demand; revocable instantly; revocation wipes the local store on next connection |
+| **Device** | Admin creates device → one-time **pairing code** (8 chars, 15 min TTL, BR-ORG-008) → device exchanges code + generated device key pair → receives **device token** (opaque, hashed server-side) bound to device ID, tenant and branch | Token in device storage. Public key registered for command signing. Pairing also grants Chrome's **Local Network Access** permission for the agent's LAN host [Confirmed Q-357]. Managed devices must have OS disk encryption on (Android FBE, BitLocker) [Confirmed Q-159]. | Rotated every 30 days and on demand; revocable instantly; revocation wipes the local store on next connection |
 | **Staff on shared device** | Staff enters a **PIN** (4–6 digits; ≥ 6 for managers [Proposed]) on a paired device → short **staff session** layered on the device token | PIN stored as argon2id hash server-side; offline verifier cached per [offline-and-sync](offline-and-sync.md#10-security-of-offline-data) | Auto-lock after inactivity (configurable, default 2 min on POS) |
 | **Manager override** | Second user enters PIN/credentials for one specific action → single-use **approval token** referencing action + amount + reason (FR-IAM-006) | Not stored; recorded in audit | Single use, 60 s |
 | **Customer** | Phone + **OTP** via SMS (FR-IAM-010) → customer session (HttpOnly cookie on storefront domain) | OTP hashed, 5 min TTL, max 5 attempts, resend throttling | 30 days rolling [Proposed] |
-| **QR guest** | URL contains signed **table token** (tenant, branch, table, key version; HMAC; does not expire by itself; revocable by regeneration, FR-QR-001) → server checks an OPEN dining session for that table, or opens one (default policy AUTO_OPEN, no session PIN; PIN available as an option [Confirmed Q-213]) → issues a **QR session token** bound to that dining session (cookie + memory) | Session token HttpOnly cookie | Expires when the session closes or after inactivity (e.g. 3 h) [Proposed] |
+| **QR guest** | URL contains signed **table token** (tenant, branch, table, key version; HMAC; does not expire by itself; revocable by regeneration, FR-QR-001) → server checks an OPEN dining session for that table, or opens one (default policy AUTO_OPEN, no session PIN; PIN available as an option [Confirmed Q-213]) → issues a **QR session token** bound to that dining session (cookie + memory) | Session token HttpOnly cookie | Expires after **30 min** of inactivity (sliding) and ends when the session is settled or closed (FR-QR-005, ADR-012) [CR-003] |
 | **Edge agent** | Pairing like a device (type EDGE_AGENT). Its LAN TLS certificate for `<agent-id>.edge.<platform-domain>` is obtained by the cloud via ACME DNS-01 and delivered over the authenticated agent channel; the DNS record points to the agent's LAN IP [Confirmed Q-357] | OS-protected credential store | Rotated every 30 days; certificate renewed before expiry by the cloud |
 | **Integrations (inbound)** | Provider signature / credentials verification | Secrets manager | Per provider |
 
@@ -181,3 +181,9 @@ Target verification level: **OWASP ASVS Level 2** for API and admin, with Level 
 
 - **[Open Q-309]** Is break-glass support access (without prior tenant approval, notified afterwards) acceptable for P1 incidents during service hours?
 - **[Open Q-310]** Which roles must use MFA at pilot (owner only, or also branch managers)?
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C01 pairing code 15 min; CR-C07 QR guest token 30 min idle | CR-003 / APR-007 |

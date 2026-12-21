@@ -2297,7 +2297,7 @@ Tables: **175** · with row-level security: **156**.
 | `display_name` | text | null |  |  |
 | `issued_at` | timestamp with time zone | NOT NULL |  |  |
 | `last_seen_at` | timestamp with time zone | NOT NULL |  |  |
-| `idle_expires_at` | timestamp with time zone | NOT NULL |  | Sliding expiry: last_seen_at + idle timeout (30 min per FR-QR-005 / ADR-012; security-architecture says ~3 h, CR candidate). Extended at most once a minute. |
+| `idle_expires_at` | timestamp with time zone | NOT NULL |  | Sliding expiry: last_seen_at + idle timeout (30 min per FR-QR-005, ADR-012 and security-architecture, CR-003). Extended at most once a minute. |
 | `pin_failed_attempts` | smallint | NOT NULL | `0` |  |
 | `pin_verified_at` | timestamp with time zone | null |  |  |
 | `revoked_at` | timestamp with time zone | null |  |  |

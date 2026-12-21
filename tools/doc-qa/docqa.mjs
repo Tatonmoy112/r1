@@ -149,6 +149,15 @@ if (GEN) {
     const parts = [d.tables && `T${d.tables}`, d.operations && `O${d.operations}`, d.events && `E${d.events}`, d.protocol && `S${d.protocol}`].filter(Boolean).join(" ");
     return `[${parts || "exception"}](../13-detailed-design/design-coverage.md#${id.toLowerCase()})`;
   };
+  // Phase 2 test cases (D-08): Covers cells of TC rows in 13-detailed-design/test-cases/TC-*.md
+  const tcDir = path.join(root, "13-detailed-design", "test-cases");
+  const tcCount = new Map(); // FR/NFR id → { n, file }
+  if (fs.existsSync(tcDir))
+    for (const f of fs.readdirSync(tcDir).filter((f) => /^TC-[A-Z]+\.md$/.test(f)))
+      for (const ln of fs.readFileSync(path.join(tcDir, f), "utf8").split("\n").filter((l) => l.startsWith("| TC-")))
+        for (const m of new Set((ln.split("|")[2] ?? "").match(/\bN?FR-[A-Z0-9]+-\d{3}\b/g) ?? []))
+          tcCount.set(m, { n: (tcCount.get(m)?.n ?? 0) + 1, file: tcCount.get(m)?.file ?? f });
+  const tcCell = (id) => { const t = tcCount.get(id); return t ? `[${t.n}](../13-detailed-design/test-cases/${t.file})` : "—"; };
   const rows = [];
   for (const [id, c] of catalog) {
     const spec = frDefs.get(id)?.[0];
@@ -156,19 +165,19 @@ if (GEN) {
     const ec = [...ecRows].filter(([, row]) => new RegExp(`\\b${id}\\b`).test(row)).map(([e]) => e).join(", ");
     const arch = mentions(archFiles, id).map((f) => { const b = path.basename(f, ".md"); return link(tmDir, f, b.startsWith("ADR-") ? b.slice(0, 7) : b); }).join(" ");
     const scr = scrRows.filter((m) => new RegExp(`\\b${id}\\b`).test(m[2])).map((m) => m[1]).join(", ");
-    rows.push(`| ${id} | ${c.title} | ${c.relz} | ${c.pri} | ${spec ? link(tmDir, spec, path.basename(spec, ".md")) : "**MISSING**"} | ${wf || "—"} | ${ec || "—"} | ${arch || "—"} | ${scr || "—"} | ${designCell(id)} | Phase 2 | — |`);
+    rows.push(`| ${id} | ${c.title} | ${c.relz} | ${c.pri} | ${spec ? link(tmDir, spec, path.basename(spec, ".md")) : "**MISSING**"} | ${wf || "—"} | ${ec || "—"} | ${arch || "—"} | ${scr || "—"} | ${designCell(id)} | ${tcCell(id)} | — |`);
   }
   const covered = (col) => rows.filter((r) => r.split(" | ")[col] !== "—").length;
   const r1 = [...catalog.values()].filter((c) => c.relz === "R1").length;
   const tm = `# Requirements Traceability Matrix
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · **Generated** from the docs by the doc-QA script (do not edit by hand; regenerate after changes) · Related: [requirements catalog](../04-requirements/README.md), [edge-cases](../10-quality/edge-cases.md), [test-strategy](../10-quality/test-strategy.md), [delivery-lifecycle](delivery-lifecycle.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · **Generated** from the docs by the doc-QA script (do not edit by hand; regenerate after changes) · Related: [requirements catalog](../04-requirements/README.md), [edge-cases](../10-quality/edge-cases.md), [test-strategy](../10-quality/test-strategy.md), [delivery-lifecycle](delivery-lifecycle.md)
 
 Each requirement is traced forward to its workflows, edge cases, architecture/ADR coverage and screens. During stages 2–8 of each feature the **Test cases** and **Code / PR** columns are filled in (test cases are written in stage 2 *Document*; code links are added in stage 4 *Execute*; verification evidence in stage 8 *Verify*).
 
-**Coverage summary (generated):** ${catalog.size} FRs (${r1} in R1) · with spec: ${[...catalog.keys()].filter((k) => frDefs.has(k)).length} · referenced by a workflow: ${covered(5)} · by an edge case: ${covered(6)} · by architecture/ADR: ${covered(7)} · by a screen: ${covered(8)} · R1 FRs with design artefacts: ${covered(9)}.
+**Coverage summary (generated):** ${catalog.size} FRs (${r1} in R1) · with spec: ${[...catalog.keys()].filter((k) => frDefs.has(k)).length} · referenced by a workflow: ${covered(5)} · by an edge case: ${covered(6)} · by architecture/ADR: ${covered(7)} · by a screen: ${covered(8)} · R1 FRs with design artefacts: ${covered(9)} · with test cases: ${covered(10)}.
 
-Workflow links are labeled by workflow number (01–12, see [workflows index](../05-workflows/README.md)). **Design** (Phase 2, R1 only) counts the artefacts implementing the FR: T = tables, O = API operations, E = events, S = sync-protocol sections; it links to [design-coverage](../13-detailed-design/design-coverage.md).
+Workflow links are labeled by workflow number (01–12, see [workflows index](../05-workflows/README.md)). **Design** (Phase 2, R1 only) counts the artefacts implementing the FR: T = tables, O = API operations, E = events, S = sync-protocol sections; it links to [design-coverage](../13-detailed-design/design-coverage.md). **Test cases** counts the D-08 test cases whose *Covers* cell names the requirement and links to its [test-case file](../13-detailed-design/test-cases/README.md).
 
 | FR | Requirement | Rel | Pri | Spec | Workflows | Edge cases | Architecture / ADR | Screens | Design | Test cases | Code / PR |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -176,9 +185,9 @@ ${rows.join("\n")}
 
 ## Non-functional requirements
 
-| NFR | Spec | Referenced by (architecture / ADR / quality) |
-|---|---|---|
-${[...nfr].map((n) => `| ${n} | [non-functional](../04-requirements/non-functional.md) | ${files.filter((f) => (f.includes("07-architecture") || f.includes("11-adr") || f.includes("10-quality")) && new RegExp(`\\b${n}\\b`).test(text[f])).map((f) => link(tmDir, f, path.basename(f, ".md").replace(/^(ADR-\\d{3}).*/, "$1"))).join(" ") || "—"} |`).join("\n")}
+| NFR | Spec | Referenced by (architecture / ADR / quality) | Test cases |
+|---|---|---|---|
+${[...nfr].map((n) => `| ${n} | [non-functional](../04-requirements/non-functional.md) | ${files.filter((f) => (f.includes("07-architecture") || f.includes("11-adr") || f.includes("10-quality")) && new RegExp(`\\b${n}\\b`).test(text[f])).map((f) => link(tmDir, f, path.basename(f, ".md").replace(/^(ADR-\\d{3}).*/, "$1"))).join(" ") || "—"} | ${tcCell(n)} |`).join("\n")}
 `;
   fs.writeFileSync(path.join(tmDir, "traceability-matrix.md"), tm);
 
@@ -187,7 +196,7 @@ ${[...nfr].map((n) => `| ${n} | [non-functional](../04-requirements/non-function
   for (const [id, b] of brDefs) { const a = id.split("-")[1]; if (!byArea.has(a)) byArea.set(a, []); byArea.get(a).push([id, b]); }
   let br = `# Business Rules Index
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · **Generated** index of all business rules defined in the [functional requirement files](functional/) (do not edit by hand; edit the rule in its FR file and regenerate) · Related: [requirements catalog](README.md), [permissions-matrix](permissions-matrix.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · **Generated** index of all business rules defined in the [functional requirement files](functional/) (do not edit by hand; edit the rule in its FR file and regenerate) · Related: [requirements catalog](README.md), [permissions-matrix](permissions-matrix.md)
 
 Business rules are owned by the FR file of their area; this index lets reviewers and testers see every rule in one place. **Total rules: ${brDefs.size}.**
 `;

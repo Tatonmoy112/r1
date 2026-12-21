@@ -167,7 +167,7 @@ An R1 FR without any artefact must be listed in the [README coverage exceptions]
 | <a id="fr-pos-006"></a>FR-POS-006 | Checkout with split payments and change calculation | — | `bil_generateCheck` `bil_splitCheck` `pay_recordPayment` | — | — |  |
 | <a id="fr-pos-007"></a>FR-POS-007 | Print receipts/KOT and reprint | `kit.print_job` | `bil_printPreBill` `bil_reprintInvoice` `pay_printPaymentSlip` | — | — |  |
 | <a id="fr-pos-008"></a>FR-POS-008 | Attach customer by phone lookup | — | `cus_createCustomer` `cus_searchCustomers` `ord_attachCustomer` | `customers.profile.created` `ordering.order.updated` | — |  |
-| <a id="fr-pos-009"></a>FR-POS-009 | Keyboard shortcuts and touch-optimized layout | — | — | — | — | UI-only: keyboard shortcuts and touch layout of the POS app. Designed in Wave B (D-06 wireframes, D-07 design-system density). |
+| <a id="fr-pos-009"></a>FR-POS-009 | Keyboard shortcuts and touch-optimized layout | — | — | — | — | UI-only: keyboard shortcuts and touch layout of the POS app. Designed in Wave B: shortcuts and touch layout in the [POS wireframes](ux/wireframes/pos.md) shared frame and the POS prototype; density in [D-07](design-system-package.md#3-density-modes). |
 | <a id="fr-pos-010"></a>FR-POS-010 | Offline mode: orders, cash payments, KOT printing through the edge agent | — | `ord_submitOrder` `pay_recordPayment` | — | — |  |
 | <a id="fr-pos-011"></a>FR-POS-011 | Sold-out toggle from POS | `cat.sold_out_state` | — | — | — |  |
 | <a id="fr-pos-012"></a>FR-POS-012 | Shift and cash controls inside POS | — | `csh_closeShift` `csh_getShift` `csh_getXReport` `csh_listShifts` `csh_openDrawerNoSale` `csh_openShift` +2 | — | — |  |
@@ -184,7 +184,7 @@ An R1 FR without any artefact must be listed in the [README coverage exceptions]
 | <a id="fr-wtr-009"></a>FR-WTR-009 | Request/print bill and split bill | — | `ord_requestBill` | `dining.session.bill_requested` | — |  |
 | <a id="fr-wtr-010"></a>FR-WTR-010 | Collect payment if permitted (cash/MFS record) | — | `pay_recordPayment` | — | — |  |
 | <a id="fr-wtr-011"></a>FR-WTR-011 | Works offline over the LAN via the edge agent | — | `ord_fireItems` `ord_submitOrder` | `ordering.item.fired` | — |  |
-| <a id="fr-wtr-012"></a>FR-WTR-012 | Runs as installable PWA on Android phones/tablets | — | — | — | — | UI-only / NFR: the waiter app is an installable PWA (manifest, service worker, ADR-006). Designed in Wave B and D-09 build pipeline. |
+| <a id="fr-wtr-012"></a>FR-WTR-012 | Runs as installable PWA on Android phones/tablets | — | — | — | — | UI-only / NFR: the waiter app is an installable PWA (manifest, service worker, ADR-006). Screens in the [waiter wireframes](ux/wireframes/wtr.md); manifest and service-worker build in D-09 (Wave C). |
 | <a id="fr-tkw-001"></a>FR-TKW-001 | Takeaway orders from POS, phone, kiosk and online all use the common engine | `kit.pickup_task` | `kit_collectPickup` `kit_getExpoView` `kit_listPickups` | `fulfillment.pickup.created` | — |  |
 | <a id="fr-tkw-002"></a>FR-TKW-002 | Token/reference number and optional customer name/phone | `kit.pickup_task` `ord.order` `ord.order_number_counter` | `kit_getPickup` `kit_listPickups` | `fulfillment.pickup.created` | — |  |
 | <a id="fr-tkw-003"></a>FR-TKW-003 | Pickup time ASAP or scheduled | `kit.pickup_task` `ord.order` | `kit_listPickups` | `fulfillment.pickup.created` | — |  |

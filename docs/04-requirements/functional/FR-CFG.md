@@ -1,13 +1,13 @@
 # FR-CFG — Configuration
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [multi-tenancy-and-config](../../07-architecture/multi-tenancy-and-config.md) · [ADR-013](../../11-adr/ADR-013-configuration-entitlements.md) · [FR-PLT](FR-PLT.md) · [FR-IAM](FR-IAM.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [multi-tenancy-and-config](../../07-architecture/multi-tenancy-and-config.md) · [ADR-013](../../11-adr/ADR-013-configuration-entitlements.md) · [FR-PLT](FR-PLT.md) · [FR-IAM](FR-IAM.md)
 
 ## 1. Scope
 
 | Item | Description |
 |---|---|
 | Bounded context | **Configuration** |
-| Owns | SettingDefinition (key, type, default, allowed levels, lockable, validation, dependency rules), SettingValue (per level and scope), ConfigVersion, Template, Theme |
+| Owns | SettingDefinition (key, type, default, allowed levels, lockable, validation, dependency rules), SettingValue (per level and scope), ConfigVersion, Template. Theme is stored on the brand (`org.brand.theme`) and edited through FR-CFG-011 [CR-003] |
 | Depends on | Platform (entitlements), Organization (brands, branches, devices) |
 | Consumers | Every context reads *effective* settings through one resolver API, which is cached and versioned |
 | Out of scope | Permissions (IAM) and subscription entitlements (PLT). This context never grants anything the subscription doesn't include. |
@@ -133,8 +133,8 @@
   |---|---|---|
   | `ordering.acceptance_mode` (per customer channel) | MANUAL (QR: later rounds; the first QR round of a session always needs staff acceptance, BR-QR-005) | tenant, branch, channel |
   | `ordering.void_fired_requires_approval` | true (void after fire needs a manager) | tenant, branch |
-  | `pricing.max_manual_discount_percent` (per role) | CASHIER 10; WAITER 0 (request only, Q-228); SUPERVISOR/BRANCH_MANAGER per role limit | tenant, branch |
-  | `payment.timing.<channel>` | QR: POSTPAY; POS dine-in: POSTPAY; POS takeaway: POSTPAY (fires on send, Q-107); PHONE: POSTPAY; KIOSK: PREPAY (R2); ONLINE: PREPAY (R2) | tenant, branch, channel |
+  | `pricing.max_manual_discount_percent` (per role) | CASHIER 10; WAITER 0 (request only, Q-228); SUPERVISOR/BRANCH_MANAGER 0 until set at onboarding, so they act by override [Proposed] | tenant, branch |
+  | `payment.timing.<channel>` | QR: POSTPAY; POS dine-in: POSTPAY; POS takeaway: POSTPAY (fires on send, Q-107); PHONE: POSTPAY; KIOSK: PREPAY (R2); ONLINE: PREPAY (R2) | tenant, branch (the channel is part of the key) |
   | `dining.qr_auto_open_session` | true (AUTO_OPEN, Q-213) | branch |
   | `qr.session_pin_enabled` | false | branch |
   | `qr.approval_escalation` | waiter 2 min → supervisor/POS 4 min → guest message 5 min (FR-QR-017) | tenant, branch |
@@ -150,6 +150,16 @@
   | `offline.max_discount_percent` | 10 | tenant, branch |
   | `business_day.cutover_time` | 04:00 | branch |
   | `fulfillment.auto_serve_on_ready` | false | branch |
+  | `pricing.max_manual_discount_amount` (per role, per check) | no amount cap [Proposed] | tenant, branch |
+  | `pricing.cash_rounding_unit` | 0 = off [Proposed · G-TAX] | tenant, branch |
+  | `ordering.acceptance_timeout_minutes` | 5 [Proposed] | tenant, branch, channel |
+  | `dining.service_request_escalation_seconds` | 120 [Proposed] | tenant, branch |
+  | `kitchen.ready_escalation_minutes` | 3 [Proposed] | tenant, branch |
+  | `kitchen.recall_window_minutes` | 30 [Proposed] (FR-KIT-004) | tenant, branch |
+  | `retention.audit_years` / `retention.financial_years` | 6 / 6 [Proposed] (NFR-AUD-001) | platform, tenant |
+  | `training.retention_days` | 30 [Proposed] (FR-PLT-016) | platform, tenant |
+
+  The keys added by CR-003 and their [Proposed] defaults are confirmed with the pilot client at onboarding (site survey).
 
   Pilot defaults for approval limits, shift mode, QR session policy, escalation and payment timing are **[Confirmed Q-227, Q-210, Q-213, Q-403, Q-107, Q-104, Q-209]** (seeded by the CASUAL_DINING template; the client may change them at onboarding). Other defaults are [Proposed].
 - **Acceptance criteria:**
@@ -162,7 +172,7 @@
 `Release: R1 · Priority: P0 · Status: [Proposed]`
 - **Story:** As a BRANCH_MANAGER, I want our logo, address, VAT BIN and a thank-you message on receipts.
 - **Details:**
-  - Template types: RECEIPT, PRE_BILL, VAT_INVOICE (legal fields locked, [Verify] Mushak format), KOT, CHANGE_KOT, X_REPORT, Z_REPORT, TOKEN.
+  - Template types: RECEIPT, PRE_BILL, VAT_INVOICE (legal fields locked, [Verify] Mushak format), CREDIT_NOTE (Mushak 6.7, legal fields locked), KOT, CHANGE_KOT, X_REPORT, Z_REPORT, TOKEN, TEST (printer test page) [CR-003].
   - Editable: header/footer text (EN/BN), logo, toggles for optional fields, paper width (58/80 mm), and language.
   - Mandatory legal fields can't be removed.
   - Preview in admin.
@@ -258,7 +268,8 @@
 
 | Entity | Owned / read |
 |---|---|
-| SettingDefinition, SettingValue, ConfigVersion, Template, Theme | Owned |
+| SettingDefinition, SettingValue, ConfigVersion, Template | Owned |
+| Theme | Stored on the brand (`org.brand.theme`, ORG); edited through FR-CFG-011 with `config.theme.manage` [CR-003] |
 | Entitlement | Read (PLT) |
 | Brand, Branch, Device, Table, Station | Read (ORG), for dependency checks |
 
@@ -279,3 +290,9 @@
 |---|---|
 | Q-163 | Should customer UIs show Bengali digits (০-৯) for prices when Bangla is selected, or Latin digits? |
 | Q-164 | **Answered 2026-12-21 (→ Q-227):** pilot defaults are seeded as listed in FR-CFG-008; the client may change them at onboarding. |
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C13/C15/C16/C24 setting keys, template kinds, theme owner | CR-003 / APR-007 |

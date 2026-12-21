@@ -56,7 +56,9 @@
                 "CHANGE_KOT",
                 "X_REPORT",
                 "Z_REPORT",
-                "TOKEN"
+                "TOKEN",
+                "CREDIT_NOTE",
+                "TEST"
               ]
             },
             "branchId": {

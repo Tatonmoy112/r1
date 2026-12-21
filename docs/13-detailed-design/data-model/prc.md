@@ -75,7 +75,7 @@ There are 11 tables. Nine are tenant-scoped, with RLS ENABLE + FORCE and policy 
 
 ## 4. Design notes
 
-- **Rates.** `rate_percent` is `core.percent`, numeric(6,3): 5% is stored as `5.000`, which equals 500 basis points. FR-PRC speaks of basis points and ADR-009 of numeric(9,4); the conventions type is used here and the mismatch is raised as a CR candidate. All amounts are bigint poisha (`*_minor`).
+- **Rates.** `rate_percent` is `core.percent`, numeric(6,3): 5% is stored as `5.000`, which equals 500 basis points. FR-PRC and ADR-009 now say the same (CR-003, CR-C06). All amounts are bigint poisha (`*_minor`).
 - **Effective dating.** Tax rules and branch profile assignments use `date` values in the **branch time zone**: `effective_from` is inclusive and `effective_to` exclusive. An order at 23:59 on the day before a change uses the old rate (FR-PRC-004 AC-3). A rate change closes the old row and inserts a new one; a rate that has been used is never edited.
 - **Tax lines.** Each enabled component that applies to the line's category and fulfillment type becomes one `ord.order_item_tax` row, evaluated in `calc_order`. `taxable_base = NET_PLUS_SD` means VAT is charged on the net amount plus SD. The pilot profile has SD switched off (`is_enabled = false`, Q-112).
 - **Templates.** Three templates are seeded: RESTAURANT_STANDARD (VAT 5%, default), HOTEL_BAR_RESTAURANT (VAT 15%) and CATERING (VAT 15%). The values are [Verify] at gate G-TAX. The seed rows belong in `900_seed.sql`, owned by G4. Onboarding copies the default template into `prc.tax_profile` and `prc.tax_rule`. `app_runtime` can read the templates but not write them.

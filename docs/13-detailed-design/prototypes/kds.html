@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kitchen display &amp; expo</title>
+  <link rel="stylesheet" href="assets/tokens.css">
+  <link rel="stylesheet" href="assets/proto.css">
+  <style>
+    body { background: #0b1220; }
+    .frame-tablet { border-color: #334155; }
+    .frame-tablet > .anno { margin: 8px; }
+    .kds-top { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: #111827; color: #fff; border-bottom: 1px solid #334155; flex-wrap: wrap; }
+    .kds-top h2 { font-size: 20px; }
+    .kds-top .clock { font-variant-numeric: tabular-nums; font-weight: 700; }
+    .kds-nav { display: flex; gap: 6px; margin-left: auto; }
+    .kds-nav .btn { min-height: 48px; }
+    .kds-nav .btn[aria-current="page"] { background: #f8fafc; color: #0f172a; }
+    .proto-variants { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: #e2e8f0; color: #0f172a; font-size: 12px; }
+    .proto-variants .chip { min-height: 30px; font-size: 12px; color: #0f172a; }
+    .conn { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+    .ticket li { background: none; border: 0; border-bottom: 1px solid #334155; color: inherit; width: 100%; text-align: left; font: inherit; font-size: 20px; font-weight: 700; padding: 8px 0; }
+    .ticket li button.itm { all: unset; display: flex; gap: 10px; width: 100%; cursor: pointer; }
+    .ticket li button.itm:focus-visible { outline: 2px solid #93c5fd; }
+    .ticket .src { font-size: 13px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: #334155; }
+    .ticket .changed { background: #3b2f0b; }
+    .ticket .rec { font-size: 13px; color: var(--kds-age-warning); font-weight: 700; }
+    .list-dark { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+    .row-dark { display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--kds-card); border-radius: var(--r-lg); }
+    .row-dark .grow { font-size: 18px; }
+    .so-on { color: var(--kds-age-late); font-weight: 700; }
+    .so-off { color: var(--kds-ready); font-weight: 700; }
+    .expo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; padding: 12px; }
+    .expo-card { background: var(--kds-card); border-radius: var(--r-lg); padding: 12px; display: flex; flex-direction: column; gap: 8px; border-top: 6px solid var(--kds-age-normal); }
+    .expo-card.all-ready { border-top-color: var(--kds-ready); }
+    .stn { display: flex; justify-content: space-between; font-size: 17px; }
+    .stn .ok { color: var(--kds-ready); font-weight: 700; } .stn .wait { color: var(--kds-age-warning); font-weight: 700; }
+    .legend-dark { display: flex; gap: 14px; padding: 6px 12px; color: #cbd5e1; font-size: 14px; flex-wrap: wrap; }
+    .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
+    .chk { display: flex; align-items: center; gap: 10px; font-size: 18px; min-height: 48px; }
+    .chk input { width: 24px; height: 24px; accent-color: var(--kds-ready); }
+  </style>
+</head>
+<body data-flow="KDS" data-density="kds">
+  <h1 class="sr-only">Kitchen display and expo prototype</h1>
+
+  <!-- SCR-KDS-001 -->
+  <section data-step="queue" data-scr="SCR-KDS-001" data-title="Station queue" data-wf="kds-exp.md"
+    data-fr="FR-KIT-002,FR-KIT-003,FR-KIT-010,FR-KIT-005,FR-KIT-006,FR-KIT-007,FR-KIT-011,FR-KIT-015,FR-WTR-003"
+    data-ops="kit_getKdsConfig,kit_listTickets,kit_getTicket,kit_acknowledgeChanges,kit_bumpTicket,kit_bumpTicketItem,kit_reprintTicket"
+    data-events="kitchen.ticket.created,kitchen.ticket.changed,kitchen.ticket.change_acknowledged,ordering.item.voided,kitchen.item.readied,kitchen.ticket.bumped,sync.agent.mode_changed">
+    <div class="frame frame-tablet" data-theme="kds">
+      <div class="proto-variants" role="group" aria-label="Prototype: connection">
+        <span>Prototype · connection:</span>
+        <button type="button" class="chip" data-conn="ONLINE" aria-pressed="true">ONLINE</button>
+        <button type="button" class="chip" data-conn="LAN_ONLY" aria-pressed="false">LAN_ONLY</button>
+        <button type="button" class="chip" data-conn="DEVICE_ONLY" aria-pressed="false">DEVICE_ONLY</button>
+        <button type="button" class="chip" id="sim-new">New ticket arrives</button>
+      </div>
+      <div class="banner conn-banner" hidden><span class="conn-text">Offline</span></div>
+      <div class="kds-top">
+        <h2 data-bn="কিচেন স্টেশন">KITCHEN station</h2>
+        <span id="q-count" class="muted">0 open</span>
+        <span class="conn conn-badge"><span class="dot dot-ok" aria-hidden="true"></span>ONLINE</span>
+        <span class="clock">19:24</span>
+        <nav class="kds-nav" aria-label="KDS views (queue screen)">
+          <button type="button" class="btn" data-go="queue" aria-current="page"><span data-bn="কিউ">Queue</span></button>
+          <button type="button" class="btn" data-go="recall"><span data-bn="রিকল">Recall</span></button>
+          <button type="button" class="btn" data-go="soldout"><span data-bn="শেষ">86</span></button>
+          <button type="button" class="btn" data-go="expo"><span data-bn="এক্সপো">Expo</span></button>
+        </nav>
+      </div>
+      <div class="legend-dark">
+        <span><span class="sw" style="background:var(--kds-age-normal)"></span><span data-bn="স্বাভাবিক < ১০ মিনিট">Normal &lt; 10 min</span></span>
+        <span><span class="sw" style="background:var(--kds-age-warning)"></span><span data-bn="সতর্কতা ১০–১৪ মিনিট">Warning 10–14 min</span></span>
+        <span><span class="sw" style="background:var(--kds-age-late)"></span><span data-bn="দেরি ≥ ১৫ মিনিট">Late ≥ 15 min</span></span>
+        <span class="muted" data-bn="সীমা কনফিগারযোগ্য (kitchen.ticket_aging_thresholds_min)">Thresholds are configurable (kitchen.ticket_aging_thresholds_min)</span>
+      </div>
+      <div class="tickets" id="tickets" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- SCR-KDS-002 -->
+  <section data-step="recall" data-scr="SCR-KDS-002" data-title="Recall & history" data-wf="kds-exp.md"
+    data-fr="FR-KIT-004,FR-KIT-012" data-ops="kit_listTickets,kit_recallTicket,kit_getKdsConfig" data-events="kitchen.ticket.bumped,kitchen.ticket.recalled">
+    <div class="frame frame-tablet" data-theme="kds">
+      <div class="kds-top">
+        <h2 data-bn="রিকল ও ইতিহাস">Recall &amp; history</h2>
+        <span class="muted" data-bn="রিকল সময়সীমা: ১০ মিনিট (kitchen.recall_window_minutes)">Recall window: 10 min (kitchen.recall_window_minutes)</span>
+        <nav class="kds-nav" aria-label="KDS views (recall screen)">
+          <button type="button" class="btn" data-go="queue"><span data-bn="কিউ">Queue</span></button>
+          <button type="button" class="btn" data-go="recall" aria-current="page"><span data-bn="রিকল">Recall</span></button>
+          <button type="button" class="btn" data-go="soldout"><span data-bn="শেষ">86</span></button>
+          <button type="button" class="btn" data-go="expo"><span data-bn="এক্সপো">Expo</span></button>
+        </nav>
+      </div>
+      <div class="list-dark" id="history"></div>
+    </div>
+  </section>
+
+  <!-- SCR-KDS-003 -->
+  <section data-step="soldout" data-scr="SCR-KDS-003" data-title="Sold-out quick toggle" data-wf="kds-exp.md"
+    data-fr="FR-CAT-010" data-ops="cat_getDeviceCatalog,cat_setSoldOut,cat_listSoldOut" data-events="catalog.availability.changed">
+    <div class="frame frame-tablet" data-theme="kds">
+      <div class="kds-top">
+        <h2 data-bn="আজ শেষ (৮৬)">Sold out today (86)</h2>
+        <span class="muted" id="so-count">0 sold out</span>
+        <nav class="kds-nav" aria-label="KDS views (sold-out screen)">
+          <button type="button" class="btn" data-go="queue"><span data-bn="কিউ">Queue</span></button>
+          <button type="button" class="btn" data-go="recall"><span data-bn="রিকল">Recall</span></button>
+          <button type="button" class="btn" data-go="soldout" aria-current="page"><span data-bn="শেষ">86</span></button>
+          <button type="button" class="btn" data-go="expo"><span data-bn="এক্সপো">Expo</span></button>
+        </nav>
+      </div>
+      <p class="muted" style="padding:8px 12px" data-bn="পরিবর্তন সাথে সাথে POS, ওয়েটার ও QR মেনুতে দেখাবে। আজকের ব্যবসায়িক দিন শেষে রিসেট হয়।">Changes show at once on POS, waiter and the QR menu. They reset at the end of today's business day.</p>
+      <div class="list-dark" id="so-list"></div>
+    </div>
+  </section>
+
+  <!-- SCR-EXP-001 -->
+  <section data-step="expo" data-scr="SCR-EXP-001" data-title="Expo board" data-wf="kds-exp.md"
+    data-fr="FR-KIT-009,FR-KIT-012,FR-KIT-001,FR-ORD-023,FR-WTR-007" data-ops="kit_getExpoView,ord_serveItems"
+    data-events="kitchen.ticket.bumped,kitchen.item.readied,kitchen.order.readied,ordering.item.served,ordering.order.served">
+    <div class="frame frame-tablet" data-theme="kds">
+      <div class="kds-top">
+        <h2 data-bn="এক্সপো বোর্ড">Expo board</h2>
+        <nav class="kds-nav" aria-label="KDS views (expo screen)">
+          <button type="button" class="btn" data-go="queue"><span data-bn="কিউ">Queue</span></button>
+          <button type="button" class="btn" data-go="expo" aria-current="page"><span data-bn="এক্সপো">Expo</span></button>
+          <button type="button" class="btn" data-go="pack"><span data-bn="প্যাকিং">Packing</span></button>
+        </nav>
+      </div>
+      <div class="expo-grid" id="expo" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- SCR-EXP-002 -->
+  <section data-step="pack" data-scr="SCR-EXP-002" data-title="Packing view" data-wf="kds-exp.md"
+    data-fr="FR-TKW-004,FR-TKW-006,FR-TKW-001,FR-TKW-002,FR-TKW-003" data-ops="kit_listPickups,kit_getPickup,kit_collectPickup,kit_handOverEarly"
+    data-events="fulfillment.pickup.created,fulfillment.pickup.readied,fulfillment.pickup.collected">
+    <div class="frame frame-tablet" data-theme="kds">
+      <div class="kds-top">
+        <h2 data-bn="প্যাকিং · টেকঅ্যাওয়ে">Packing · takeaway</h2>
+        <nav class="kds-nav" aria-label="KDS views (packing screen)">
+          <button type="button" class="btn" data-go="expo"><span data-bn="এক্সপো">Expo</span></button>
+          <button type="button" class="btn" data-go="pack" aria-current="page"><span data-bn="প্যাকিং">Packing</span></button>
+        </nav>
+      </div>
+      <div class="list-dark">
+        <div class="row-dark" style="flex-direction:column; align-items:stretch">
+          <div class="row between center"><strong style="font-size:24px">TA-031</strong><span class="badge st-progress" id="pk-state">Preparing</span></div>
+          <span class="muted" data-bn="টোকেন A31 · ফোন অর্ডার · সংগ্রহ ১৯:৪০">Token A31 · phone order · pickup 19:40</span>
+          <label class="chk"><input type="checkbox" class="pk"> <span data-bn="৩× চিকেন বিরিয়ানি (ফুল)">3× Chicken biryani (Full)</span></label>
+          <label class="chk"><input type="checkbox" class="pk"> <span data-bn="৩× বোরহানি (বার ✓)">3× Borhani (Bar ✓)</span></label>
+          <label class="chk"><input type="checkbox" class="pk"> <span data-bn="চামচ ও টিস্যু">Cutlery and tissues</span></label>
+          <span class="muted" data-bn="প্যাকেজিং: ২টি বক্স · ৳১০">Packaging: 2 boxes · ৳10</span>
+          <div class="row">
+            <button type="button" class="btn grow" id="pk-early"><span data-bn="আগে হস্তান্তর…">Hand over early…</span></button>
+            <button type="button" class="btn btn-success grow" id="pk-collect"><span data-bn="সংগ্রহ হয়েছে">Collected</span></button>
+          </div>
+          <p class="muted small" data-bn="চেকলিস্ট শুধু প্রদর্শনের জন্য; সংরক্ষণ হয় না (R1)।">The checklist is display-only; it is not stored (R1).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="assets/mock-data.js"></script>
+  <script src="assets/proto.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    var M = window.MOCK, P = window.Proto, $ = function (s) { return document.querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+    var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+    var byEn = function (en) { return M.products.filter(function (p) { return p.en === en; })[0]; };
+    var nameOf = function (en) { var p = byEn(en); return p ? P.t(p.en, p.bn) : en; };
+    var start = Date.now();
+    var st = { conn: "ONLINE", queue: [], history: [], soldOut: {}, served: {} };
+    M.tickets.forEach(function (t) {
+      st.queue.push({ no: t.no, table: t.table, fire: t.fire, src: t.source || (t.table === "Takeaway" ? "TAKEAWAY" : "STAFF"), ageS: t.age * 60, reprint: !!t.reprint,
+        changed: t.items.some(function (i) { return i.void; }),
+        items: t.items.map(function (i) { return { q: i.q, en: i.en, mods: i.mods || [], done: false, void: !!i.void }; }) });
+    });
+    M.products.forEach(function (p) { st.soldOut[p.id] = !!p.soldOut; });
+    var mmss = function (s) { var m = Math.floor(s / 60), x = s % 60; return (m < 10 ? "0" : "") + m + ":" + (x < 10 ? "0" : "") + x; };
+    var elapsed = function () { return Math.floor((Date.now() - start) / 1000); };
+    var aging = function (s) { var m = s / 60; return m >= 15 ? "late" : m >= 10 ? "warning" : ""; };
+    var AGE_TXT = { "": ["normal", "স্বাভাবিক"], warning: ["warning", "সতর্কতা"], late: ["late", "দেরি"] };
+
+    /* ---------- connection ---------- */
+    function applyConn() {
+      $$("[data-conn]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.conn === st.conn)); });
+      var b = $(".conn-banner");
+      b.hidden = st.conn === "ONLINE";
+      b.className = "banner conn-banner " + (st.conn === "LAN_ONLY" ? "banner-warn" : "banner-offline");
+      $(".conn-text").textContent = st.conn === "LAN_ONLY" ? P.t("Cloud offline · tickets keep coming over the branch LAN", "ক্লাউড অফলাইন · শাখা LAN-এ টিকিট আসছে")
+        : P.t("No branch server · new tickets cannot arrive · bumps are saved on this screen and sent later", "শাখা সার্ভার নেই · নতুন টিকিট আসবে না · বাম্প এখানে সংরক্ষিত, পরে যাবে");
+      var cls = st.conn === "ONLINE" ? "dot-ok" : st.conn === "LAN_ONLY" ? "dot-lan" : "dot-off";
+      $(".conn-badge").innerHTML = '<span class="dot ' + cls + '" aria-hidden="true"></span>' + st.conn;
+    }
+    $$("[data-conn]").forEach(function (b) { b.addEventListener("click", function () { st.conn = b.dataset.conn; applyConn(); }); });
+    $("#sim-new").addEventListener("click", function () {
+      if (st.conn === "DEVICE_ONLY") { P.toast(P.t("No branch server: new tickets cannot arrive", "শাখা সার্ভার নেই: নতুন টিকিট আসবে না")); return; }
+      st.queue.push({ no: "A-" + (114 + st.queue.length), table: "T03", fire: 2, src: "QR", ageS: -elapsed(), items: [{ q: 2, en: "Grilled chicken (half) with naan", mods: ["Medium"], done: false }, { q: 1, en: "Plain polao", mods: [], done: false }] });
+      renderQueue(); P.toast(P.t("New ticket · T03", "নতুন টিকিট · T03"));
+    });
+
+    /* ---------- queue ---------- */
+    function ticketHtml(t, i) {
+      var age = t.ageS + elapsed(), a = aging(age);
+      var src = t.src === "QR" ? "QR" : t.src === "TAKEAWAY" ? P.t("TAKEAWAY", "টেকঅ্যাওয়ে") : P.t("STAFF", "স্টাফ");
+      return '<article class="ticket ' + a + '" aria-label="' + esc(t.table + " " + t.no) + '"><header><span><span class="tno">' + esc(t.table) + "</span> " +
+        '<span class="src">' + src + "</span>" + (t.reprint ? ' <span class="tag-reprint">REPRINT</span>' : "") + (t.recalled ? ' <span class="rec">' + P.t("RECALLED", "রিকল") + "</span>" : "") +
+        '</span><span class="age">' + mmss(Math.max(0, age)) + ' <span class="sr-only">' + P.t(AGE_TXT[a][0], AGE_TXT[a][1]) + "</span></span></header>" +
+        '<div class="muted" style="padding:4px 12px; font-size:14px">#' + esc(t.no) + " · " + P.t("fire " + t.fire, "ফায়ার " + t.fire) + "</div>" +
+        "<ul>" + t.items.map(function (it, j) {
+          if (it.void) return '<li class="changed"><span class="void">✕ ' + it.q + " " + esc(nameOf(it.en)) + " — " + P.t("VOID", "বাতিল") + "</span></li>";
+          return '<li class="' + (it.done ? "done" : "") + '"><button type="button" class="itm" data-item="' + i + "." + j + '" aria-pressed="' + it.done + '"><span>' + it.q + "</span><span>" + esc(nameOf(it.en)) +
+            it.mods.map(function (m) { return '<span class="mod">+ ' + esc(m) + "</span>"; }).join("") + "</span></button></li>";
+        }).join("") + "</ul><footer>" +
+        (t.changed ? '<button type="button" class="btn" data-ack="' + i + '">' + P.t("Acknowledge change", "পরিবর্তন স্বীকার") + "</button>" : "") +
+        '<button type="button" class="btn" data-reprint="' + i + '" aria-label="' + P.t("Reprint KOT", "KOT আবার প্রিন্ট") + '">🖨</button>' +
+        '<button type="button" class="btn btn-success" data-bump="' + i + '">' + P.t("BUMP ▶", "বাম্প ▶") + "</button></footer></article>";
+    }
+    function renderQueue() {
+      $("#tickets").innerHTML = st.queue.length ? st.queue.map(ticketHtml).join("") : '<p class="muted" style="padding:24px">' + P.t("No open tickets. New tickets appear here with a short highlight.", "কোনো খোলা টিকিট নেই। নতুন টিকিট এখানে দেখাবে।") + "</p>";
+      $("#q-count").textContent = P.t(st.queue.length + " open", st.queue.length + "টি খোলা");
+    }
+    $("#tickets").addEventListener("click", function (e) {
+      var b;
+      if ((b = e.target.closest("[data-item]"))) { var x = b.dataset.item.split("."), it = st.queue[+x[0]].items[+x[1]]; it.done = !it.done; renderQueue(); return; }
+      if ((b = e.target.closest("[data-ack]"))) { st.queue[+b.dataset.ack].changed = false; st.queue[+b.dataset.ack].items = st.queue[+b.dataset.ack].items.filter(function (i) { return !i.void; }); renderQueue(); return; }
+      if ((b = e.target.closest("[data-reprint]"))) { P.toast(P.t("KOT reprint sent · marked REPRINT · counted and audited", "KOT আবার প্রিন্ট · REPRINT চিহ্নিত · গণনা ও অডিট")); return; }
+      if ((b = e.target.closest("[data-bump]"))) {
+        var t = st.queue[+b.dataset.bump];
+        if (t.changed) { P.toast(P.t("Acknowledge the change first", "আগে পরিবর্তন স্বীকার করুন")); return; }
+        st.queue.splice(+b.dataset.bump, 1); t.bumpedAt = elapsed(); st.history.unshift(t);
+        P.toast(P.t("Bumped " + t.table + (st.conn === "DEVICE_ONLY" ? " · saved on this screen" : ""), t.table + " বাম্প হয়েছে" + (st.conn === "DEVICE_ONLY" ? " · এই স্ক্রিনে সংরক্ষিত" : "")));
+        renderAll();
+      }
+    });
+
+    /* ---------- recall ---------- */
+    function renderHistory() {
+      $("#history").innerHTML = st.history.length ? st.history.map(function (t, i) {
+        var ago = Math.floor((elapsed() - t.bumpedAt) / 60), canRecall = ago < 10;
+        return '<div class="row-dark"><span class="grow"><strong>' + esc(t.table) + "</strong> · #" + esc(t.no) + " · " + t.items.length + " " + P.t("items", "আইটেম") + " · " + P.t("bumped " + ago + " min ago", ago + " মিনিট আগে বাম্প") + "</span>" +
+          (canRecall ? '<button type="button" class="btn btn-attention" data-recall="' + i + '">' + P.t("Recall", "রিকল") + "</button>" : '<span class="muted">' + P.t("Outside recall window", "রিকল সময় শেষ") + "</span>") + "</div>";
+      }).join("") : '<p class="muted">' + P.t("Nothing bumped yet. Bump a ticket on the queue, then recall it here.", "এখনও কিছু বাম্প হয়নি। কিউতে টিকিট বাম্প করুন, তারপর এখানে রিকল করুন।") + "</p>";
+    }
+    $("#history").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-recall]"); if (!b) return;
+      var t = st.history.splice(+b.dataset.recall, 1)[0]; t.recalled = true; st.queue.unshift(t);
+      P.toast(P.t("Recalled to the queue", "কিউতে ফিরিয়ে আনা হয়েছে")); renderAll(); P.show("queue");
+    });
+
+    /* ---------- sold out ---------- */
+    function renderSoldOut() {
+      $("#so-list").innerHTML = M.products.filter(function (p) { return p.station !== "BAR"; }).map(function (p) {
+        var on = st.soldOut[p.id];
+        return '<div class="row-dark"><span class="grow">' + esc(P.t(p.en, p.bn)) + "</span>" +
+          '<span class="' + (on ? "so-on" : "so-off") + '">' + (on ? P.t("✕ Sold out", "✕ শেষ") : P.t("✓ Available", "✓ আছে")) + "</span>" +
+          '<button type="button" class="btn" data-so="' + p.id + '" aria-pressed="' + on + '">' + (on ? P.t("Make available", "আবার চালু") : P.t("Mark sold out", "শেষ চিহ্নিত")) + "</button></div>";
+      }).join("");
+      var n = Object.keys(st.soldOut).filter(function (k) { return st.soldOut[k]; }).length;
+      $("#so-count").textContent = P.t(n + " sold out", n + "টি শেষ");
+    }
+    $("#so-list").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-so]"); if (!b) return;
+      if (st.conn === "DEVICE_ONLY") { P.toast(P.t("Needs the branch server", "শাখা সার্ভার লাগবে")); return; }
+      st.soldOut[b.dataset.so] = !st.soldOut[b.dataset.so]; renderSoldOut();
+      P.toast(P.t("Updated on POS, waiter and QR", "POS, ওয়েটার ও QR-এ আপডেট হয়েছে"));
+    });
+
+    /* ---------- expo ---------- */
+    function renderExpo() {
+      var orders = [
+        { table: "T02", stations: [["KITCHEN", !st.queue.some(function (t) { return t.table === "T02"; })], ["BAR", true]], items: "2× Mutton kacchi biryani · 1× Chicken roast" },
+        { table: "T05", stations: [["KITCHEN", !st.queue.some(function (t) { return t.table === "T05"; })], ["GRILL", true], ["BAR", true]], items: "1× Beef rezala · 2× Plain polao · 2× Lemon mint cooler" },
+        { table: "T12", stations: [["KITCHEN", !st.queue.some(function (t) { return t.table === "T12"; })]], items: "1× Mixed vegetable curry · 2× Firni (held)" }
+      ];
+      $("#expo").innerHTML = orders.map(function (o) {
+        var all = o.stations.every(function (s) { return s[1]; }), served = st.served[o.table];
+        return '<div class="expo-card' + (all ? " all-ready" : "") + '"><div class="row between center"><strong style="font-size:24px">' + o.table + "</strong>" +
+          '<span class="badge ' + (served ? "st-neutral" : all ? "st-success" : "st-progress") + '">' + (served ? P.t("Served", "পরিবেশিত") : all ? P.t("All ready", "সব তৈরি") : P.t("In progress", "চলছে")) + "</span></div>" +
+          '<span class="muted">' + esc(o.items) + "</span>" +
+          o.stations.map(function (s) { return '<div class="stn"><span>' + s[0] + '</span><span class="' + (s[1] ? "ok" : "wait") + '">' + (s[1] ? P.t("✓ ready", "✓ তৈরি") : P.t("… preparing", "… চলছে")) + "</span></div>"; }).join("") +
+          (all && !served ? '<button type="button" class="btn btn-success" data-serve="' + o.table + '">' + P.t("Mark served", "পরিবেশিত চিহ্নিত") + "</button>" : "") + "</div>";
+      }).join("") + '<p class="muted" style="grid-column:1/-1">' + P.t("Waiters get the ready notification automatically and it escalates; a manual re-page from expo is not in R1 (W3-2).", "ওয়েটাররা স্বয়ংক্রিয়ভাবে তৈরি-নোটিফিকেশন পান; এক্সপো থেকে হাতে ডাকা R1-এ নেই (W3-2)।") + "</p>";
+    }
+    $("#expo").addEventListener("click", function (e) { var b = e.target.closest("[data-serve]"); if (b) { st.served[b.dataset.serve] = true; renderExpo(); P.toast(P.t("Marked served", "পরিবেশিত চিহ্নিত")); } });
+
+    /* ---------- packing ---------- */
+    function renderPack() {
+      var done = $$(".pk").every(function (c) { return c.checked; });
+      $("#pk-state").textContent = done ? P.t("Ready", "তৈরি") : P.t("Preparing", "চলছে");
+      $("#pk-state").className = "badge " + (done ? "st-success" : "st-progress");
+    }
+    $$(".pk").forEach(function (c) { c.addEventListener("change", renderPack); });
+    $("#pk-collect").addEventListener("click", function () {
+      if (!$$(".pk").every(function (c) { return c.checked; })) { P.toast(P.t("Finish the checklist or use Hand over early", "চেকলিস্ট শেষ করুন বা আগে হস্তান্তর ব্যবহার করুন")); return; }
+      P.toast(P.t("TA-031 collected", "TA-031 সংগ্রহ হয়েছে"));
+    });
+    $("#pk-early").addEventListener("click", function () { P.toast(P.t("Early hand-over recorded with a reason (audited)", "কারণসহ আগে হস্তান্তর রেকর্ড হয়েছে (অডিট)")); });
+
+    function renderAll() { applyConn(); renderQueue(); renderHistory(); renderSoldOut(); renderExpo(); renderPack(); }
+    document.addEventListener("proto:lang", renderAll);
+    document.addEventListener("proto:show", function (e) { if (e.detail === "recall") renderHistory(); if (e.detail === "expo") renderExpo(); });
+    /* timers tick every second; re-render only the queue (aging colour changes live) */
+    setInterval(function () { if (document.querySelector('section[data-step="queue"].active') && !document.activeElement.closest("#tickets")) renderQueue(); }, 1000);
+    renderAll();
+  })();
+  </script>
+</body>
+</html>
