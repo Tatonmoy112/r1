@@ -1,6 +1,6 @@
 # Observability: Telemetry, SLOs & Alert Catalog
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [infra README](README.md), [non-functional](../../04-requirements/non-functional.md), [deployment-and-infrastructure](../../07-architecture/deployment-and-infrastructure.md), [offline-sync-protocol](../sync/offline-sync-protocol.md), [network-and-runtime](network-and-runtime.md), [incident-response](runbooks/incident-response.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [infra README](README.md), [non-functional](../../04-requirements/non-functional.md), [deployment-and-infrastructure](../../07-architecture/deployment-and-infrastructure.md), [offline-sync-protocol](../sync/offline-sync-protocol.md), [network-and-runtime](network-and-runtime.md), [incident-response](runbooks/incident-response.md)
 
 ## 1. Pipeline
 
@@ -25,7 +25,7 @@ flowchart LR
 **Recommended backend: Grafana Cloud** (managed Tempo traces, Mimir/Prometheus metrics, Loki logs, OnCall), fed by an OTel collector, plus **Sentry SaaS** for errors and browser web vitals.
 - **Why:** it is OTLP-native, so there is no vendor lock-in in the code. It has a free/low tier sized for the pilot and per-tenant dashboards through labels, and the same PromQL works across services.
 - **Alternative:** AWS-native, using ADOT → X-Ray + CloudWatch + Managed Prometheus/Grafana. It keeps everything in-account but costs more engineering for dashboards.
-- **Decision:** the recommendation is confirmed at APR-009 with a data-residency check. Telemetry carries no PII (§4), so processing outside Bangladesh is acceptable under the current [Assumption] in Q-350.
+- **Decision (APR-009):** Grafana Cloud + Sentry approved, subject to the G-LEGAL data-residency check. Telemetry carries no PII (§4), so processing outside Bangladesh is acceptable under the current [Assumption] in Q-350.
 - **Fallback:** if the backend is down, CloudWatch alarms on RDS, ALB and ECS keep paging.
 
 **Trace context.** W3C `traceparent` flows through browser → api → outbox event (`trace_id` column) → worker → webhooks. Sync commands carry the device's trace ID, so one order is visible from the waiter tap to the KDS bump, including LAN_ONLY periods after replay (NFR-OBS-001).

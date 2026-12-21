@@ -1,6 +1,6 @@
 # Threat model — Kitchen and printing (KIT)
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](../README.md), [abuse cases](../abuse-cases.md), [security-architecture](../../../07-architecture/security-architecture.md), [FR-KIT](../../../04-requirements/functional/FR-KIT.md), [FR-INT](../../../04-requirements/functional/FR-INT.md), [TC-KIT](../../test-cases/TC-KIT.md), [TC-SEC](../../test-cases/TC-SEC.md), [hardware lab](../../hardware-lab.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](../README.md), [abuse cases](../abuse-cases.md), [security-architecture](../../../07-architecture/security-architecture.md), [FR-KIT](../../../04-requirements/functional/FR-KIT.md), [FR-INT](../../../04-requirements/functional/FR-INT.md), [TC-KIT](../../test-cases/TC-KIT.md), [TC-SEC](../../test-cases/TC-SEC.md), [hardware lab](../../hardware-lab.md)
 
 **FRs in scope:** FR-KIT-001, FR-KIT-002, FR-KIT-003, FR-KIT-004, FR-KIT-005, FR-KIT-006, FR-KIT-007, FR-KIT-009, FR-KIT-010, FR-KIT-011, FR-KIT-012, FR-KIT-015, FR-INT-001, FR-INT-002, FR-ORG-006, FR-ORG-010
 

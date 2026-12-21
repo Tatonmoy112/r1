@@ -1,6 +1,6 @@
 # Pilot Discovery — Peak-Hour Observation Sheet
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [kit README](README.md), [baseline-measurements](baseline-measurements.md), [interview-guides](interview-guides.md), [operational-workflows](../../03-business-domain/operational-workflows.md), [hardware-lab](../hardware-lab.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [kit README](README.md), [baseline-measurements](baseline-measurements.md), [interview-guides](interview-guides.md), [operational-workflows](../../03-business-domain/operational-workflows.md), [hardware-lab](../hardware-lab.md)
 
 Timing and incident forms for the lunch and dinner peaks on both visit days. The raw rows here feed the OSC baseline forms in [baseline-measurements](baseline-measurements.md). Observers stay out of the way of service and never time or record guests by name or face ([kit README §4](README.md)).
 

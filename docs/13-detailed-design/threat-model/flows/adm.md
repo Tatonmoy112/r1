@@ -1,6 +1,6 @@
 # Threat model — Back-office configuration and catalog publish (ADM)
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](../README.md), [abuse cases](../abuse-cases.md), [security-architecture](../../../07-architecture/security-architecture.md), [FR-CFG](../../../04-requirements/functional/FR-CFG.md), [FR-CAT](../../../04-requirements/functional/FR-CAT.md), [FR-RPT](../../../04-requirements/functional/FR-RPT.md), [TC-CFG](../../test-cases/TC-CFG.md), [TC-SEC](../../test-cases/TC-SEC.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](../README.md), [abuse cases](../abuse-cases.md), [security-architecture](../../../07-architecture/security-architecture.md), [FR-CFG](../../../04-requirements/functional/FR-CFG.md), [FR-CAT](../../../04-requirements/functional/FR-CAT.md), [FR-RPT](../../../04-requirements/functional/FR-RPT.md), [TC-CFG](../../test-cases/TC-CFG.md), [TC-SEC](../../test-cases/TC-SEC.md)
 
 **FRs in scope:** FR-CFG-001, FR-CFG-002, FR-CFG-003, FR-CFG-004, FR-CFG-005, FR-CFG-006, FR-CFG-007, FR-CFG-008, FR-CFG-009, FR-CFG-010, FR-CFG-011, FR-CFG-013, FR-CFG-014, FR-CAT-003, FR-CAT-004, FR-CAT-005, FR-CAT-010, FR-CAT-012, FR-ORG-001, FR-ORG-002, FR-ORG-003, FR-ORG-004, FR-ORG-005, FR-ORG-006, FR-ORG-010, FR-RPT-001, FR-RPT-002, FR-RPT-003, FR-RPT-004, FR-RPT-005, FR-RPT-006, FR-RPT-007, FR-RPT-011, FR-RPT-013, FR-RPT-014, FR-AUD-002, FR-AUD-003, FR-AUD-005, FR-PRC-001, FR-PRC-003, FR-IAM-003
 

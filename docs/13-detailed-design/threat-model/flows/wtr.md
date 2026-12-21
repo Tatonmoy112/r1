@@ -1,6 +1,6 @@
 # Threat model — Waiter service (WTR)
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](../README.md), [abuse cases](../abuse-cases.md), [security-architecture](../../../07-architecture/security-architecture.md), [FR-WTR](../../../04-requirements/functional/FR-WTR.md), [FR-DIN](../../../04-requirements/functional/FR-DIN.md), [TC-WTR](../../test-cases/TC-WTR.md), [TC-SEC](../../test-cases/TC-SEC.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](../README.md), [abuse cases](../abuse-cases.md), [security-architecture](../../../07-architecture/security-architecture.md), [FR-WTR](../../../04-requirements/functional/FR-WTR.md), [FR-DIN](../../../04-requirements/functional/FR-DIN.md), [TC-WTR](../../test-cases/TC-WTR.md), [TC-SEC](../../test-cases/TC-SEC.md)
 
 **FRs in scope:** FR-WTR-001, FR-WTR-002, FR-WTR-003, FR-WTR-004, FR-WTR-005, FR-WTR-006, FR-WTR-007, FR-WTR-008, FR-WTR-009, FR-WTR-010, FR-WTR-011, FR-WTR-012, FR-DIN-001, FR-DIN-002, FR-DIN-003, FR-DIN-004, FR-DIN-005, FR-DIN-006, FR-DIN-007, FR-DIN-008, FR-DIN-009, FR-ORD-007, FR-ORD-008, FR-ORD-012, FR-ORD-013, FR-ORD-019, FR-ORD-022, FR-NTF-001, FR-CAT-016
 

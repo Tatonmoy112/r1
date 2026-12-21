@@ -1,6 +1,6 @@
 # Runbook: Database Restore Drill
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [backup-restore-dr](../backup-restore-dr.md), [observability](../observability.md), [non-functional](../../../04-requirements/non-functional.md), [retention-and-partitioning](../../data-model/retention-and-partitioning.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [backup-restore-dr](../backup-restore-dr.md), [observability](../observability.md), [non-functional](../../../04-requirements/non-functional.md), [retention-and-partitioning](../../data-model/retention-and-partitioning.md)
 
 | Field | Value |
 |---|---|

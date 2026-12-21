@@ -1,6 +1,6 @@
 # Threat model — QR dine-in (QR)
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](../README.md), [abuse cases](../abuse-cases.md), [security-architecture](../../../07-architecture/security-architecture.md), [FR-QR](../../../04-requirements/functional/FR-QR.md), [TC-QR](../../test-cases/TC-QR.md), [TC-SEC](../../test-cases/TC-SEC.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](../README.md), [abuse cases](../abuse-cases.md), [security-architecture](../../../07-architecture/security-architecture.md), [FR-QR](../../../04-requirements/functional/FR-QR.md), [TC-QR](../../test-cases/TC-QR.md), [TC-SEC](../../test-cases/TC-SEC.md)
 
 **FRs in scope:** FR-QR-001, FR-QR-002, FR-QR-003, FR-QR-004, FR-QR-005, FR-QR-006, FR-QR-007, FR-QR-008, FR-QR-009, FR-QR-010, FR-QR-011, FR-QR-014, FR-QR-016, FR-QR-017, FR-IAM-011, FR-CAT-001, FR-CAT-002, FR-CAT-008, FR-CAT-009, FR-BIL-010, FR-ORD-005, FR-ORD-006, FR-CFG-011, FR-CFG-013, FR-DIN-002, FR-DIN-003
 

@@ -1,6 +1,6 @@
 # 13 — Detailed Design (Phase 2)
 
-> Status: Wave A approved (APR-007) · Wave B approved (APR-008) · Wave C ready for approval (APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [roadmap](../12-project-management/roadmap-and-releases.md), [WBS §1](../12-project-management/wbs-and-mvp-backlog.md), [delivery-lifecycle](../12-project-management/delivery-lifecycle.md), [design-conventions](design-conventions.md)
+> Status: Wave A approved (APR-007) · Wave B approved (APR-008) · Wave C approved (APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [roadmap](../12-project-management/roadmap-and-releases.md), [WBS §1](../12-project-management/wbs-and-mvp-backlog.md), [delivery-lifecycle](../12-project-management/delivery-lifecycle.md), [design-conventions](design-conventions.md)
 
 Phase 2 turns the baseline (v1.0, APR-002; v1.1 with CR-003; v1.2 with CR-005) into **build-ready contracts** for R1. It is delivered in three waves, each reviewed as one pull request and approved in the [approval-log](../12-project-management/approval-log.md):
 
@@ -8,13 +8,13 @@ Phase 2 turns the baseline (v1.0, APR-002; v1.1 with CR-003; v1.2 with CR-005) i
 |---|---|---|---|
 | **A — Core contracts** | D-02 [data model](data-model/README.md) · D-03 [API](api/api-guide.md) · D-04 [events](events/event-catalog.md) · D-05 [offline sync protocol](sync/offline-sync-protocol.md) | APR-007 | **Approved** 2026-12-21 (PR #1) |
 | **B — Experience & tests** | D-06 [UX flows and wireframes](ux/README.md), [HTML prototypes](prototypes/index.html) · D-07 [design-system package](design-system-package.md) · D-08 [R1 test cases](test-cases/README.md) | APR-008 | **Approved** 2026-12-21 (PR #2) |
-| **C — Operability & readiness** | D-09 [infra & CI/CD](infra/README.md) · D-10 [hardware lab](hardware-lab.md) · D-11 [threat model](threat-model/README.md) · [pilot discovery kit](pilot-discovery-kit/README.md) · D-12 [design baseline](design-baseline.md) | APR-009 | **Ready for approval** (PR #3) |
+| **C — Operability & readiness** | D-09 [infra & CI/CD](infra/README.md) · D-10 [hardware lab](hardware-lab.md) · D-11 [threat model](threat-model/README.md) · [pilot discovery kit](pilot-discovery-kit/README.md) · D-12 [design baseline](design-baseline.md) | APR-009 | **Approved** 2026-12-21 (PR #3) |
 
 **Rules:**
 - The baseline is not changed silently. A gap or conflict found here becomes a **CR candidate**, listed below and decided at the wave's approval.
 - Wave A's candidates CR-C01..C25 were **accepted as proposed** with APR-007 and are applied to the baseline as CR-003 (Baseline v1.1). CR-C10 and CR-C25 stay subject to G-TAX.
 - Wave B's candidates CR-C26..C35 were **accepted as proposed** with APR-008 and are applied as CR-005 (Baseline v1.2). CR-C31 stays subject to G-TAX.
-- Wave C's candidates CR-C36..C51 are **raised with APR-009** and not applied.
+- Wave C's candidates CR-C36..C51 were **accepted as proposed** with APR-009 and are applied as CR-007 (Baseline v1.3).
 - Scope is R1. R2+ appears only as a reserved extension point.
 
 ## How to validate
@@ -162,7 +162,9 @@ Found while writing wireframes, prototypes and test cases. Applied with CR-005 (
 Noted, not a CR: TC-KIT-007-03 (auto-fire) depends on Q-200, still open. The QR cart shows a client-side price preview from the shared calculator because guests cannot call `prc_quote`; the server price at submit is authoritative (FR-PRC-014).
 
 ### Wave C candidates (raised with APR-009)
-Found while writing the infrastructure design, hardware lab, pilot discovery kit and threat model. **Not applied.** The Wave C documents describe the *Proposed change* and mark it as a CR candidate; the product owner decides at APR-009.
+**Decision (2026-12-21, APR-009):** the product owner accepted all candidates CR-C36..C51 as proposed. They are applied to the baseline as **CR-007** (Baseline v1.3, see [change-control](../12-project-management/change-control.md#3-cr-log)).
+
+Found while writing the infrastructure design, hardware lab, pilot discovery kit and threat model.
 
 | # | Finding | Affected baseline items | Proposed change | Wave |
 |---|---|---|---|---|

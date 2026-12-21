@@ -1,6 +1,6 @@
 # Secrets & Configuration
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [infra README](README.md), [security-architecture](../../07-architecture/security-architecture.md), [multi-tenancy-and-config](../../07-architecture/multi-tenancy-and-config.md), [ADR-012](../../11-adr/ADR-012-authentication-devices-pin.md), [key-and-secret-rotation](runbooks/key-and-secret-rotation.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [infra README](README.md), [security-architecture](../../07-architecture/security-architecture.md), [multi-tenancy-and-config](../../07-architecture/multi-tenancy-and-config.md), [ADR-012](../../11-adr/ADR-012-authentication-devices-pin.md), [key-and-secret-rotation](runbooks/key-and-secret-rotation.md)
 
 ## 1. Rules (NFR-SEC-004)
 1. **No secret value is ever in the repository, an image, an agent image, a log, a ticket or this documentation.** gitleaks runs on every PR and nightly on history.

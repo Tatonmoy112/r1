@@ -1,6 +1,6 @@
 # Definition-of-Ready Report (generated)
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · **Generated** by `tools/doc-qa/dor-check.mjs` — do not edit by hand · Related: [dor-dod §1.1](../12-project-management/dor-dod.md#11-feature-level-one-fr-or-a-cohesive-fr-group), [design-baseline](design-baseline.md), [WBS §2](../12-project-management/wbs-and-mvp-backlog.md#2-r1-epics-and-features), [traceability-matrix](../12-project-management/traceability-matrix.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · **Generated** by `tools/doc-qa/dor-check.mjs` — do not edit by hand · Related: [dor-dod §1.1](../12-project-management/dor-dod.md#11-feature-level-one-fr-or-a-cohesive-fr-group), [design-baseline](design-baseline.md), [WBS §2](../12-project-management/wbs-and-mvp-backlog.md#2-r1-epics-and-features), [traceability-matrix](../12-project-management/traceability-matrix.md)
 
 R1 features: 36 · ready: 36 · not ready: 0 · R1 FRs planned: 216 · DoR exceptions listed: 4.
 

@@ -16,7 +16,7 @@ Every **[Open]** item and most **[Assumption]** items in the documentation have 
 | Distinct decisions (after clustering duplicates) | 100 |
 | Distinct decisions **blocking R1** | 36 |
 | Blocking R1 decisions answered | 36 |
-| Question IDs answered (incl. cluster members) | 81 |
+| Question IDs answered (incl. cluster members) | 82 |
 | Answers awaiting a go-live gate | 20 |
 
 ### Blocking R1 decisions by original answerer
@@ -286,7 +286,7 @@ Every **[Open]** item and most **[Assumption]** items in the documentation have 
 | Q-301 | Expected tenants/branches/devices in first 24 months | NFR-SCAL-001 sizing & cost | N | PO | **primary** | Fork D1 (architecture) | Open |
 | Q-302 | Branch-level RLS in DB needed, or app-level branch scoping enough? | franchise isolation | N | PO/Architect | — | Fork D1 (architecture) | Open |
 | Q-310 | Which roles must use MFA at pilot? | admin auth scope | N | PO | **primary** | Fork D1 (architecture) | Open |
-| Q-313 | Separate pilot environment vs production cohort | infra cost/ops | N | Tech lead | — | Fork D1 (architecture) | Open |
+| Q-313 | Separate pilot environment vs production cohort | infra cost/ops | N | Tech lead | — | Fork D1 (architecture) | **Answered** 2026-12-21 |
 | Q-352 | Team familiarity Drizzle vs Prisma, NestJS 12 ESM, Next 16 | velocity; revisit ADR-004 | N | Tech lead | — | Fork D2 (tech stack + ADRs) | Open |
 | Q-354 | Budget for managed/SaaS ops (managed DB HA, Sentry SaaS vs self-host) | tooling/cost | N | PO | — | Fork D2 (tech stack + ADRs) | Open |
 | Q-406 | Incident-free pilot duration for R1 exit | R1 exit / R2 start | N | PO | — | Fork E | Open |
@@ -330,6 +330,7 @@ Every **[Open]** item and most **[Assumption]** items in the documentation have 
 | 2026-12-21 | Q-268 | Training/sandbox mode required for R1 (FR-PLT-016) | — | PO (user), on Claude's recommendation | FR-PLT-016 · CR-001 |
 | 2026-12-21 | Q-305 | Device snapshot always wins on replay; PRICE_MISMATCH review case and recorded variance | — | PO (user), on Claude's recommendation | offline-and-sync, FR-SYN-008 · CR-001 |
 | 2026-12-21 | Q-312 | 80 mm thermal ESC/POS LAN printers with GS v 0 raster; all Bangla rasterized by the edge agent; drawer via receipt printer | G-SITE | PO (user), on Claude's recommendation | FR-INT-001/002, NFR-L10N-003 · CR-001 |
+| 2026-12-21 | Q-313 | No separate pilot stack: the pilot runs in the prod estate as an entitlement-gated pilot cohort | — | PO (user), on Claude's recommendation | infra/README §4, design-baseline §4 · APR-009 |
 | 2026-12-21 | Q-350 | AWS ap-southeast-1 (RDS PostgreSQL Multi-AZ, ElastiCache Valkey, ECS Fargate, S3); backups to ap-south-1; Cloudflare CDN; latency study before go-live | — | PO (user), on Claude's recommendation | ADR-015, deployment-and-infrastructure, tech-stack · CR-001 |
 | 2026-12-21 | Q-351 | Cross-border hosting with R1 data minimization, classification tags, DPA and privacy notice; option D ready | G-LEGAL | PO (user), on Claude's recommendation | ADR-015, NFR-PRIV-003, security-architecture · CR-001 |
 | 2026-12-21 | Q-353 | Dedicated fanless mini-PC (Ubuntu Server LTS) appliance on UPS, platform-managed; flat staff subnet, no client isolation, isolated guest Wi-Fi | G-SITE | PO (user), on Claude's recommendation | ADR-007, integrations-and-hardware · CR-001 |

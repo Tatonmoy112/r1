@@ -1,6 +1,6 @@
 # Edge Agent Appliance
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [infra README](README.md), [hardware-lab](../hardware-lab.md), [offline-sync-protocol](../sync/offline-sync-protocol.md), [edge-agent AsyncAPI](../sync/edge-agent.asyncapi.yaml), [ADR-007](../../11-adr/ADR-007-offline-edge-agent.md), [security-architecture](../../07-architecture/security-architecture.md), [screen-flows](../ux/screen-flows.md), [edge-agent-replacement](runbooks/edge-agent-replacement.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [infra README](README.md), [hardware-lab](../hardware-lab.md), [offline-sync-protocol](../sync/offline-sync-protocol.md), [edge-agent AsyncAPI](../sync/edge-agent.asyncapi.yaml), [ADR-007](../../11-adr/ADR-007-offline-edge-agent.md), [security-architecture](../../07-architecture/security-architecture.md), [screen-flows](../ux/screen-flows.md), [edge-agent-replacement](runbooks/edge-agent-replacement.md)
 
 The appliance runs the edge agent (ADR-007) on the branch LAN. It is a **managed appliance**: restaurant staff never log in to its operating system.
 

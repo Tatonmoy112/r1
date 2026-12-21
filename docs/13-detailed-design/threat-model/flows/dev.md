@@ -1,6 +1,6 @@
 # Threat model — Device pairing and revocation (DEV)
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](../README.md), [abuse cases](../abuse-cases.md), [security-architecture](../../../07-architecture/security-architecture.md), [ADR-012](../../../11-adr/ADR-012-authentication-devices-pin.md), [FR-ORG](../../../04-requirements/functional/FR-ORG.md), [TC-ORG](../../test-cases/TC-ORG.md), [TC-SEC](../../test-cases/TC-SEC.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](../README.md), [abuse cases](../abuse-cases.md), [security-architecture](../../../07-architecture/security-architecture.md), [ADR-012](../../../11-adr/ADR-012-authentication-devices-pin.md), [FR-ORG](../../../04-requirements/functional/FR-ORG.md), [TC-ORG](../../test-cases/TC-ORG.md), [TC-SEC](../../test-cases/TC-SEC.md)
 
 **FRs in scope:** FR-ORG-007, FR-ORG-008, FR-ORG-009, FR-IAM-002, FR-IAM-008, FR-SYN-012, FR-CSH-001
 

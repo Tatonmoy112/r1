@@ -1,6 +1,6 @@
 # Threat model — Payments, refunds and voids (PAY)
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](../README.md), [abuse cases](../abuse-cases.md), [security-architecture](../../../07-architecture/security-architecture.md), [FR-PAY](../../../04-requirements/functional/FR-PAY.md), [FR-BIL](../../../04-requirements/functional/FR-BIL.md), [FR-CSH](../../../04-requirements/functional/FR-CSH.md), [TC-PAY](../../test-cases/TC-PAY.md), [TC-SEC](../../test-cases/TC-SEC.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](../README.md), [abuse cases](../abuse-cases.md), [security-architecture](../../../07-architecture/security-architecture.md), [FR-PAY](../../../04-requirements/functional/FR-PAY.md), [FR-BIL](../../../04-requirements/functional/FR-BIL.md), [FR-CSH](../../../04-requirements/functional/FR-CSH.md), [TC-PAY](../../test-cases/TC-PAY.md), [TC-SEC](../../test-cases/TC-SEC.md)
 
 **FRs in scope:** FR-PAY-001, FR-PAY-002, FR-PAY-003, FR-PAY-004, FR-PAY-005, FR-PAY-007, FR-PAY-008, FR-PAY-010, FR-PAY-011, FR-BIL-001, FR-BIL-002, FR-BIL-003, FR-BIL-004, FR-BIL-005, FR-BIL-006, FR-BIL-008, FR-BIL-009, FR-BIL-012, FR-CSH-001, FR-CSH-002, FR-CSH-003, FR-CSH-004, FR-CSH-005, FR-CSH-006, FR-CSH-007, FR-CSH-008
 

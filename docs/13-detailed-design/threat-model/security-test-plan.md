@@ -1,6 +1,6 @@
 # Security test plan
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](README.md), [abuse cases](abuse-cases.md), [TC-SEC](../test-cases/TC-SEC.md), [test-cases README](../test-cases/README.md), [CI/CD pipeline](../infra/ci-cd-pipeline.md), [test-strategy](../../10-quality/test-strategy.md), [non-functional](../../04-requirements/non-functional.md), [rls-policies](../data-model/rls-policies.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](README.md), [abuse cases](abuse-cases.md), [TC-SEC](../test-cases/TC-SEC.md), [test-cases README](../test-cases/README.md), [CI/CD pipeline](../infra/ci-cd-pipeline.md), [test-strategy](../../10-quality/test-strategy.md), [non-functional](../../04-requirements/non-functional.md), [rls-policies](../data-model/rls-policies.md)
 
 This plan says how the controls named in the [threat model](README.md) are proven, and by which tool, at which stage and against which gate. It covers R1. It complements the [test strategy](../../10-quality/test-strategy.md): the strategy defines test levels in general, and this plan defines the security families and their gates. All test data is synthetic. No real personal data, card data or production credentials are used in any environment below production.
 

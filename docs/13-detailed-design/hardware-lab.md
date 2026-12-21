@@ -1,6 +1,6 @@
 # Hardware Lab — R1 Bill of Materials and Certification (D-10)
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [integrations-and-hardware](../07-architecture/integrations-and-hardware.md), [offline-and-sync](../07-architecture/offline-and-sync.md), [test-strategy](../10-quality/test-strategy.md), [site-survey checklist](../12-project-management/templates/site-survey-checklist.md), [test cases](test-cases/README.md), [offline-sync-protocol](sync/offline-sync-protocol.md), [risk-register](../12-project-management/risk-register.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [integrations-and-hardware](../07-architecture/integrations-and-hardware.md), [offline-and-sync](../07-architecture/offline-and-sync.md), [test-strategy](../10-quality/test-strategy.md), [site-survey checklist](../12-project-management/templates/site-survey-checklist.md), [test cases](test-cases/README.md), [offline-sync-protocol](sync/offline-sync-protocol.md), [risk-register](../12-project-management/risk-register.md)
 
 ## 1. Purpose
 The hardware lab is a physical copy of one pilot branch LAN. It has three uses:

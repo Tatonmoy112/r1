@@ -1,6 +1,6 @@
 # Pilot Discovery — Go-Live Gate Packs
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [kit README](README.md), [interview-guides](interview-guides.md), [approval-log](../../12-project-management/approval-log.md), [open-questions](../../12-project-management/open-questions.md), [bangladesh-context](../../03-business-domain/bangladesh-context.md), [ADR-015](../../11-adr/ADR-015-hosting-region.md), [site-survey checklist](../../12-project-management/templates/site-survey-checklist.md), [detailed-design CR candidates](../README.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [kit README](README.md), [interview-guides](interview-guides.md), [approval-log](../../12-project-management/approval-log.md), [open-questions](../../12-project-management/open-questions.md), [bangladesh-context](../../03-business-domain/bangladesh-context.md), [ADR-015](../../11-adr/ADR-015-hosting-region.md), [site-survey checklist](../../12-project-management/templates/site-survey-checklist.md), [detailed-design CR candidates](../README.md)
 
 Question packs for the four go-live gates. Every gate question was answered with a design default in Baseline v1.0 (CR-001). The default stays in force until the gate's signer confirms it or asks for a change. Each pack lists:
 - the question in the signer's words;

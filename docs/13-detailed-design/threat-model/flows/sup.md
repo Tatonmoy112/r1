@@ -1,6 +1,6 @@
 # Threat model — Platform support access (SUP)
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](../README.md), [abuse cases](../abuse-cases.md), [security-architecture](../../../07-architecture/security-architecture.md), [FR-PLT](../../../04-requirements/functional/FR-PLT.md), [rls-policies](../../data-model/rls-policies.md), [TC-PLT](../../test-cases/TC-PLT.md), [TC-SEC](../../test-cases/TC-SEC.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](../README.md), [abuse cases](../abuse-cases.md), [security-architecture](../../../07-architecture/security-architecture.md), [FR-PLT](../../../04-requirements/functional/FR-PLT.md), [rls-policies](../../data-model/rls-policies.md), [TC-PLT](../../test-cases/TC-PLT.md), [TC-SEC](../../test-cases/TC-SEC.md)
 
 **FRs in scope:** FR-PLT-011, FR-IAM-012, FR-AUD-006, FR-CFG-003
 

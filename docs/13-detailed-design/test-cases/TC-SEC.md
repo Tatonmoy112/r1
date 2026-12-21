@@ -1,6 +1,6 @@
 # Test Cases — SEC (Security tests derived from the D-11 threat model)
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [test-cases README](README.md), [threat model](../threat-model/README.md), [security test plan](../threat-model/security-test-plan.md), [non-functional](../../04-requirements/non-functional.md), [security-architecture](../../07-architecture/security-architecture.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [test-cases README](README.md), [threat model](../threat-model/README.md), [security test plan](../threat-model/security-test-plan.md), [non-functional](../../04-requirements/non-functional.md), [security-architecture](../../07-architecture/security-architecture.md)
 
 Execution fields for every row: Actual result: — · Status: Not run · Last run: —
 

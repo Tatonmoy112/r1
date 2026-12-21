@@ -1,6 +1,6 @@
 # Abuse cases
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](README.md), [security test plan](security-test-plan.md), [security-architecture](../../07-architecture/security-architecture.md), [TC-SEC](../test-cases/TC-SEC.md), [risk register](../../12-project-management/risk-register.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](README.md), [security test plan](security-test-plan.md), [security-architecture](../../07-architecture/security-architecture.md), [TC-SEC](../test-cases/TC-SEC.md), [risk register](../../12-project-management/risk-register.md)
 
 These are misuse stories told from the adversary's side, one group per adversary. They help product owners, testers and the pen-test vendor see the threats as scenarios. Each story links the threat rows that hold its rating, controls and verifying tests. All names and data in the stories are illustrative.
 

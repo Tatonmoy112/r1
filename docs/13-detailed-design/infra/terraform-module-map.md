@@ -1,6 +1,6 @@
 # Terraform / OpenTofu Module Map
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [infra README](README.md), [network-and-runtime](network-and-runtime.md), [ci-cd-pipeline](ci-cd-pipeline.md), [ADR-015](../../11-adr/ADR-015-hosting-region.md), [engineering-standards](../../12-project-management/engineering-standards.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [infra README](README.md), [network-and-runtime](network-and-runtime.md), [ci-cd-pipeline](ci-cd-pipeline.md), [ADR-015](../../11-adr/ADR-015-hosting-region.md), [engineering-standards](../../12-project-management/engineering-standards.md)
 
 All cloud resources are code. Nothing is created by hand in staging or prod; the console is read-only for humans there.
 

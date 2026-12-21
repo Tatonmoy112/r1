@@ -1,8 +1,8 @@
 # Design Baseline Review (D-12)
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [13-detailed-design](README.md), [dor-report](dor-report.md), [dor-dod](../12-project-management/dor-dod.md), [wbs-and-mvp-backlog](../12-project-management/wbs-and-mvp-backlog.md), [approval-log](../12-project-management/approval-log.md), [risk-register](../12-project-management/risk-register.md), [open-questions](../12-project-management/open-questions.md), [roadmap-and-releases](../12-project-management/roadmap-and-releases.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [13-detailed-design](README.md), [dor-report](dor-report.md), [dor-dod](../12-project-management/dor-dod.md), [wbs-and-mvp-backlog](../12-project-management/wbs-and-mvp-backlog.md), [approval-log](../12-project-management/approval-log.md), [risk-register](../12-project-management/risk-register.md), [open-questions](../12-project-management/open-questions.md), [roadmap-and-releases](../12-project-management/roadmap-and-releases.md)
 
-D-12 closes Phase 2. It checks that every R1 feature meets the feature-level [Definition of Ready](../12-project-management/dor-dod.md#11-feature-level-one-fr-or-a-cohesive-fr-group), re-estimates the R1 backlog from the design, and lists what is still open before the build. When **APR-009** is approved, milestone **MS-2** is reached, `main` is tagged `design-baseline-v1.0`, and Phase 3 (epic E0, then E1–E5) can start.
+D-12 closes Phase 2. It checks that every R1 feature meets the feature-level [Definition of Ready](../12-project-management/dor-dod.md#11-feature-level-one-fr-or-a-cohesive-fr-group), re-estimates the R1 backlog from the design, and lists what is still open before the build. **APR-009 was approved on 2026-12-21.** Milestone **MS-2** is reached when PRs #1–#3 are merged, `main` is tagged `design-baseline-v1.0`, and Phase 3 (epic E0, then E1–E5) can start.
 
 ## 1. Phase 2 at a glance
 
@@ -10,7 +10,7 @@ D-12 closes Phase 2. It checks that every R1 feature meets the feature-level [De
 |---|---|---|---|
 | A — core contracts | APR-007 (approved) | D-02, D-03, D-04, D-05 | [Physical data model](data-model/README.md) (20 SQL files, RLS on every tenant table, PGlite tests), [OpenAPI 3.1](api/api-guide.md), [event catalog](events/event-catalog.md) (JSON Schema 2020-12), [offline sync protocol](sync/offline-sync-protocol.md) with the edge-agent AsyncAPI |
 | B — experience and tests | APR-008 (approved) | D-06, D-07, D-08 | [Screen flows and wireframes](ux/README.md) for all 88 R1 screens, [clickable prototypes](prototypes/index.html) of 5 core flows, [design-system package](design-system-package.md), [R1 test cases](test-cases/README.md) |
-| C — operable and safe | APR-009 (pending) | D-09, D-10, D-11, pilot kit, D-12 | [Infrastructure and CI/CD](infra/README.md) with 6 runbooks, [hardware lab](hardware-lab.md), [threat model](threat-model/README.md) (11 flows, 128 threats) and [security test plan](threat-model/security-test-plan.md), [pilot discovery kit](pilot-discovery-kit/README.md), this review and the [DoR report](dor-report.md) |
+| C — operable and safe | APR-009 (approved) | D-09, D-10, D-11, pilot kit, D-12 | [Infrastructure and CI/CD](infra/README.md) with 6 runbooks, [hardware lab](hardware-lab.md), [threat model](threat-model/README.md) (11 flows, 128 threats) and [security test plan](threat-model/security-test-plan.md), [pilot discovery kit](pilot-discovery-kit/README.md), this review and the [DoR report](dor-report.md) |
 
 Baseline changes in Phase 2 went through change control only: CR-003 (Wave A candidates, v1.1) and CR-005 (Wave B candidates, v1.2). CR-002, CR-004 and CR-006 are tracking-only.
 
@@ -60,33 +60,35 @@ The WBS takes the suggested size except where the counts miss the main source of
 | E20 Customers | S | M | M | — |
 | E21 Reports & notifications | L | XL | XL | — |
 
-The other 18 features keep their size. The re-estimate grows R1: 14 features become XL instead of 3. **Consequence:** the indicative R1 timeline in the [roadmap](../12-project-management/roadmap-and-releases.md) (R-403) is re-planned at Phase 3 entry using these sizes and the measured velocity of epic E0. Sizes are still relative; the first two sprints calibrate them. With this re-estimate the mitigation of R-405 ("re-estimate after detailed design") is done; the risk can be closed at APR-009.
+The other 18 features keep their size. The re-estimate grows R1: 14 features become XL instead of 3. **Consequence:** the indicative R1 timeline in the [roadmap](../12-project-management/roadmap-and-releases.md) (R-403) is re-planned at Phase 3 entry using these sizes and the measured velocity of epic E0. Sizes are still relative; the first two sprints calibrate them. With this re-estimate the mitigation of R-405 ("re-estimate after detailed design") is done; R-405 was closed with APR-009.
 
 ## 4. Decisions requested at APR-009
 
-| # | Decision | Recommendation | Source |
-|---|---|---|---|
-| 1 | Q-313: separate `pilot` environment, or production with a pilot cohort | Production estate with an entitlement-gated pilot cohort; no separate stack | [infra §4](infra/README.md#4-q-313-separate-pilot-environment-or-production-with-a-pilot-cohort) |
-| 2 | Telemetry back end | Grafana Cloud (metrics, logs, traces) and Sentry (errors); no PII in telemetry | [observability](infra/observability.md) |
-| 3 | Edge-agent appliance disk encryption | LUKS2 with TPM auto-unlock | [edge-agent-appliance](infra/edge-agent-appliance.md) |
-| 4 | Region-loss RPO | Approve cross-region automated-backup replication (keeps NFR-DR-001 RPO ≤ 5 min for region loss), or accept a 24 h region RPO for the pilot as a risk | [backup-restore-dr §1](infra/backup-restore-dr.md) |
-| 5 | Hardware lab budget | About BDT 2.5–5 lakh [Estimate — get quotes], confirmed before purchase (R-404) | [hardware-lab §2](hardware-lab.md#2-bill-of-materials) |
-| 6 | Wave C CR candidates CR-C36..C51 | Accept as proposed (applied as the next CR after APR-009) | [README](README.md#wave-c-candidates-raised-with-apr-009) |
-| 7 | New risk-register entries from the threat model | Add seven new entries | [threat model §6](threat-model/README.md#6-residual-risks-and-the-risk-register) |
+All decided by the product owner on 2026-12-21 (APR-009).
+
+| # | Decision | Recommendation | Source | Decided |
+|---|---|---|---|---|
+| 1 | Q-313: separate `pilot` environment, or production with a pilot cohort | Production estate with an entitlement-gated pilot cohort; no separate stack | [infra §4](infra/README.md#4-q-313-separate-pilot-environment-or-production-with-a-pilot-cohort) | Accepted (Q-313 answered) |
+| 2 | Telemetry back end | Grafana Cloud (metrics, logs, traces) and Sentry (errors); no PII in telemetry | [observability](infra/observability.md) | Accepted |
+| 3 | Edge-agent appliance disk encryption | LUKS2 with TPM auto-unlock | [edge-agent-appliance](infra/edge-agent-appliance.md) | Accepted |
+| 4 | Region-loss RPO | Approve cross-region automated-backup replication (keeps NFR-DR-001 RPO ≤ 5 min for region loss), or accept a 24 h region RPO for the pilot as a risk | [backup-restore-dr §1](infra/backup-restore-dr.md) | **Replication approved**; R-514 mitigated |
+| 5 | Hardware lab budget | About BDT 2.5–5 lakh [Estimate — get quotes], confirmed before purchase (R-404) | [hardware-lab §2](hardware-lab.md#2-bill-of-materials) | Accepted; quotes before purchase |
+| 6 | Wave C CR candidates CR-C36..C51 | Accept as proposed (applied as the next CR after APR-009) | [README](README.md#wave-c-candidates-raised-with-apr-009) | Accepted as proposed → CR-007 |
+| 7 | New risk-register entries from the threat model | Add seven new entries | [threat model §6](threat-model/README.md#6-residual-risks-and-the-risk-register) | Added as R-507..R-513 (plus R-514) |
 
 ## 5. Residual risks
 
-The threat model rates 128 threats. Before controls 32 are High; after controls 2 stay High and 16 Medium. These are proposed for the [risk register](../12-project-management/risk-register.md) at APR-009:
+The threat model rates 128 threats. Before controls 32 are High; after controls 2 stay High and 16 Medium. They are recorded in the [risk register](../12-project-management/risk-register.md) with APR-009:
 
-| Proposed entry | Threat | Residual | Treatment |
+| Risk | Threat | Residual | Treatment |
 |---|---|---|---|
-| New 1 | THR-KIT-01: any host on the branch LAN can send raw ESC/POS commands, including a drawer kick | High | Network segmentation (guest Wi-Fi isolated from printers, drawer and agent) as a G-SITE condition (CR-C49) |
-| New 2 | THR-DEV-05: offline guessing of cached PIN verifiers on a stolen device | High | Forced PIN reset for users cached on a lost device; manager PIN ≥ 6 digits (CR-C48) |
-| New 3 | THR-QR-12: volumetric flood of public QR pages | Medium | CDN/WAF rate rules; relies on the hosting provider |
-| New 4 | THR-SYN-06: physical takeover of the edge-agent box | Medium | Disk encryption (decision 3), sealed enclosure, revoke and swap runbook |
-| New 5 | THR-AUTH-01, THR-ADM-01: owner accounts without MFA in R1 | Medium | CR-C51 (owner MFA in R1) |
-| New 6 | THR-SUP-01, THR-SUP-02: support-account takeover or over-broad grants | Medium | Platform MFA (CR-003), step-up for grants (CR-C50), audit visible to tenant |
-| New 7 | THR-PAY-02: card approval codes keyed in from a non-integrated terminal | Medium | Reconciliation in day close; integrated terminals in R2 (Q-318) |
+| R-507 | THR-KIT-01: any host on the branch LAN can send raw ESC/POS commands, including a drawer kick | High | Network segmentation (guest Wi-Fi isolated from printers, drawer and agent) as a G-SITE condition (CR-C49) |
+| R-508 | THR-DEV-05: offline guessing of cached PIN verifiers on a stolen device | High | Forced PIN reset for users cached on a lost device; manager PIN ≥ 6 digits (CR-C48) |
+| R-509 | THR-QR-12: volumetric flood of public QR pages | Medium | CDN/WAF rate rules; relies on the hosting provider |
+| R-510 | THR-SYN-06: physical takeover of the edge-agent box | Medium | Disk encryption (decision 3), sealed enclosure, revoke and swap runbook |
+| R-511 | THR-AUTH-01, THR-ADM-01: owner accounts without MFA in R1 | Medium | CR-C51 (owner MFA in R1) |
+| R-512 | THR-SUP-01, THR-SUP-02: support-account takeover or over-broad grants | Medium | Platform MFA (CR-003), step-up for grants (CR-C50), audit visible to tenant |
+| R-513 | THR-PAY-02: card approval codes keyed in from a non-integrated terminal | Medium | Reconciliation in day close; integrated terminals in R2 (Q-318) |
 
 The other Medium residuals are already in the register (R-001, R-154, R-202, R-205, R-306, R-358). Earlier design risks stay open as recorded: R-250 and R-502 (invoice numbering, G-TAX), R-353 (RLS misconfiguration), R-501 (data residency, G-LEGAL), R-504 and R-505 (branch LAN and browser), R-506 (pilot profile).
 
@@ -98,7 +100,6 @@ None of these blocks an R1 feature (DoR R11). Each has an owner and a point wher
 |---|---|
 | Q-124, Q-360: Bengali font choice (real-menu visual test, POS/KDS hardware) | Pilot discovery visit; type test in the [prototype launcher](prototypes/index.html#type-test) |
 | Q-200: course firing — auto-fire after delay or manual only | Pilot discovery; R1 ships manual firing |
-| Q-313: pilot estate | APR-009 (decision 1) |
 | Q-311: SMS provider | Phase 3, before E21 notifications |
 | Q-110: OSC measurement rules agreed with the pilot client | Pilot discovery ([baseline measurements](pilot-discovery-kit/baseline-measurements.md)) |
 | G-TAX, G-LEGAL, G-ACCT question packs | Tax advisor, legal counsel and accountant sessions ([gate packs](pilot-discovery-kit/gate-packs.md)) |

@@ -1,6 +1,6 @@
 # Runbook: Incident Response
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [observability](../observability.md), [release-rollback](release-rollback.md), [region-failover](region-failover.md), [security-architecture](../../../07-architecture/security-architecture.md), [delivery-lifecycle](../../../12-project-management/delivery-lifecycle.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [observability](../observability.md), [release-rollback](release-rollback.md), [region-failover](region-failover.md), [security-architecture](../../../07-architecture/security-architecture.md), [delivery-lifecycle](../../../12-project-management/delivery-lifecycle.md)
 
 | Field | Value |
 |---|---|

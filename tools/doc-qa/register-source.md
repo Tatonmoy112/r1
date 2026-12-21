@@ -240,3 +240,14 @@ R-503 | Pilot site already operates an NBR-issued EFD | M | M | run EFD in paral
 R-504 | Pilot router blocks public DNS answers pointing to private IPs (DNS-rebinding protection) | M | M | site survey check (G-SITE); router DNS exception or local DNS override; documented in install checklist | Tech lead
 R-505 | Chrome Local Network Access permission denied or reset on a device | M | M | grant during pairing; health check shows LNA state; managed-device policy where available | Tech lead
 R-506 | Real pilot profile differs from the reference profile (size, devices, payment mix) | M | M | pilot discovery (Q-109) replaces the profile via change control before Phase 2 capacity and hardware sign-off | PO
+
+## Wave C threat model (D-11, APR-009)
+R-507 | Any host on the branch LAN can send raw ESC/POS commands to printers, including a cash-drawer kick (THR-KIT-01) | M | H | guest Wi-Fi isolated from printers, drawer and agent as a G-SITE condition (CR-C49); drawer-open audit vs sales | Tech lead + pilot client
+R-508 | Cached PIN verifiers on a stolen device guessed offline; cracked manager PIN reused on another device (THR-DEV-05) | M | H | remote revoke; forced PIN reset for users cached on a revoked device; manager PIN ≥ 6 digits (CR-C48); device disk encryption | Tech lead
+R-509 | Volumetric flood of the public QR pages (THR-QR-12) | M | M | CDN/WAF rate rules; static menu caching; depends on the hosting provider | DevOps
+R-510 | Physical takeover of the edge-agent box (THR-SYN-06) | L | H | LUKS2 + TPM disk encryption (APR-009); sealed enclosure; revoke and swap runbook | DevOps
+R-511 | Owner accounts without MFA (THR-AUTH-01, THR-ADM-01) | M | H | owner MFA brought into R1 (CR-C51, FR-IAM-009) | Tech lead
+R-512 | Platform support account takeover or over-broad support grants (THR-SUP-01, THR-SUP-02) | L | H | platform MFA (CR-003); step-up MFA to enter a grant (CR-C50); grants visible to the tenant in audit | Tech lead
+R-513 | Card approval codes keyed in from a non-integrated terminal are wrong or fabricated (THR-PAY-02) | M | M | day-close reconciliation against terminal settlement; integrated terminals in R2 (Q-318) | PO
+R-514 | Region loss loses the last minutes of cloud data (RPO ≤ 5 min needs cross-region copy) | L | H | cross-region automated-backup replication approved at APR-009 (CR-C47); region-failover runbook | DevOps
+

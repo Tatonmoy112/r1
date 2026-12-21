@@ -1,6 +1,6 @@
 # Runbook: Release Rollback
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [ci-cd-pipeline](../ci-cd-pipeline.md), [release-checklist](../../../12-project-management/templates/release-checklist.md), [edge-agent-appliance](../edge-agent-appliance.md), [incident-response](incident-response.md), [observability](../observability.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [ci-cd-pipeline](../ci-cd-pipeline.md), [release-checklist](../../../12-project-management/templates/release-checklist.md), [edge-agent-appliance](../edge-agent-appliance.md), [incident-response](incident-response.md), [observability](../observability.md)
 
 | Field | Value |
 |---|---|

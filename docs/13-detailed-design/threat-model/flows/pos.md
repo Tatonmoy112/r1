@@ -1,6 +1,6 @@
 # Threat model — POS order and pay (POS)
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](../README.md), [abuse cases](../abuse-cases.md), [security-architecture](../../../07-architecture/security-architecture.md), [FR-POS](../../../04-requirements/functional/FR-POS.md), [FR-ORD](../../../04-requirements/functional/FR-ORD.md), [TC-POS](../../test-cases/TC-POS.md), [TC-SEC](../../test-cases/TC-SEC.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](../README.md), [abuse cases](../abuse-cases.md), [security-architecture](../../../07-architecture/security-architecture.md), [FR-POS](../../../04-requirements/functional/FR-POS.md), [FR-ORD](../../../04-requirements/functional/FR-ORD.md), [TC-POS](../../test-cases/TC-POS.md), [TC-SEC](../../test-cases/TC-SEC.md)
 
 **FRs in scope:** FR-POS-001, FR-POS-002, FR-POS-003, FR-POS-004, FR-POS-005, FR-POS-006, FR-POS-007, FR-POS-008, FR-POS-009, FR-POS-010, FR-POS-011, FR-POS-012, FR-POS-013, FR-POS-015, FR-ORD-001, FR-ORD-002, FR-ORD-003, FR-ORD-004, FR-ORD-009, FR-ORD-010, FR-ORD-011, FR-ORD-014, FR-ORD-015, FR-ORD-016, FR-ORD-017, FR-ORD-020, FR-ORD-021, FR-ORD-023, FR-ORD-024, FR-ORD-026, FR-TKW-001, FR-TKW-002, FR-TKW-003, FR-TKW-004, FR-TKW-006, FR-TKW-008, FR-CUS-001, FR-CUS-002, FR-CUS-008, FR-PRC-001, FR-PRC-003, FR-PRC-004, FR-PRC-005, FR-PRC-006, FR-PRC-008, FR-PRC-011, FR-PRC-012, FR-PRC-013, FR-PRC-014, FR-INT-003
 

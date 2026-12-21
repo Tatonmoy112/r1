@@ -1,6 +1,6 @@
 # Threat model (D-11)
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [security-architecture](../../07-architecture/security-architecture.md), [non-functional](../../04-requirements/non-functional.md), [abuse cases](abuse-cases.md), [security test plan](security-test-plan.md), [TC-SEC](../test-cases/TC-SEC.md), [risk register](../../12-project-management/risk-register.md), [ADR-003](../../11-adr/ADR-003-postgresql-multitenancy-rls.md), [ADR-007](../../11-adr/ADR-007-offline-edge-agent.md), [ADR-012](../../11-adr/ADR-012-authentication-devices-pin.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [security-architecture](../../07-architecture/security-architecture.md), [non-functional](../../04-requirements/non-functional.md), [abuse cases](abuse-cases.md), [security test plan](security-test-plan.md), [TC-SEC](../test-cases/TC-SEC.md), [risk register](../../12-project-management/risk-register.md), [ADR-003](../../11-adr/ADR-003-postgresql-multitenancy-rls.md), [ADR-007](../../11-adr/ADR-007-offline-edge-agent.md), [ADR-012](../../11-adr/ADR-012-authentication-devices-pin.md)
 
 This is the R1 threat model of the restaurant POS. [security-architecture §2](../../07-architecture/security-architecture.md) lists threats per surface. This model goes one level deeper: it walks each R1 business flow, names the concrete operations, events and tables involved, rates each threat, names the controls already in the design, and links every threat to a test case that proves the control works.
 
@@ -175,7 +175,7 @@ Threat flows: 11 · threats: 128 · High residual: 2 · R1 FRs in a flow's scope
 
 ## 6. Residual risks and the risk register
 
-Residual ratings feed [risk-register](../../12-project-management/risk-register.md) as follows:
+Residual ratings feed [risk-register](../../12-project-management/risk-register.md) as follows. The entries below were registered with APR-009 (R-507..R-513):
 
 - **High residual.** This becomes a new risk-register entry, proposed at the wave approval (APR-009). It is added through `tools/doc-qa/register-source.md` and the generator, never by hand-editing the register. The entry needs an owner, a trigger and a mitigation plan before go-live.
 - **Medium residual.** If an existing register entry already covers it, the threat cites that R-ID. Otherwise the threat is proposed as a new entry in the same way.
@@ -184,17 +184,17 @@ Residual ratings feed [risk-register](../../12-project-management/risk-register.
 
 | Threat | Residual | Register |
 |---|---|---|
-| THR-KIT-01: any LAN host can drive printers and the cash drawer | High | Proposed new entry: site network segmentation as a G-SITE condition |
-| THR-DEV-05: stolen device, offline guessing of cached PIN verifiers | High | Proposed new entry; related R-154 |
-| THR-QR-02, THR-QR-12 | Medium | R-205 for QR-02; THR-QR-12 is proposed as a new entry |
+| THR-KIT-01: any LAN host can drive printers and the cash drawer | High | R-507 (site network segmentation as a G-SITE condition, CR-C49) |
+| THR-DEV-05: stolen device, offline guessing of cached PIN verifiers | High | R-508 (CR-C48); related R-154 |
+| THR-QR-02, THR-QR-12 | Medium | R-205 for QR-02; R-509 for QR-12 |
 | THR-WTR-01, THR-POS-01 | Medium | R-154 |
 | THR-POS-09, THR-KIT-09 | Medium | R-001, R-306 |
-| THR-SYN-06: physical compromise of the agent | Medium | Proposed new entry |
-| THR-AUTH-01, THR-ADM-01: no owner MFA in R1 | Medium | Proposed new entry (owner MFA is R2, FR-IAM-009) |
+| THR-SYN-06: physical compromise of the agent | Medium | R-510 |
+| THR-AUTH-01, THR-ADM-01: no owner MFA in R1 | Medium | R-511 (owner MFA moved to R1 by CR-C51, FR-IAM-009) |
 | THR-AUTH-10: deliberate lockout | Medium | Accepted trade-off; no entry |
 | THR-ADM-07: legitimate owner export of customer data | Medium | Covered by the privacy controls (NFR-PRIV-001); no entry |
-| THR-SUP-01, THR-SUP-02 | Medium | Proposed new entry: support account takeover and over-broad grants |
-| THR-PAY-01, THR-PAY-02 | Medium | R-202 for PAY-01; PAY-02 is proposed with it |
+| THR-SUP-01, THR-SUP-02 | Medium | R-512 |
+| THR-PAY-01, THR-PAY-02 | Medium | R-202 for PAY-01; R-513 for PAY-02 |
 | THR-TEN-08 | Medium | R-358 |
 
 ## 7. Keeping the model current

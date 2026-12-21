@@ -1,6 +1,6 @@
 # Pilot Discovery Kit (Q-109)
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [operational-workflows](../../03-business-domain/operational-workflows.md), [stakeholders-and-roles](../../03-business-domain/stakeholders-and-roles.md), [roadmap-and-releases](../../12-project-management/roadmap-and-releases.md), [open-questions](../../12-project-management/open-questions.md), [risk-register](../../12-project-management/risk-register.md), [site-survey checklist](../../12-project-management/templates/site-survey-checklist.md), [hardware-lab](../hardware-lab.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [operational-workflows](../../03-business-domain/operational-workflows.md), [stakeholders-and-roles](../../03-business-domain/stakeholders-and-roles.md), [roadmap-and-releases](../../12-project-management/roadmap-and-releases.md), [open-questions](../../12-project-management/open-questions.md), [risk-register](../../12-project-management/risk-register.md), [site-survey checklist](../../12-project-management/templates/site-survey-checklist.md), [hardware-lab](../hardware-lab.md)
 
 The kit for the **2-day on-site pilot discovery visit** in weeks 1–2 of Phase 2 [Confirmed Q-109]. The visit replaces assumptions with evidence from the real pilot restaurant before the build starts:
 - the reference pilot profile (Q-103, R-101, R-506);

@@ -1,6 +1,6 @@
 # Network & Runtime
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [infra README](README.md), [deployment-and-infrastructure](../../07-architecture/deployment-and-infrastructure.md), [realtime](../../07-architecture/realtime.md), [multi-tenancy-and-config](../../07-architecture/multi-tenancy-and-config.md), [ADR-006](../../11-adr/ADR-006-nextjs-frontends-static-pwa.md), [ADR-011](../../11-adr/ADR-011-realtime-websocket.md), [api-guide](../api/api-guide.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [infra README](README.md), [deployment-and-infrastructure](../../07-architecture/deployment-and-infrastructure.md), [realtime](../../07-architecture/realtime.md), [multi-tenancy-and-config](../../07-architecture/multi-tenancy-and-config.md), [ADR-006](../../11-adr/ADR-006-nextjs-frontends-static-pwa.md), [ADR-011](../../11-adr/ADR-011-realtime-websocket.md), [api-guide](../api/api-guide.md)
 
 This document applies to each workload account (dev, staging, prod), all in ap-southeast-1. The sizes are those in the [README §5](README.md).
 

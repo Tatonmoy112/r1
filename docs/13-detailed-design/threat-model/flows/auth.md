@@ -1,6 +1,6 @@
 # Threat model — Staff authentication, PIN and approvals (AUTH)
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](../README.md), [abuse cases](../abuse-cases.md), [security-architecture](../../../07-architecture/security-architecture.md), [ADR-012](../../../11-adr/ADR-012-authentication-devices-pin.md), [FR-IAM](../../../04-requirements/functional/FR-IAM.md), [TC-IAM](../../test-cases/TC-IAM.md), [TC-SEC](../../test-cases/TC-SEC.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](../README.md), [abuse cases](../abuse-cases.md), [security-architecture](../../../07-architecture/security-architecture.md), [ADR-012](../../../11-adr/ADR-012-authentication-devices-pin.md), [FR-IAM](../../../04-requirements/functional/FR-IAM.md), [TC-IAM](../../test-cases/TC-IAM.md), [TC-SEC](../../test-cases/TC-SEC.md)
 
 **FRs in scope:** FR-IAM-001, FR-IAM-002, FR-IAM-003, FR-IAM-004, FR-IAM-005, FR-IAM-006, FR-IAM-007, FR-IAM-008, FR-IAM-013, FR-AUD-003
 

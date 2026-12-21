@@ -1,6 +1,6 @@
 # Pilot Discovery — Interview Guides
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [kit README](README.md), [observation-sheet](observation-sheet.md), [gate-packs](gate-packs.md), [operational-workflows](../../03-business-domain/operational-workflows.md), [stakeholders-and-roles](../../03-business-domain/stakeholders-and-roles.md), [business-rules](../../04-requirements/business-rules.md), [open-questions](../../12-project-management/open-questions.md), [risk-register](../../12-project-management/risk-register.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [kit README](README.md), [observation-sheet](observation-sheet.md), [gate-packs](gate-packs.md), [operational-workflows](../../03-business-domain/operational-workflows.md), [stakeholders-and-roles](../../03-business-domain/stakeholders-and-roles.md), [business-rules](../../04-requirements/business-rules.md), [open-questions](../../12-project-management/open-questions.md), [risk-register](../../12-project-management/risk-register.md)
 
 Semi-structured interviews for the six pilot roles. Each guide lists the objectives, the open questions with the design assumption each one tests, probes, and what to watch for during the shift. Ask the questions in plain language, in Bangla or English as the interviewee prefers; the IDs are for the note-taker only.
 

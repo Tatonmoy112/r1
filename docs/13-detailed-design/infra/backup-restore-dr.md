@@ -1,6 +1,6 @@
 # Backup, Restore & Disaster Recovery
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [infra README](README.md), [deployment-and-infrastructure](../../07-architecture/deployment-and-infrastructure.md), [retention-and-partitioning](../data-model/retention-and-partitioning.md), [offline-sync-protocol](../sync/offline-sync-protocol.md), [ADR-015](../../11-adr/ADR-015-hosting-region.md), [restore-drill](runbooks/restore-drill.md), [region-failover](runbooks/region-failover.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [infra README](README.md), [deployment-and-infrastructure](../../07-architecture/deployment-and-infrastructure.md), [retention-and-partitioning](../data-model/retention-and-partitioning.md), [offline-sync-protocol](../sync/offline-sync-protocol.md), [ADR-015](../../11-adr/ADR-015-hosting-region.md), [restore-drill](runbooks/restore-drill.md), [region-failover](runbooks/region-failover.md)
 
 ## 1. Objectives
 
@@ -14,7 +14,7 @@
 
 **Why the region RPO has two values.** RDS cross-region automated-backup replication keeps PITR in the destination region with minutes of lag, which meets the 5-min RPO. It costs more, so it is **recommended for prod from go-live** [Verify engine-version support for PostgreSQL 18 in ap-south-1]. If it is not available, daily snapshot copies give a 24 h data RPO.
 - Orders taken by branches during a regional outage are not lost: they sit in agent and device queues until a cloud is reachable again (NFR-REL-001).
-- Orders accepted by the cloud in the last minutes before a region failure can still be lost in the snapshot-copy-only case. That scenario needs a decision at APR-009: approve replication, or accept it as a new risk-register entry ([README §9](README.md), CR candidate 6).
+- Orders accepted by the cloud in the last minutes before a region failure can still be lost in the snapshot-copy-only case. **Decided at APR-009:** cross-region automated-backup replication is approved for prod from go-live, so this loss is limited to the replication lag (R-514, CR-C47).
 
 ## 2. What is backed up
 

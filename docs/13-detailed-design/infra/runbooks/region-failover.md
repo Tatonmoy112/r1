@@ -1,6 +1,6 @@
 # Runbook: Region Failover (ap-southeast-1 → ap-south-1)
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [backup-restore-dr](../backup-restore-dr.md), [terraform-module-map](../terraform-module-map.md), [network-and-runtime](../network-and-runtime.md), [ADR-015](../../../11-adr/ADR-015-hosting-region.md), [incident-response](incident-response.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [backup-restore-dr](../backup-restore-dr.md), [terraform-module-map](../terraform-module-map.md), [network-and-runtime](../network-and-runtime.md), [ADR-015](../../../11-adr/ADR-015-hosting-region.md), [incident-response](incident-response.md)
 
 | Field | Value |
 |---|---|

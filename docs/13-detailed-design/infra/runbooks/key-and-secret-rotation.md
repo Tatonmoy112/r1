@@ -1,6 +1,6 @@
 # Runbook: Key & Secret Rotation
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [secrets-and-config](../secrets-and-config.md), [edge-agent-appliance](../edge-agent-appliance.md), [security-architecture](../../../07-architecture/security-architecture.md), [incident-response](incident-response.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [secrets-and-config](../secrets-and-config.md), [edge-agent-appliance](../edge-agent-appliance.md), [security-architecture](../../../07-architecture/security-architecture.md), [incident-response](incident-response.md)
 
 | Field | Value |
 |---|---|

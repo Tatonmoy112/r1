@@ -1,6 +1,6 @@
 # CI/CD Pipeline (GitHub Actions)
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [infra README](README.md), [deployment-and-infrastructure](../../07-architecture/deployment-and-infrastructure.md), [test-strategy](../../10-quality/test-strategy.md), [release-checklist](../../12-project-management/templates/release-checklist.md), [delivery-lifecycle](../../12-project-management/delivery-lifecycle.md), [ADR-005](../../11-adr/ADR-005-monorepo-and-app-split.md), [terraform-module-map](terraform-module-map.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [infra README](README.md), [deployment-and-infrastructure](../../07-architecture/deployment-and-infrastructure.md), [test-strategy](../../10-quality/test-strategy.md), [release-checklist](../../12-project-management/templates/release-checklist.md), [delivery-lifecycle](../../12-project-management/delivery-lifecycle.md), [ADR-005](../../11-adr/ADR-005-monorepo-and-app-split.md), [terraform-module-map](terraform-module-map.md)
 
 The pipeline implements [deployment §4–§6](../../07-architecture/deployment-and-infrastructure.md) for the monorepo (ADR-005: `apps/*`, `packages/*`, `infra/`, `tools/doc-qa`). Turborepo decides which packages a change affects. Infrastructure has its own workflow ([terraform-module-map §5](terraform-module-map.md)).
 

@@ -1,6 +1,6 @@
 # Pilot Discovery — OSC Baseline Measurements
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [kit README](README.md), [observation-sheet](observation-sheet.md), [operational-workflows §5](../../03-business-domain/operational-workflows.md), [roadmap-and-releases](../../12-project-management/roadmap-and-releases.md), [non-functional](../../04-requirements/non-functional.md), [test-strategy](../../10-quality/test-strategy.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [kit README](README.md), [observation-sheet](observation-sheet.md), [operational-workflows §5](../../03-business-domain/operational-workflows.md), [roadmap-and-releases](../../12-project-management/roadmap-and-releases.md), [non-functional](../../04-requirements/non-functional.md), [test-strategy](../../10-quality/test-strategy.md)
 
 One form per success criterion OSC-01..12. OSC-01..12 are the R1 UAT exit criteria [Confirmed Q-110]. The before-system baselines are taken during the discovery visit [Confirmed Q-109] and fix the targets that are relative to the baseline (OSC-03, OSC-04, OSC-06, OSC-09). The same forms are filled again after 4 weeks of live use for MS-7 (pilot UAT sign-off).
 

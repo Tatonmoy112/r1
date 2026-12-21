@@ -43,9 +43,15 @@ export const answers = {
   "Q-228": ["Waiters request discounts only", null, "permissions-matrix, FR-WTR"],
   "Q-253": ["Remake/comp item at zero price with manager approval (FR-ORD-026); no recall after SERVED", null, "FR-ORD-026"],
   "Q-268": ["Training/sandbox mode required for R1 (FR-PLT-016)", null, "FR-PLT-016"],
+  "Q-313": ["No separate pilot stack: the pilot runs in the prod estate as an entitlement-gated pilot cohort", null, "infra/README §4, design-baseline §4", "APR-009"],
 };
 // risk re-scoring after decisions: id -> [L, I, mitigation suffix]
 export const riskUpdates = {
   "R-250": ["L", "H", "Decided: per-register invoice series (Q-116); confirmation at G-TAX; fallback R-502"],
   "R-203": ["M", "H", "Decided defaults recorded (Q-007/113/115/116); EFD adapter slot; G-TAX before go-live"],
+};
+// risk status overrides (default Open)
+export const riskStatus = {
+  "R-405": "Closed — re-estimated in D-12 (APR-009)",
+  "R-514": "Mitigated — cross-region backup replication approved (APR-009)",
 };

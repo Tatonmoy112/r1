@@ -1,6 +1,6 @@
 # Infrastructure & CI/CD Design (D-09)
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [deployment-and-infrastructure](../../07-architecture/deployment-and-infrastructure.md), [security-architecture](../../07-architecture/security-architecture.md), [tech-stack](../../08-tech-stack/tech-stack.md), [ADR-005](../../11-adr/ADR-005-monorepo-and-app-split.md), [ADR-007](../../11-adr/ADR-007-offline-edge-agent.md), [ADR-015](../../11-adr/ADR-015-hosting-region.md), [non-functional](../../04-requirements/non-functional.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [deployment-and-infrastructure](../../07-architecture/deployment-and-infrastructure.md), [security-architecture](../../07-architecture/security-architecture.md), [tech-stack](../../08-tech-stack/tech-stack.md), [ADR-005](../../11-adr/ADR-005-monorepo-and-app-split.md), [ADR-007](../../11-adr/ADR-007-offline-edge-agent.md), [ADR-015](../../11-adr/ADR-015-hosting-region.md), [non-functional](../../04-requirements/non-functional.md)
 
 D-09 turns the architecture-level deployment view ([deployment-and-infrastructure](../../07-architecture/deployment-and-infrastructure.md)) into a **build-ready infrastructure and delivery design** for the R1 pilot. Phase 3 (epic E0 "Engineering foundation") implements it as Terraform/OpenTofu code and GitHub Actions workflows.
 
@@ -88,7 +88,7 @@ Nobody has standing write access to prod. Releases go only through the pipeline.
 
 ## 4. Q-313: separate `pilot` environment or production with a pilot cohort?
 
-**Recommendation for decision at APR-009** (Q-313 stays open until then): run the pilot in the **`prod` estate with an entitlement-gated pilot cohort**. Do not build a separate `pilot` stack.
+**Decided at APR-009** (Q-313 answered): run the pilot in the **`prod` estate with an entitlement-gated pilot cohort**. Do not build a separate `pilot` stack.
 
 | Option | For | Against |
 |---|---|---|
@@ -149,7 +149,7 @@ flowchart LR
 ## 8. Open items
 | ID | Item |
 |---|---|
-| Q-313 | Pilot estate: recommendation in §4, decision at APR-009 |
+| Q-313 | Pilot estate: **answered at APR-009** — prod estate with an entitlement-gated pilot cohort (§4) |
 | Q-311 | SMS provider: secret slots are reserved in [secrets-and-config](secrets-and-config.md); the provider is chosen in Phase 3 |
 | — | Region latency study from BD networks before go-live (deployment §2); swapping primary and DR regions is a variable change in the stacks |
 

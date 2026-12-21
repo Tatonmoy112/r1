@@ -1,6 +1,6 @@
 # Threat model — Offline sync and edge agent (SYN)
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](../README.md), [abuse cases](../abuse-cases.md), [security-architecture](../../../07-architecture/security-architecture.md), [offline-sync-protocol](../../sync/offline-sync-protocol.md), [FR-SYN](../../../04-requirements/functional/FR-SYN.md), [TC-SYN](../../test-cases/TC-SYN.md), [TC-SEC](../../test-cases/TC-SEC.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](../README.md), [abuse cases](../abuse-cases.md), [security-architecture](../../../07-architecture/security-architecture.md), [offline-sync-protocol](../../sync/offline-sync-protocol.md), [FR-SYN](../../../04-requirements/functional/FR-SYN.md), [TC-SYN](../../test-cases/TC-SYN.md), [TC-SEC](../../test-cases/TC-SEC.md)
 
 **FRs in scope:** FR-SYN-001, FR-SYN-002, FR-SYN-003, FR-SYN-004, FR-SYN-005, FR-SYN-006, FR-SYN-007, FR-SYN-008, FR-SYN-009, FR-SYN-010, FR-SYN-011, FR-SYN-012, FR-ORD-016
 

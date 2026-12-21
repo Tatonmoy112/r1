@@ -1,6 +1,6 @@
 # Threat model — Tenant onboarding and isolation (TEN)
 
-> Status: Draft v0.1 (Wave C, pending APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](../README.md), [abuse cases](../abuse-cases.md), [security-architecture](../../../07-architecture/security-architecture.md), [ADR-003](../../../11-adr/ADR-003-postgresql-multitenancy-rls.md), [rls-policies](../../data-model/rls-policies.md), [FR-PLT](../../../04-requirements/functional/FR-PLT.md), [TC-PLT](../../test-cases/TC-PLT.md), [TC-SEC](../../test-cases/TC-SEC.md)
+> Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](../README.md), [abuse cases](../abuse-cases.md), [security-architecture](../../../07-architecture/security-architecture.md), [ADR-003](../../../11-adr/ADR-003-postgresql-multitenancy-rls.md), [rls-policies](../../data-model/rls-policies.md), [FR-PLT](../../../04-requirements/functional/FR-PLT.md), [TC-PLT](../../test-cases/TC-PLT.md), [TC-SEC](../../test-cases/TC-SEC.md)
 
 **FRs in scope:** FR-PLT-001, FR-PLT-002, FR-PLT-003, FR-PLT-004, FR-PLT-005, FR-PLT-006, FR-PLT-007, FR-PLT-012, FR-PLT-016, FR-ORG-001, FR-ORG-002, FR-AUD-001, FR-AUD-005, FR-CFG-010
 
