@@ -140,6 +140,15 @@ if (GEN) {
   const mentions = (fileList, id) => fileList.filter((f) => new RegExp(`\\b${id}\\b`).test(text[f]));
   const link = (from, f, label) => `[${label}](${path.relative(from, f).replaceAll("\\", "/")})`;
   const tmDir = path.join(root, "12-project-management");
+  // Phase 2 design coverage (tools/doc-qa/design-coverage.mjs writes design-coverage.json)
+  const dcFile = path.join(root, "13-detailed-design", "design-coverage.json");
+  const dc = fs.existsSync(dcFile) ? JSON.parse(fs.readFileSync(dcFile, "utf8")) : {};
+  const designCell = (id) => {
+    const d = dc[id];
+    if (!d) return "—";
+    const parts = [d.tables && `T${d.tables}`, d.operations && `O${d.operations}`, d.events && `E${d.events}`, d.protocol && `S${d.protocol}`].filter(Boolean).join(" ");
+    return `[${parts || "exception"}](../13-detailed-design/design-coverage.md#${id.toLowerCase()})`;
+  };
   const rows = [];
   for (const [id, c] of catalog) {
     const spec = frDefs.get(id)?.[0];
@@ -147,7 +156,7 @@ if (GEN) {
     const ec = [...ecRows].filter(([, row]) => new RegExp(`\\b${id}\\b`).test(row)).map(([e]) => e).join(", ");
     const arch = mentions(archFiles, id).map((f) => { const b = path.basename(f, ".md"); return link(tmDir, f, b.startsWith("ADR-") ? b.slice(0, 7) : b); }).join(" ");
     const scr = scrRows.filter((m) => new RegExp(`\\b${id}\\b`).test(m[2])).map((m) => m[1]).join(", ");
-    rows.push(`| ${id} | ${c.title} | ${c.relz} | ${c.pri} | ${spec ? link(tmDir, spec, path.basename(spec, ".md")) : "**MISSING**"} | ${wf || "—"} | ${ec || "—"} | ${arch || "—"} | ${scr || "—"} | Phase 2 | — |`);
+    rows.push(`| ${id} | ${c.title} | ${c.relz} | ${c.pri} | ${spec ? link(tmDir, spec, path.basename(spec, ".md")) : "**MISSING**"} | ${wf || "—"} | ${ec || "—"} | ${arch || "—"} | ${scr || "—"} | ${designCell(id)} | Phase 2 | — |`);
   }
   const covered = (col) => rows.filter((r) => r.split(" | ")[col] !== "—").length;
   const r1 = [...catalog.values()].filter((c) => c.relz === "R1").length;
@@ -157,12 +166,12 @@ if (GEN) {
 
 Each requirement is traced forward to its workflows, edge cases, architecture/ADR coverage and screens. During stages 2–8 of each feature the **Test cases** and **Code / PR** columns are filled in (test cases are written in stage 2 *Document*; code links are added in stage 4 *Execute*; verification evidence in stage 8 *Verify*).
 
-**Coverage summary (generated):** ${catalog.size} FRs (${r1} in R1) · with spec: ${[...catalog.keys()].filter((k) => frDefs.has(k)).length} · referenced by a workflow: ${covered(5)} · by an edge case: ${covered(6)} · by architecture/ADR: ${covered(7)} · by a screen: ${covered(8)}.
+**Coverage summary (generated):** ${catalog.size} FRs (${r1} in R1) · with spec: ${[...catalog.keys()].filter((k) => frDefs.has(k)).length} · referenced by a workflow: ${covered(5)} · by an edge case: ${covered(6)} · by architecture/ADR: ${covered(7)} · by a screen: ${covered(8)} · R1 FRs with design artefacts: ${covered(9)}.
 
-Workflow links are labeled by workflow number (01–12, see [workflows index](../05-workflows/README.md)).
+Workflow links are labeled by workflow number (01–12, see [workflows index](../05-workflows/README.md)). **Design** (Phase 2, R1 only) counts the artefacts implementing the FR: T = tables, O = API operations, E = events, S = sync-protocol sections; it links to [design-coverage](../13-detailed-design/design-coverage.md).
 
-| FR | Requirement | Rel | Pri | Spec | Workflows | Edge cases | Architecture / ADR | Screens | Test cases | Code / PR |
-|---|---|---|---|---|---|---|---|---|---|---|
+| FR | Requirement | Rel | Pri | Spec | Workflows | Edge cases | Architecture / ADR | Screens | Design | Test cases | Code / PR |
+|---|---|---|---|---|---|---|---|---|---|---|---|
 ${rows.join("\n")}
 
 ## Non-functional requirements
