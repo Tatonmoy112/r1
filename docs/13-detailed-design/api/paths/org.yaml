@@ -1,0 +1,2946 @@
+# ORG — organization structure, devices and printers (D-03, fork A1). Keys are full paths.
+/api/v1/legal-entities:
+  get:
+    tags:
+      - Organization
+    operationId: org_listLegalEntities
+    summary: List legal entities
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-002
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/org.yaml#/components/schemas/LegalEntity
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+  post:
+    tags:
+      - Organization
+    operationId: org_createLegalEntity
+    summary: Create a legal entity (VAT payer)
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-002
+    x-permission: org.branch.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/UpsertLegalEntityRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/LegalEntity
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/legal-entities/{legalEntityId}:
+  patch:
+    tags:
+      - Organization
+    operationId: org_updateLegalEntity
+    summary: Update a legal entity
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-002
+    x-permission: org.branch.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: legalEntityId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/UpsertLegalEntityRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/LegalEntity
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/legal-entities/{legalEntityId}:archive:
+  post:
+    tags:
+      - Organization
+    operationId: org_archiveLegalEntity
+    summary: Archive a legal entity
+    description: "Error codes: LEGAL_ENTITY_IN_USE."
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-002
+    x-permission: org.branch.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: legalEntityId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/LegalEntity
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/brands:
+  get:
+    tags:
+      - Organization
+    operationId: org_listBrands
+    summary: List brands
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-ORG-001
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/org.yaml#/components/schemas/Brand
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+  post:
+    tags:
+      - Organization
+    operationId: org_createBrand
+    summary: Create a brand
+    description: |-
+      Error codes: BRAND_CODE_TAKEN.
+
+      Emits: org.brand.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-001
+    x-permission: org.brand.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/CreateBrandRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Brand
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/brands/{brandId}:
+  get:
+    tags:
+      - Organization
+    operationId: org_getBrand
+    summary: Get a brand
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-ORG-001
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: brandId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Brand
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+  patch:
+    tags:
+      - Organization
+    operationId: org_updateBrand
+    summary: Update a brand
+    description: "Emits: org.brand.changed."
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-001
+    x-permission: org.brand.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: brandId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/UpdateBrandRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Brand
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/brands/{brandId}/theme:
+  put:
+    tags:
+      - Organization
+    operationId: org_setBrandTheme
+    summary: Set brand theme (colours, logo) for customer and staff apps
+    description: |-
+      Theme is owned by the brand (org.brand.theme); config.theme.manage governs it (CR-C15).
+
+      Error codes: CONTRAST_TOO_LOW.
+
+      Emits: org.brand.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CFG-011
+      - FR-ORG-001
+    x-permission: config.theme.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: brandId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/SetBrandThemeRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Brand
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/brands/{brandId}:archive:
+  post:
+    tags:
+      - Organization
+    operationId: org_archiveBrand
+    summary: Archive a brand
+    description: |-
+      Error codes: BRAND_HAS_ACTIVE_BRANCHES.
+
+      Emits: org.brand.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-001
+    x-permission: org.brand.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: brandId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Brand
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/branches:
+  get:
+    tags:
+      - Organization
+    operationId: org_listBranches
+    summary: List branches in the caller's scope
+    description: Only branches covered by the caller's role assignments (or the device's own branch) are returned.
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-ORG-002
+      - FR-IAM-004
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/org.yaml#/components/schemas/Branch
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+  post:
+    tags:
+      - Organization
+    operationId: org_createBranch
+    summary: Create a branch (starts in SETUP + TRAINING)
+    description: |-
+      Error codes: BRANCH_CODE_TAKEN, BRANCH_PRIMARY_BRAND_REQUIRED, LIMIT_REACHED.
+
+      Emits: org.branch.created.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-002
+      - FR-PLT-006
+      - FR-PLT-016
+    x-permission: org.branch.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/CreateBranchRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Branch
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/branches/{branchId}:
+  get:
+    tags:
+      - Organization
+    operationId: org_getBranch
+    summary: Get a branch
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-ORG-002
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Branch
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+  patch:
+    tags:
+      - Organization
+    operationId: org_updateBranch
+    summary: Update branch data, VAT BIN, site survey, activation
+    description: "Emits: org.branch.changed."
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-002
+    x-permission: org.branch.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/UpdateBranchRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Branch
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/branches/{branchId}/brands:
+  put:
+    tags:
+      - Organization
+    operationId: org_setBranchBrands
+    summary: Set the brands served by a branch
+    description: |-
+      Error codes: BRANCH_PRIMARY_BRAND_REQUIRED.
+
+      Emits: org.branch.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-002
+      - FR-ORG-001
+    x-permission: org.branch.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/SetBranchBrandsRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Branch
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/branches/{branchId}/operating-hours:
+  get:
+    tags:
+      - Organization
+    operationId: org_getOperatingHours
+    summary: Weekly operating hours
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-ORG-002
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/OperatingHours
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+  put:
+    tags:
+      - Organization
+    operationId: org_setOperatingHours
+    summary: Replace weekly operating hours
+    description: |-
+      If-Match carries the branch version.
+
+      Emits: org.branch.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-002
+    x-permission: org.branch.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/OperatingHours
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/OperatingHours
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/branches/{branchId}/holidays:
+  get:
+    tags:
+      - Organization
+    operationId: org_listHolidays
+    summary: Holidays and special hours
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-ORG-002
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: from
+        in: query
+        required: false
+        description: First date
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/LocalDate
+      - name: to
+        in: query
+        required: false
+        description: Last date
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/LocalDate
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/org.yaml#/components/schemas/BranchHoliday
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+  post:
+    tags:
+      - Organization
+    operationId: org_addHoliday
+    summary: Add a holiday or special-hours day
+    description: "Emits: org.branch.changed."
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-002
+    x-permission: org.branch.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/CreateBranchHolidayRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/BranchHoliday
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/branches/{branchId}/holidays/{holidayId}:remove:
+  post:
+    tags:
+      - Organization
+    operationId: org_removeHoliday
+    summary: Remove a holiday
+    description: "Emits: org.branch.changed."
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-002
+    x-permission: org.branch.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: holidayId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    responses:
+      "200":
+        description: Done
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/common.yaml#/components/schemas/AcceptedCommand
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/branches/{branchId}/closures:
+  get:
+    tags:
+      - Organization
+    operationId: org_listClosures
+    summary: Open and recent temporary closures
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-ORG-003
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: open
+        in: query
+        required: false
+        description: Only closures not yet ended
+        schema:
+          type: boolean
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/org.yaml#/components/schemas/ChannelClosure
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+  post:
+    tags:
+      - Organization
+    operationId: org_closeTemporarily
+    summary: Temporarily close the branch or one channel, with a reason
+    description: |-
+      New orders on the closed channel get CHANNEL_PAUSED; QR guests see 'Ordering paused, please call staff'. Reopens automatically at reopensAt.
+
+      Error codes: CLOSURE_ALREADY_ACTIVE, REASON_REQUIRED.
+
+      Emits: org.channel.closed.
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-ORG-003
+      - FR-AUD-003
+    x-permission: org.branch.toggle_open
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/CreateChannelClosureRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/ChannelClosure
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/branches/{branchId}/closures/{closureId}:end:
+  post:
+    tags:
+      - Organization
+    operationId: org_reopen
+    summary: End a temporary closure now
+    description: "Emits: org.channel.reopened."
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-ORG-003
+    x-permission: org.branch.toggle_open
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: closureId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/EndChannelClosureRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/ChannelClosure
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/branches/{branchId}:goLive:
+  post:
+    tags:
+      - Organization
+    operationId: org_goLive
+    summary: Switch a TRAINING branch to LIVE after a passing go-live checklist
+    description: |-
+      Devices drop the TRAINING banner within 10 s. Training data is purged by the platform purge path (training.retention_days). Invoice counters are untouched by training, so the first LIVE number continues the series (FR-PLT-016 AC-2).
+
+      Error codes: GO_LIVE_CHECKLIST_INCOMPLETE, BRANCH_NOT_IN_TRAINING, BRANCH_HAS_OPEN_SHIFTS.
+
+      Emits: org.branch.went_live.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PLT-016
+      - FR-PLT-012
+    x-permission: config.branch.go_live
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/GoLiveRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Branch
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/branches/{branchId}:returnToTraining:
+  post:
+    tags:
+      - Organization
+    operationId: org_returnToTraining
+    summary: Switch a LIVE branch back to TRAINING (OWNER approval)
+    description: |-
+      Error codes: BRANCH_NOT_LIVE, BRANCH_HAS_OPEN_SHIFTS, APPROVAL_TOKEN_INVALID.
+
+      Emits: org.branch.returned_to_training.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PLT-016
+    x-permission: config.training_mode.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/ReturnToTrainingRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Branch
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/branches/{branchId}:purgeTrainingData:
+  post:
+    tags:
+      - Organization
+    operationId: org_purgeTrainingData
+    summary: Delete this branch's training data now (TRAINING branches only)
+    description: |-
+      Runs as an audited app_platform purge job (retention-and-partitioning §2).
+
+      Error codes: BRANCH_NOT_IN_TRAINING, BRANCH_HAS_OPEN_SHIFTS.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PLT-016
+    x-permission: config.training_mode.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/PurgeTrainingDataRequest
+    responses:
+      "202":
+        description: Done
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/common.yaml#/components/schemas/AcceptedCommand
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/branches/{branchId}/floors:
+  get:
+    tags:
+      - Organization
+    operationId: org_listFloors
+    summary: Floors with zones
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-ORG-004
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/org.yaml#/components/schemas/Floor
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+  post:
+    tags:
+      - Organization
+    operationId: org_createFloor
+    summary: Create a floor
+    description: "Emits: org.floor.changed."
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-004
+    x-permission: org.floor.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/UpsertFloorRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Floor
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/floors/{floorId}:
+  patch:
+    tags:
+      - Organization
+    operationId: org_updateFloor
+    summary: Update a floor
+    description: "Emits: org.floor.changed."
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-004
+    x-permission: org.floor.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: floorId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/UpsertFloorRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Floor
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/floors/{floorId}:archive:
+  post:
+    tags:
+      - Organization
+    operationId: org_archiveFloor
+    summary: Archive a floor
+    description: |-
+      Error codes: FLOOR_HAS_TABLES.
+
+      Emits: org.floor.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-004
+    x-permission: org.floor.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: floorId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Floor
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/floors/{floorId}/zones:
+  post:
+    tags:
+      - Organization
+    operationId: org_createZone
+    summary: Create a zone on a floor
+    description: "Emits: org.floor.changed."
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-004
+    x-permission: org.floor.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: floorId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/UpsertZoneRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Zone
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/zones/{zoneId}:
+  patch:
+    tags:
+      - Organization
+    operationId: org_updateZone
+    summary: Update a zone
+    description: "Emits: org.floor.changed."
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-004
+    x-permission: org.floor.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: zoneId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/UpsertZoneRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Zone
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/zones/{zoneId}:archive:
+  post:
+    tags:
+      - Organization
+    operationId: org_archiveZone
+    summary: Archive a zone (its tables keep their floor)
+    description: "Emits: org.floor.changed."
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-004
+    x-permission: org.floor.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: zoneId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Zone
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/branches/{branchId}/tables:
+  get:
+    tags:
+      - Organization
+    operationId: org_listTables
+    summary: Tables of a branch (floor plan)
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-ORG-005
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: floorId
+        in: query
+        required: false
+        description: Only tables on this floor
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: includeInactive
+        in: query
+        required: false
+        description: Include inactive tables
+        schema:
+          type: boolean
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/org.yaml#/components/schemas/DiningTable
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+  post:
+    tags:
+      - Organization
+    operationId: org_createTable
+    summary: Create a table
+    description: |-
+      Error codes: TABLE_LABEL_EXISTS, ZONE_NOT_ON_FLOOR.
+
+      Emits: org.table.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-005
+    x-permission: org.floor.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/CreateTableRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/DiningTable
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/tables/{tableId}:
+  patch:
+    tags:
+      - Organization
+    operationId: org_updateTable
+    summary: Update a table (position, capacity, active, out of service)
+    description: |-
+      Deactivation fails with TABLE_IN_USE while a dining session is OPEN. Floor views update over realtime (FR-ORG-005 AC-3).
+
+      Error codes: TABLE_LABEL_EXISTS, TABLE_IN_USE, ZONE_NOT_ON_FLOOR.
+
+      Emits: org.table.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-005
+    x-permission: org.floor.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: tableId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/UpdateTableRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/DiningTable
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/tables/{tableId}:archive:
+  post:
+    tags:
+      - Organization
+    operationId: org_archiveTable
+    summary: Archive a table
+    description: |-
+      Error codes: TABLE_IN_USE.
+
+      Emits: org.table.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-005
+    x-permission: org.floor.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: tableId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/DiningTable
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/station-types:
+  get:
+    tags:
+      - Organization
+    operationId: org_listStationTypes
+    summary: Station types (grill, bar, expo, …)
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-ORG-006
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/org.yaml#/components/schemas/StationType
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+  post:
+    tags:
+      - Organization
+    operationId: org_createStationType
+    summary: Create a station type
+    description: "Error codes: STATION_TYPE_CODE_TAKEN."
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-006
+    x-permission: org.station.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/CreateStationTypeRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/StationType
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/branches/{branchId}/stations:
+  get:
+    tags:
+      - Organization
+    operationId: org_listStations
+    summary: Stations of a branch
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-ORG-006
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/org.yaml#/components/schemas/Station
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+  post:
+    tags:
+      - Organization
+    operationId: org_createStation
+    summary: Create a station
+    description: "Emits: org.station.changed."
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-006
+    x-permission: org.station.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/UpsertStationRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Station
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/stations/{stationId}:
+  patch:
+    tags:
+      - Organization
+    operationId: org_updateStation
+    summary: Update a station (printers, fallback, active)
+    description: |-
+      Deactivating a station keeps its open tickets; new items route to fallbackStationId (FR-ORG-006 AC-2).
+
+      Emits: org.station.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-006
+      - FR-ORG-010
+    x-permission: org.station.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: stationId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/UpsertStationRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Station
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/stations/{stationId}/devices:
+  put:
+    tags:
+      - Organization
+    operationId: org_setStationDevices
+    summary: Bind KDS/EXPO devices to a station
+    description: |-
+      Error codes: STATION_DEVICE_INVALID.
+
+      Emits: org.station.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-006
+      - FR-ORG-008
+    x-permission: org.station.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: stationId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/SetStationDevicesRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Station
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/stations/{stationId}:archive:
+  post:
+    tags:
+      - Organization
+    operationId: org_archiveStation
+    summary: Archive a station
+    description: "Emits: org.station.changed."
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-006
+    x-permission: org.station.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: stationId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Station
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/branches/{branchId}/devices:
+  get:
+    tags:
+      - Organization
+    operationId: org_listDevices
+    summary: Devices of a branch with health status
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-009
+      - FR-ORG-007
+    x-permission: org.device.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: roleMode
+        in: query
+        required: false
+        description: Filter by role mode
+        schema:
+          type: string
+          enum:
+            - POS
+            - WAITER
+            - KDS
+            - EXPO
+            - ORDER_DISPLAY
+            - KIOSK
+            - EDGE_AGENT
+      - name: status
+        in: query
+        required: false
+        description: Filter by status
+        schema:
+          type: string
+          enum:
+            - PENDING_PAIRING
+            - ACTIVE
+            - SUSPENDED
+            - REVOKED
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/org.yaml#/components/schemas/Device
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+  post:
+    tags:
+      - Organization
+    operationId: org_createDevice
+    summary: Register a device slot and get a one-time pairing code
+    description: |-
+      The device limit per role mode is checked under a lock: of two simultaneous registrations for the last slot exactly one succeeds (FR-PLT-006 AC-2).
+
+      Error codes: LIMIT_REACHED.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-007
+      - FR-PLT-006
+    x-permission: org.device.pair
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/CreateDeviceRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/DeviceSlot
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/devices/{deviceId}:
+  get:
+    tags:
+      - Organization
+    operationId: org_getDevice
+    summary: Get a device
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-009
+    x-permission: org.device.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: deviceId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Device
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+  patch:
+    tags:
+      - Organization
+    operationId: org_updateDevice
+    summary: Update the device configuration profile (name, role mode, printers, stations)
+    description: |-
+      Applied by the device without re-pairing within 60 s when online (FR-ORG-008 AC-2).
+
+      Emits: org.device.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-008
+    x-permission: org.device.pair
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: deviceId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/UpdateDeviceRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Device
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/devices/{deviceId}/pairing-codes:
+  post:
+    tags:
+      - Organization
+    operationId: org_issuePairingCode
+    summary: Issue a new pairing code (invalidates the previous one)
+    description: "Error codes: DEVICE_NOT_PENDING."
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-007
+    x-permission: org.device.pair
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: deviceId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/PairingCode
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/devices/{deviceId}:suspend:
+  post:
+    tags:
+      - Organization
+    operationId: org_suspendDevice
+    summary: Suspend a device
+    description: "Emits: org.device.suspended."
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-009
+      - FR-AUD-003
+    x-permission: org.device.revoke
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: deviceId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/DeviceReasonRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Device
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/devices/{deviceId}:reactivate:
+  post:
+    tags:
+      - Organization
+    operationId: org_reactivateDevice
+    summary: Reactivate a suspended device
+    description: "Emits: org.device.changed."
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-009
+    x-permission: org.device.revoke
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: deviceId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/DeviceReasonRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Device
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/devices/{deviceId}:revoke:
+  post:
+    tags:
+      - Organization
+    operationId: org_revokeDevice
+    summary: Revoke a device and order a remote wipe
+    description: |-
+      Every later request with the credential gets DEVICE_REVOKED, except the final outbox upload and the wipe confirmation (BR-ORG-011, CR-C02). Sockets are force-disconnected.
+
+      Emits: org.device.revoked.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-009
+      - FR-AUD-003
+    x-permission: org.device.revoke
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: deviceId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/DeviceReasonRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Device
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/device-pairings:
+  post:
+    tags:
+      - Organization
+    operationId: org_pairDevice
+    summary: Exchange a pairing code for a device credential
+    description: |-
+      Codes live 15 minutes and are single use. After 5 failed attempts from one IP the IP is rate-limited (429). The device is bound to its branch and can only access that branch's data.
+
+      Error codes: PAIRING_CODE_INVALID, LIMIT_REACHED.
+
+      Emits: org.device.paired.
+    security: []
+    x-fr-ids:
+      - FR-ORG-007
+    x-permission: public
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/PairDeviceRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/PairedDevice
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "429":
+        $ref: ../components/errors.yaml#/components/responses/TooManyRequests
+/api/v1/devices/profile:
+  get:
+    tags:
+      - Organization
+    operationId: org_getDeviceProfile
+    summary: Configuration profile of the calling device
+    security:
+      - deviceToken: []
+    x-fr-ids:
+      - FR-ORG-008
+    x-permission: device
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/DeviceProfile
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/devices/heartbeats:
+  post:
+    tags:
+      - Organization
+    operationId: org_reportHeartbeat
+    summary: Device heartbeat with health data
+    description: Every 30 s while active. In LAN_ONLY the edge agent records heartbeats and forwards the latest per device on reconnect. A revoked device receives UPLOAD_OUTBOX_THEN_WIPE.
+    security:
+      - deviceToken: []
+    x-fr-ids:
+      - FR-ORG-009
+    x-permission: device
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/HeartbeatRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/HeartbeatAck
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/devices/wipe-confirmations:
+  post:
+    tags:
+      - Organization
+    operationId: org_confirmWipe
+    summary: Revoked device confirms outbox upload and local wipe
+    description: Accepted only from a REVOKED, not yet wiped device; afterwards the credential never resolves again.
+    security:
+      - deviceToken: []
+    x-fr-ids:
+      - FR-ORG-009
+    x-permission: device
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/ConfirmWipeRequest
+    responses:
+      "200":
+        description: Done
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/common.yaml#/components/schemas/AcceptedCommand
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/branches/{branchId}/printers:
+  get:
+    tags:
+      - Organization
+    operationId: org_listPrinters
+    summary: Printers of a branch
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-ORG-010
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/org.yaml#/components/schemas/Printer
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+  post:
+    tags:
+      - Organization
+    operationId: org_createPrinter
+    summary: Register a printer
+    description: "Emits: org.printer.changed."
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-010
+      - FR-INT-001
+    x-permission: org.printer.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/UpsertPrinterRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Printer
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/printers/{printerId}:
+  patch:
+    tags:
+      - Organization
+    operationId: org_updatePrinter
+    summary: Update a printer
+    description: |-
+      Two stations may share a printer (allowed, with a warning in details).
+
+      Emits: org.printer.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-010
+    x-permission: org.printer.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: printerId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/org.yaml#/components/schemas/UpsertPrinterRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Printer
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/printers/{printerId}:archive:
+  post:
+    tags:
+      - Organization
+    operationId: org_archivePrinter
+    summary: Archive a printer
+    description: |-
+      Error codes: PRINTER_IN_USE.
+
+      Emits: org.printer.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-ORG-010
+    x-permission: org.printer.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: printerId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/org.yaml#/components/schemas/Printer
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict

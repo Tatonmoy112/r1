@@ -1,0 +1,946 @@
+# Pricing (PRC) endpoints — tax categories/profiles/rules, price mode, price lists, charge rules, snapshots, quote (FR-PRC).
+# Keys are full paths; tools/doc-qa/build-openapi.mjs wires them into openapi.yaml. Components: ../components/prc.yaml.
+/api/v1/pricing/tax-categories:
+  get:
+    tags:
+      - Pricing
+    operationId: prc_listTaxCategories
+    summary: List tax categories
+    description: |
+      pricing.tax.manage is a sensitive permission, so reads are audited too (permissions-matrix §2.5).
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-003
+    x-permission: pricing.tax.manage
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - $ref: ../components/prc.yaml#/components/parameters/IncludeArchived
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        $ref: ../components/prc.yaml#/components/responses/TaxCategoryListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+  post:
+    tags:
+      - Pricing
+    operationId: prc_createTaxCategory
+    summary: Create a tax category
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-003
+    x-permission: pricing.tax.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/prc.yaml#/components/schemas/TaxCategoryRequest
+    responses:
+      "201":
+        $ref: ../components/prc.yaml#/components/responses/TaxCategoryResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/pricing/tax-categories/{taxCategoryId}:
+  put:
+    tags:
+      - Pricing
+    operationId: prc_updateTaxCategory
+    summary: Rename a tax category
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-003
+    x-permission: pricing.tax.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/prc.yaml#/components/parameters/TaxCategoryId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/prc.yaml#/components/schemas/TaxCategoryRequest
+    responses:
+      "200":
+        $ref: ../components/prc.yaml#/components/responses/TaxCategoryResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/pricing/tax-categories/{taxCategoryId}:archive:
+  post:
+    tags:
+      - Pricing
+    operationId: prc_archiveTaxCategory
+    summary: Archive a tax category
+    description: |
+      TAX_CATEGORY_IN_USE while a product or charge rule uses it.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-003
+    x-permission: pricing.tax.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/prc.yaml#/components/parameters/TaxCategoryId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    responses:
+      "200":
+        $ref: ../components/prc.yaml#/components/responses/TaxCategoryResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/pricing/tax-profile-templates:
+  get:
+    tags:
+      - Pricing
+    operationId: prc_listTaxProfileTemplates
+    summary: List platform tax profile templates (RESTAURANT_STANDARD VAT 5%, …)
+    description: |
+      Platform-maintained, NBR-derived templates ([Verify] at gate G-TAX). Read-only for tenants.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-003
+    x-permission: pricing.tax.manage
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        $ref: ../components/prc.yaml#/components/responses/TaxProfileTemplateListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/pricing/tax-profiles:
+  get:
+    tags:
+      - Pricing
+    operationId: prc_listTaxProfiles
+    summary: List tax profiles with rules
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-003
+      - FR-PRC-004
+    x-permission: pricing.tax.manage
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - $ref: ../components/prc.yaml#/components/parameters/IncludeArchived
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        $ref: ../components/prc.yaml#/components/responses/TaxProfileListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+  post:
+    tags:
+      - Pricing
+    operationId: prc_createTaxProfile
+    summary: Create a tax profile, optionally from a template
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-003
+    x-permission: pricing.tax.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/prc.yaml#/components/schemas/CreateTaxProfileRequest
+    responses:
+      "201":
+        $ref: ../components/prc.yaml#/components/responses/TaxProfileResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/pricing/tax-profiles/{taxProfileId}:
+  get:
+    tags:
+      - Pricing
+    operationId: prc_getTaxProfile
+    summary: Get a tax profile with rules
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-003
+      - FR-PRC-004
+    x-permission: pricing.tax.manage
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - $ref: ../components/prc.yaml#/components/parameters/TaxProfileId
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        $ref: ../components/prc.yaml#/components/responses/TaxProfileResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/pricing/tax-profiles/{taxProfileId}/rules:
+  post:
+    tags:
+      - Pricing
+    operationId: prc_addTaxRule
+    summary: Add a tax component (VAT/SD) or a new rate from a date
+    description: |
+      Rates are data with validity dates (BR-PRC-004), evaluated in the branch time zone: an order at 23:59 the day before the change
+      uses the old rate (FR-PRC-003 AC-3). A rate change adds a new rule and closes the previous one (closePreviousRuleId) in one
+      transaction; a used rate is never edited (SI-PRC-02). Overlaps are rejected (TAX_RULE_OVERLAP). Republishes the pricing snapshot
+      of every branch using the profile.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-003
+      - FR-PRC-004
+    x-permission: pricing.tax.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/prc.yaml#/components/parameters/TaxProfileId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/prc.yaml#/components/schemas/AddTaxRuleRequest
+    responses:
+      "201":
+        $ref: ../components/prc.yaml#/components/responses/TaxRuleResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/pricing/tax-profiles/{taxProfileId}/rules/{taxRuleId}:
+  patch:
+    tags:
+      - Pricing
+    operationId: prc_updateTaxRule
+    summary: Enable/disable a tax component or set its end date
+    description: |
+      Only isEnabled and effectiveTo can change (TAX_RULE_IMMUTABLE otherwise). The pilot SD component is disabled (Q-112).
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-003
+    x-permission: pricing.tax.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/prc.yaml#/components/parameters/TaxProfileId
+      - $ref: ../components/prc.yaml#/components/parameters/TaxRuleId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/prc.yaml#/components/schemas/UpdateTaxRuleRequest
+    responses:
+      "200":
+        $ref: ../components/prc.yaml#/components/responses/TaxRuleResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/pricing/branches/{branchId}/tax-profiles:
+  get:
+    tags:
+      - Pricing
+    operationId: prc_listBranchTaxProfiles
+    summary: Tax profile assignments of a branch over time
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-003
+    x-permission: pricing.tax.manage
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - $ref: ../components/prc.yaml#/components/parameters/BranchIdPath
+    responses:
+      "200":
+        $ref: ../components/prc.yaml#/components/responses/BranchTaxProfileListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+  post:
+    tags:
+      - Pricing
+    operationId: prc_assignBranchTaxProfile
+    summary: Assign a tax profile to a branch from a date
+    description: |
+      Takes effect from effectiveFrom (branch time zone) and never re-prices existing lines (FR-PRC-003 AC-5, CAND-05).
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-003
+    x-permission: pricing.tax.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/prc.yaml#/components/parameters/BranchIdPath
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/prc.yaml#/components/schemas/AssignBranchTaxProfileRequest
+    responses:
+      "201":
+        $ref: ../components/prc.yaml#/components/responses/BranchTaxProfileResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/pricing/price-mode:
+  get:
+    tags:
+      - Pricing
+    operationId: prc_getPriceMode
+    summary: Current price mode (inclusive/exclusive) and its history
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-003
+    x-permission: pricing.tax.manage
+    x-idempotent: false
+    x-audited: true
+    responses:
+      "200":
+        $ref: ../components/prc.yaml#/components/responses/PriceModeResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/pricing/price-mode-periods:
+  post:
+    tags:
+      - Pricing
+    operationId: prc_schedulePriceMode
+    summary: Change the tenant price mode from a future time
+    description: |
+      One price mode for all channels and branches of the tenant (BR-PRC-006, default TAX_EXCLUSIVE). Never re-prices submitted orders.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-003
+    x-permission: pricing.tax.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/prc.yaml#/components/schemas/SchedulePriceModeRequest
+    responses:
+      "201":
+        $ref: ../components/prc.yaml#/components/responses/PriceModeResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/pricing/price-lists:
+  get:
+    tags:
+      - Pricing
+    operationId: prc_listPriceLists
+    summary: List price lists
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-001
+    x-permission: pricing.price.manage
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - $ref: ../components/prc.yaml#/components/parameters/ScopeKindQuery
+      - $ref: ../components/prc.yaml#/components/parameters/BranchIdQuery
+      - $ref: ../components/prc.yaml#/components/parameters/IncludeArchived
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        $ref: ../components/prc.yaml#/components/responses/PriceListListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+  post:
+    tags:
+      - Pricing
+    operationId: prc_createPriceList
+    summary: Create a price list
+    description: |
+      Scope tenant, brand or branch, optional channel and fulfillment filters, validity window and priority (FR-PRC-001). Ambiguity with another list is reported as a warning here and blocks catalog publishing (BR-PRC-002).
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-001
+    x-permission: pricing.price.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/prc.yaml#/components/schemas/PriceListRequest
+    responses:
+      "201":
+        $ref: ../components/prc.yaml#/components/responses/PriceListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/pricing/price-lists/{priceListId}:
+  get:
+    tags:
+      - Pricing
+    operationId: prc_getPriceList
+    summary: Get a price list
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-001
+    x-permission: pricing.price.manage
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - $ref: ../components/prc.yaml#/components/parameters/PriceListId
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        $ref: ../components/prc.yaml#/components/responses/PriceListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+  put:
+    tags:
+      - Pricing
+    operationId: prc_updatePriceList
+    summary: Update a price list
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-001
+    x-permission: pricing.price.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/prc.yaml#/components/parameters/PriceListId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/prc.yaml#/components/schemas/PriceListRequest
+    responses:
+      "200":
+        $ref: ../components/prc.yaml#/components/responses/PriceListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/pricing/price-lists/{priceListId}:archive:
+  post:
+    tags:
+      - Pricing
+    operationId: prc_archivePriceList
+    summary: Archive a price list
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-001
+    x-permission: pricing.price.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/prc.yaml#/components/parameters/PriceListId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "200":
+        $ref: ../components/prc.yaml#/components/responses/PriceListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/pricing/price-lists/{priceListId}/entries:
+  get:
+    tags:
+      - Pricing
+    operationId: prc_listPriceListEntries
+    summary: List the entries of a price list
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-001
+    x-permission: pricing.price.manage
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - $ref: ../components/prc.yaml#/components/parameters/PriceListId
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        $ref: ../components/prc.yaml#/components/responses/PriceListEntryListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/pricing/price-lists/{priceListId}/entries:batch:
+  post:
+    tags:
+      - Pricing
+    operationId: prc_batchUpdatePriceListEntries
+    summary: Upsert and remove price-list entries in one change
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-001
+    x-permission: pricing.price.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/prc.yaml#/components/parameters/PriceListId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/prc.yaml#/components/schemas/BatchPriceListEntriesRequest
+    responses:
+      "200":
+        $ref: ../components/prc.yaml#/components/responses/PriceListEntryListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/pricing/charge-rules:
+  get:
+    tags:
+      - Pricing
+    operationId: prc_listChargeRules
+    summary: List service, packaging and delivery charge rules
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-005
+      - FR-PRC-006
+      - FR-TKW-004
+    x-permission: pricing.charge.manage
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - $ref: ../components/prc.yaml#/components/parameters/ChargeKindQuery
+      - $ref: ../components/prc.yaml#/components/parameters/BranchIdQuery
+      - $ref: ../components/prc.yaml#/components/parameters/IncludeArchived
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        $ref: ../components/prc.yaml#/components/responses/ChargeRuleListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+  post:
+    tags:
+      - Pricing
+    operationId: prc_createChargeRule
+    summary: Create a charge rule
+    description: |
+      SERVICE: percent or fixed with channel, fulfillment and minGuests filters (FR-PRC-005; pilot 0%). PACKAGING: per eligible item or per order, never DINE_IN (FR-PRC-006, BR-PRC-011). Taxable when taxCategoryId is set. DELIVERY is R2.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-005
+      - FR-PRC-006
+      - FR-TKW-004
+    x-permission: pricing.charge.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/prc.yaml#/components/schemas/ChargeRuleRequest
+    responses:
+      "201":
+        $ref: ../components/prc.yaml#/components/responses/ChargeRuleResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/pricing/charge-rules/{chargeRuleId}:
+  put:
+    tags:
+      - Pricing
+    operationId: prc_updateChargeRule
+    summary: Update a charge rule
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-005
+      - FR-PRC-006
+      - FR-TKW-004
+    x-permission: pricing.charge.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/prc.yaml#/components/parameters/ChargeRuleId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/prc.yaml#/components/schemas/ChargeRuleRequest
+    responses:
+      "200":
+        $ref: ../components/prc.yaml#/components/responses/ChargeRuleResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/pricing/charge-rules/{chargeRuleId}:archive:
+  post:
+    tags:
+      - Pricing
+    operationId: prc_archiveChargeRule
+    summary: Archive a charge rule
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-005
+      - FR-PRC-006
+    x-permission: pricing.charge.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/prc.yaml#/components/parameters/ChargeRuleId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "200":
+        $ref: ../components/prc.yaml#/components/responses/ChargeRuleResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/devices/pricing-snapshot:
+  get:
+    tags:
+      - Pricing
+    operationId: prc_getDevicePricingSnapshot
+    summary: Current pricing snapshot of the device's branch (device sync)
+    description: |
+      rulesSnapshot for the shared calculator, cached for offline pricing (FR-PRC-012, FR-PRC-004 AC-3). Includes discount reasons
+      and role limits (FR-PRC-008) and rounding settings (FR-PRC-011). If-None-Match → 304. Devices whose calculator is older than
+      minCalculatorVersion receive 426 UPGRADE_REQUIRED.
+    security:
+      - deviceToken: []
+    x-fr-ids:
+      - FR-PRC-012
+      - FR-PRC-003
+      - FR-PRC-004
+      - FR-PRC-008
+      - FR-PRC-011
+    x-permission: device
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: If-None-Match
+        in: header
+        required: false
+        schema:
+          type: string
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    responses:
+      "200":
+        $ref: ../components/prc.yaml#/components/responses/PricingSnapshotResponse
+      "304":
+        description: Not modified.
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/pricing/snapshots:
+  get:
+    tags:
+      - Pricing
+    operationId: prc_listPricingSnapshots
+    summary: Pricing snapshot history of a branch
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-012
+    x-permission: pricing.price.manage
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - $ref: ../components/prc.yaml#/components/parameters/BranchIdQuery
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        $ref: ../components/prc.yaml#/components/responses/PricingSnapshotListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/pricing:quote:
+  post:
+    tags:
+      - Pricing
+    operationId: prc_quote
+    summary: Price a cart with the server calculator
+    description: |
+      Server-authoritative calculation with the branch's current catalog version and pricing snapshot (FR-PRC-012). Returns the
+      line snapshots ordering stores at submission (FR-PRC-013) and a quoteHash; customer channels confirm the hash, and ordering
+      rejects a submission whose total differs with PRICE_CHANGED (FR-PRC-014). Writes nothing (`x-safe`), so no Idempotency-Key is
+      needed. Discounts above the caller's limit are priced and flagged approvalRequired (FR-PRC-008).
+    security:
+      - staffSession: []
+      - deviceToken: []
+      - guestSession: []
+    x-fr-ids:
+      - FR-PRC-001
+      - FR-PRC-003
+      - FR-PRC-004
+      - FR-PRC-005
+      - FR-PRC-006
+      - FR-PRC-008
+      - FR-PRC-011
+      - FR-PRC-012
+      - FR-PRC-013
+      - FR-PRC-014
+    x-permission: authenticated
+    x-safe: true
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/prc.yaml#/components/schemas/QuoteRequest
+    responses:
+      "200":
+        $ref: ../components/prc.yaml#/components/responses/QuoteResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+      "429":
+        $ref: ../components/errors.yaml#/components/responses/TooManyRequests

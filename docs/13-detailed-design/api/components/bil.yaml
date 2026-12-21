@@ -1,0 +1,1266 @@
+# Components of BIL (D-03, Phase 2 Wave A). Conventions: ../../design-conventions.md §2, ../api-guide.md.
+# x-error-codes feeds api-guide §4.2 (generated).
+x-error-codes:
+  - code: CHECK_NOTHING_TO_BILL
+    http: 422
+    meaning: Every billable item is already allocated to a check
+    fr:
+      - FR-BIL-001
+  - code: CHECK_NOT_OPEN
+    http: 409
+    meaning: The check is PAID or VOIDED (or PARTIALLY_PAID where only OPEN is allowed)
+    fr:
+      - FR-BIL-001
+      - FR-BIL-003
+  - code: CHECK_HAS_PAYMENTS
+    http: 422
+    meaning: Item/seat split, merge and void need a check without captured payments; pay the remaining balance by split tender
+    fr:
+      - FR-BIL-002
+      - FR-BIL-003
+  - code: CHECK_SPLIT_INVALID_QUANTITY
+    http: 422
+    meaning: Allocations are whole units and cannot exceed the item quantity
+    fr:
+      - FR-BIL-002
+  - code: CHECK_ITEM_NOT_BILLABLE
+    http: 422
+    meaning: The order item is voided, not in this session/order, or already allocated
+    fr:
+      - FR-BIL-001
+  - code: CHECK_MERGE_CROSS_SESSION
+    http: 403
+    meaning: Merging checks of different sessions needs billing.check.merge_cross_session (approval token)
+    fr:
+      - FR-BIL-003
+  - code: CHECK_DISCOUNT_APPROVAL_REQUIRED
+    http: 403
+    meaning: The discount exceeds the role limit; retry with an X-Approval-Token
+    fr:
+      - FR-POS-005
+  - code: CHECK_DISCOUNT_OFFLINE_LIMIT
+    http: 422
+    meaning: The discount exceeds the reduced offline limit (FR-SYN-007)
+    fr:
+      - FR-POS-005
+  - code: CHECK_BUYER_DETAILS_REQUIRED
+    http: 422
+    meaning: The check exceeds billing.buyer_details_threshold; buyer name/BIN are needed before the invoice is issued
+    fr:
+      - FR-BIL-008
+  - code: CHECK_BUYER_BIN_INVALID
+    http: 422
+    meaning: The BIN is not 13 digits or fails the checksum ([Verify] G-TAX)
+    fr:
+      - FR-BIL-008
+  - code: INVOICE_IMMUTABLE
+    http: 409
+    meaning: Issued invoices cannot be changed; use a credit note
+    fr:
+      - FR-BIL-006
+  - code: INVOICE_ALREADY_REISSUED
+    http: 409
+    meaning: The invoice was already replaced by a re-issue
+    fr:
+      - FR-BIL-008
+  - code: INVOICE_SERIES_ACTIVE
+    http: 409
+    meaning: A new sub-series needs the current series CLOSED with COUNTER_LOST
+    fr:
+      - FR-BIL-005
+  - code: INVOICE_NUMBER_EXCEPTION_NOT_OPEN
+    http: 409
+    meaning: The exception is already EXPLAINED or AUTO_RESOLVED
+    fr:
+      - FR-BIL-005
+  - code: CREDIT_NOTE_EXCEEDS_INVOICE
+    http: 422
+    meaning: Credit notes of an invoice would exceed its total
+    fr:
+      - FR-BIL-006
+components:
+  parameters:
+    CheckId:
+      name: checkId
+      in: path
+      required: true
+      description: Check id.
+      schema:
+        type: string
+        format: uuid
+    InvoiceId:
+      name: invoiceId
+      in: path
+      required: true
+      description: Invoice id.
+      schema:
+        type: string
+        format: uuid
+    CreditNoteId:
+      name: creditNoteId
+      in: path
+      required: true
+      description: Credit note id.
+      schema:
+        type: string
+        format: uuid
+    SeriesId:
+      name: seriesId
+      in: path
+      required: true
+      description: Invoice series id.
+      schema:
+        type: string
+        format: uuid
+    ExceptionId:
+      name: exceptionId
+      in: path
+      required: true
+      description: Invoice-number exception id.
+      schema:
+        type: string
+        format: uuid
+    DiscountId:
+      name: discountId
+      in: path
+      required: true
+      description: Check discount id.
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    CheckTotals:
+      type: object
+      required:
+        - subtotal
+        - discount
+        - charges
+        - vat
+        - sd
+        - total
+        - rounding
+        - payable
+        - paid
+        - balance
+      properties:
+        subtotal:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+          description: Σ active line gross.
+        discount:
+          $ref: ./common.yaml#/components/schemas/Money
+        charges:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+          description: Non-rounding charges (service charge, packaging).
+        taxableBase:
+          $ref: ./common.yaml#/components/schemas/Money
+        vat:
+          $ref: ./common.yaml#/components/schemas/Money
+        sd:
+          $ref: ./common.yaml#/components/schemas/Money
+        total:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+          description: subtotal − discount + charges + vat + sd (calculator output, BR-BIL-002).
+        rounding:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+          description: Cash rounding adjustment (may be negative); outside the VAT base.
+        payable:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+          description: total + rounding.
+        paid:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+          description: Σ captured, not-voided payments.
+        balance:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+          description: payable − paid (FR-BIL-012).
+    BuyerDetails:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        address:
+          type: string
+          maxLength: 500
+        bin:
+          type: string
+          description: 13-digit Business Identification Number (checksum [Verify] G-TAX).
+          pattern: ^[0-9]{13}$
+    CheckLine:
+      type: object
+      required:
+        - id
+        - orderId
+        - orderItemId
+        - allocQty
+        - description
+        - unitPrice
+        - gross
+        - net
+        - lineTotal
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        orderId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        orderItemId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        allocQty:
+          type: integer
+          description: Whole units only (Q-251).
+          minimum: 1
+        seatNo:
+          oneOf:
+            - type: integer
+            - type: "null"
+        itemChannel:
+          $ref: ./common.yaml#/components/schemas/Channel
+        description: &a2
+          $ref: ./common.yaml#/components/schemas/I18nText
+        modifiers:
+          type: array
+          items:
+            type: object
+          description: Modifier snapshot from the order item.
+        taxCategoryCode:
+          type: string
+        unitPrice:
+          $ref: ./common.yaml#/components/schemas/Money
+        gross:
+          $ref: ./common.yaml#/components/schemas/Money
+        discount:
+          $ref: ./common.yaml#/components/schemas/Money
+        net:
+          $ref: ./common.yaml#/components/schemas/Money
+        vatRatePercent: &a1
+          $ref: ./common.yaml#/components/schemas/Percent
+        vat:
+          $ref: ./common.yaml#/components/schemas/Money
+        sdRatePercent: *a1
+        sd:
+          $ref: ./common.yaml#/components/schemas/Money
+        lineTotal:
+          $ref: ./common.yaml#/components/schemas/Money
+    CheckCharge:
+      type: object
+      required:
+        - id
+        - kind
+        - description
+        - amount
+        - isInVatBase
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        kind:
+          type: string
+          enum:
+            - SERVICE_CHARGE
+            - PACKAGING
+            - DELIVERY_FEE
+            - ROUNDING_ADJUSTMENT
+        description: *a2
+        ratePercent:
+          oneOf:
+            - *a1
+            - type: "null"
+        base:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+            - type: "null"
+        amount:
+          $ref: ./common.yaml#/components/schemas/Money
+        isInVatBase:
+          type: boolean
+        vatRatePercent: *a1
+        vat:
+          $ref: ./common.yaml#/components/schemas/Money
+        sd:
+          $ref: ./common.yaml#/components/schemas/Money
+        paymentId:
+          oneOf:
+            - allOf:
+                - $ref: ./common.yaml#/components/schemas/Uuid
+              description: Cash payment that applied a rounding adjustment.
+            - type: "null"
+    CheckDiscount:
+      type: object
+      required:
+        - id
+        - discountType
+        - amount
+        - appliedByUserId
+        - occurredAt
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        checkLineId:
+          oneOf:
+            - allOf:
+                - $ref: ./common.yaml#/components/schemas/Uuid
+              description: Null = check-level discount (allocated to items by the calculator).
+            - type: "null"
+        discountType:
+          type: string
+          enum:
+            - PERCENT
+            - FIXED
+            - PROMOTION
+        ratePercent:
+          oneOf:
+            - *a1
+            - type: "null"
+        amount:
+          $ref: ./common.yaml#/components/schemas/Money
+        promotionId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        reasonCode:
+          oneOf:
+            - type: string
+            - type: "null"
+        appliedByUserId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        approvalId:
+          oneOf:
+            - allOf:
+                - $ref: ./common.yaml#/components/schemas/Uuid
+              description: Manager approval above the role limit.
+            - type: "null"
+        occurredAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    Check:
+      type: object
+      description: Bill for a dining session or order (bil."check").
+      required:
+        - id
+        - branchId
+        - businessDayId
+        - status
+        - totals
+        - hasUnbilledItems
+        - lines
+        - charges
+        - discounts
+        - isTraining
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        businessDayId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        diningSessionId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        orderId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        status:
+          type: string
+          enum:
+            - OPEN
+            - PARTIALLY_PAID
+            - PAID
+            - VOIDED
+        seatNo:
+          oneOf:
+            - type: integer
+            - type: "null"
+        totals:
+          $ref: "#/components/schemas/CheckTotals"
+        pricingRuleVersion:
+          oneOf:
+            - type: string
+            - type: "null"
+        calculatedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        buyer:
+          oneOf:
+            - $ref: "#/components/schemas/BuyerDetails"
+            - type: "null"
+        splitFromCheckId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        mergedIntoCheckId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        paidAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        payingRegisterId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        voidedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        voidReason:
+          oneOf:
+            - type: string
+            - type: "null"
+        hasUnbilledItems:
+          type: boolean
+          description: The session/order has billable items not allocated to any check (FR-BIL-001 AC-3, FR-BIL-010 AC-2).
+        invoiceId:
+          oneOf:
+            - allOf:
+                - $ref: ./common.yaml#/components/schemas/Uuid
+              description: The original invoice once PAID (one invoice per check, Q-262).
+            - type: "null"
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/CheckLine"
+        charges:
+          type: array
+          items:
+            $ref: "#/components/schemas/CheckCharge"
+        discounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/CheckDiscount"
+        channel:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Channel
+            - type: "null"
+        isTraining:
+          type: boolean
+        version: &a4
+          $ref: ./common.yaml#/components/schemas/Version
+    GenerateCheckRequest:
+      type: object
+      description: Creates one check with every billable, unallocated item of the session or order (FR-BIL-001). Use :split for per-seat or per-item checks.
+      required:
+        - checkId
+      properties:
+        checkId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7.
+        diningSessionId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Exactly one of diningSessionId / orderId.
+        orderId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+      oneOf:
+        - required:
+            - diningSessionId
+        - required:
+            - orderId
+    AllocateItemsRequest:
+      type: object
+      required: []
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required:
+              - orderItemId
+              - qty
+            properties:
+              orderItemId:
+                $ref: ./common.yaml#/components/schemas/Uuid
+              qty:
+                type: integer
+                minimum: 1
+          description: "Default: every unbilled item of the session/order."
+    SplitCheckRequest:
+      type: object
+      required:
+        - mode
+        - targets
+      properties:
+        mode:
+          type: string
+          enum:
+            - BY_ITEM
+            - BY_SEAT
+          description: Equal and custom-amount splits are split tender on one check (see GET …/split-tender-plan).
+        targets:
+          type: array
+          items:
+            type: object
+            required:
+              - checkId
+            properties:
+              checkId:
+                allOf:
+                  - $ref: ./common.yaml#/components/schemas/Uuid
+                description: Client UUIDv7 of a new check.
+              seatNo:
+                type: integer
+                description: "BY_SEAT: seat whose items move to this check."
+                minimum: 1
+              items:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - orderItemId
+                    - qty
+                  properties:
+                    orderItemId:
+                      $ref: ./common.yaml#/components/schemas/Uuid
+                    qty:
+                      type: integer
+                      description: Whole units.
+                      minimum: 1
+                description: "BY_ITEM: items moved to this check."
+          minItems: 1
+    SplitCheckResult:
+      type: object
+      required:
+        - sourceCheck
+        - checks
+      properties:
+        sourceCheck:
+          $ref: "#/components/schemas/Check"
+        checks:
+          type: array
+          items:
+            $ref: "#/components/schemas/Check"
+    SplitTenderPlan:
+      type: object
+      description: Equal split as payment portions on one check (FR-BIL-002 AC-1).
+      required:
+        - checkId
+        - parts
+        - balance
+        - portions
+      properties:
+        checkId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        parts:
+          type: integer
+          minimum: 2
+        balance:
+          $ref: ./common.yaml#/components/schemas/Money
+        portions:
+          type: array
+          items:
+            type: object
+            required:
+              - portionNo
+              - amount
+            properties:
+              portionNo:
+                type: integer
+                minimum: 1
+              amount:
+                $ref: ./common.yaml#/components/schemas/Money
+          description: Remainder poisha go to portion 1 (BR-BIL-004).
+    MergeChecksRequest:
+      type: object
+      required:
+        - targetCheckId
+        - sourceCheckIds
+      properties:
+        targetCheckId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7 of the merged check.
+        sourceCheckIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+          description: Checks without payments; they become VOIDED 'merged into' the target.
+          minItems: 2
+          uniqueItems: true
+    VoidCheckRequest:
+      type: object
+      required:
+        - reasonCode
+      properties:
+        reasonCode: &a3
+          type: string
+          description: Code from the single reason list aud.reason_code for this action type (snapshot); OTHER requires a note.
+          pattern: ^[A-Z][A-Z0-9_]{1,31}$
+        note:
+          type: string
+          maxLength: 500
+    ApplyCheckDiscountRequest:
+      type: object
+      required:
+        - discountId
+        - discountType
+        - reasonCode
+        - occurredAt
+      properties:
+        discountId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7.
+        checkLineId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Omit for a check-level discount.
+        discountType:
+          type: string
+          enum:
+            - PERCENT
+            - FIXED
+        ratePercent: *a1
+        amount:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+          description: FIXED only.
+        reasonCode: *a3
+        note:
+          type: string
+          maxLength: 500
+        occurredAt:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+          description: When it happened on the device (differs from server time for offline replays, FR-SYN-008).
+    RemoveCheckDiscountRequest:
+      type: object
+      required: []
+      properties:
+        note:
+          type: string
+          maxLength: 500
+    PrintRequest:
+      type: object
+      required:
+        - printJobId
+      properties:
+        printJobId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7 of the print job (kit.print_job).
+        language:
+          type: string
+          enum:
+            - en
+            - bn
+        printerId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Defaults to the device's receipt printer.
+    PrintAccepted:
+      type: object
+      required:
+        - printJobId
+        - copyNo
+      properties:
+        printJobId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        copyNo:
+          type: integer
+          description: 0 = original, ≥ 1 = reprint printed as COPY / প্রতিলিপি with the count (FR-BIL-009).
+          minimum: 0
+    InvoiceLine:
+      type: object
+      required:
+        - lineNo
+        - lineKind
+        - description
+        - quantity
+        - unitPrice
+        - valueExclVat
+        - vat
+        - sd
+        - totalInclVat
+      properties:
+        lineNo:
+          type: integer
+          minimum: 1
+        lineKind:
+          type: string
+          enum:
+            - ITEM
+            - CHARGE
+        orderItemId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        description: *a2
+        quantity:
+          type: integer
+          minimum: 1
+        unitPrice:
+          $ref: ./common.yaml#/components/schemas/Money
+        discount:
+          $ref: ./common.yaml#/components/schemas/Money
+        valueExclVat:
+          $ref: ./common.yaml#/components/schemas/Money
+        taxCategoryCode:
+          oneOf:
+            - type: string
+            - type: "null"
+        vatRatePercent: *a1
+        vat:
+          $ref: ./common.yaml#/components/schemas/Money
+        sdRatePercent: *a1
+        sd:
+          $ref: ./common.yaml#/components/schemas/Money
+        totalInclVat:
+          $ref: ./common.yaml#/components/schemas/Money
+    InvoiceTaxLine:
+      type: object
+      required:
+        - taxComponent
+        - taxCategoryCode
+        - ratePercent
+        - taxableBase
+        - tax
+      properties:
+        taxComponent:
+          type: string
+          enum:
+            - VAT
+            - SD
+        taxCategoryCode:
+          type: string
+        ratePercent: *a1
+        taxableBase:
+          $ref: ./common.yaml#/components/schemas/Money
+        tax:
+          $ref: ./common.yaml#/components/schemas/Money
+    Invoice:
+      type: object
+      description: Append-only VAT invoice, Mushak 6.3 superset (bil.invoice, FR-BIL-005/006).
+      required:
+        - id
+        - branchId
+        - checkId
+        - businessDayId
+        - documentForm
+        - issuedAt
+        - connectivityMode
+        - supplier
+        - totals
+        - lines
+        - taxLines
+        - payments
+        - isTraining
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        checkId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        businessDayId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        reissueNo:
+          type: integer
+          minimum: 0
+        replacesInvoiceId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        seriesId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        registerId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        seq:
+          oneOf:
+            - type: integer
+              minimum: 1
+            - type: "null"
+        invoiceNo:
+          oneOf:
+            - type: string
+              description: e.g. DHK1-R2-000123; null for training receipts.
+            - type: "null"
+        isNumberConflict:
+          type: boolean
+          description: Offline duplicate number stored flagged (DUPLICATE exception).
+        documentForm:
+          type: string
+          enum:
+            - MUSHAK_6_3
+            - TRAINING_RECEIPT
+        issuedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        issuedByUserId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        issuedDeviceId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        connectivityMode:
+          type: string
+          enum:
+            - ONLINE
+            - LAN_ONLY
+            - DEVICE_ONLY
+          description: Connectivity mode of the device when the action happened (offline-and-sync §2).
+        template:
+          type: object
+          required:
+            - code
+            - version
+          properties:
+            code:
+              type: string
+            version:
+              type: integer
+        supplier:
+          type: object
+          required:
+            - legalName
+            - address
+          properties:
+            legalName:
+              type: string
+            tradeName:
+              oneOf:
+                - type: string
+                - type: "null"
+            bin:
+              oneOf:
+                - type: string
+                - type: "null"
+            address:
+              type: string
+        buyer:
+          oneOf:
+            - $ref: "#/components/schemas/BuyerDetails"
+            - type: "null"
+        totals:
+          type: object
+          required:
+            - gross
+            - discount
+            - valueExclVat
+            - vat
+            - sd
+            - totalInclVat
+            - rounding
+            - payable
+          properties:
+            gross:
+              $ref: ./common.yaml#/components/schemas/Money
+            discount:
+              $ref: ./common.yaml#/components/schemas/Money
+            valueExclVat:
+              $ref: ./common.yaml#/components/schemas/Money
+            vat:
+              $ref: ./common.yaml#/components/schemas/Money
+            sd:
+              $ref: ./common.yaml#/components/schemas/Money
+            totalInclVat:
+              $ref: ./common.yaml#/components/schemas/Money
+            rounding:
+              $ref: ./common.yaml#/components/schemas/Money
+            payable:
+              $ref: ./common.yaml#/components/schemas/Money
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/InvoiceLine"
+        taxLines:
+          type: array
+          items:
+            $ref: "#/components/schemas/InvoiceTaxLine"
+        payments:
+          type: array
+          items:
+            type: object
+            required:
+              - paymentId
+              - methodType
+              - amount
+            properties:
+              paymentId:
+                $ref: ./common.yaml#/components/schemas/Uuid
+              methodCode:
+                type: string
+              methodType:
+                type: string
+              amount:
+                $ref: ./common.yaml#/components/schemas/Money
+          description: Each payment listed separately (FR-PAY-004 AC-2).
+        creditNoteIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+        printCount:
+          type: integer
+          description: Prints so far (original + copies).
+          minimum: 0
+        isTraining:
+          type: boolean
+    InvoiceSummary:
+      type: object
+      required:
+        - id
+        - documentForm
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        invoiceNo:
+          oneOf:
+            - type: string
+            - type: "null"
+        documentForm:
+          type: string
+          enum:
+            - MUSHAK_6_3
+            - TRAINING_RECEIPT
+        payable:
+          $ref: ./common.yaml#/components/schemas/Money
+    IssuedInvoiceFact:
+      type: object
+      description: "Offline replay only: the final invoice the device already issued and printed from its register counter. The cloud stores it unchanged; gaps and duplicates open review exceptions (offline-and-sync §9.1)."
+      required:
+        - invoiceId
+        - seriesId
+        - seq
+        - invoiceNo
+        - issuedAt
+      properties:
+        invoiceId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        seriesId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        seq:
+          type: integer
+          minimum: 1
+        invoiceNo:
+          type: string
+        issuedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    CorrectInvoiceBuyerRequest:
+      type: object
+      required:
+        - creditNoteId
+        - reissuedInvoiceId
+        - buyer
+        - reasonCode
+      properties:
+        creditNoteId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7 of the full Mushak 6.7 credit note.
+        reissuedInvoiceId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7 of the re-issued invoice (next register number).
+        buyer:
+          $ref: "#/components/schemas/BuyerDetails"
+        reasonCode: *a3
+    CorrectInvoiceBuyerResult:
+      type: object
+      required:
+        - creditNote
+        - invoice
+      properties:
+        creditNote:
+          $ref: "#/components/schemas/CreditNote"
+        invoice:
+          $ref: "#/components/schemas/Invoice"
+    CreditNoteLine:
+      type: object
+      required:
+        - lineNo
+        - description
+        - quantity
+        - valueExclVat
+        - vat
+        - sd
+        - totalInclVat
+      properties:
+        lineNo:
+          type: integer
+          minimum: 1
+        invoiceLineId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        description: *a2
+        quantity:
+          type: integer
+          minimum: 1
+        valueExclVat:
+          $ref: ./common.yaml#/components/schemas/Money
+        taxCategoryCode:
+          oneOf:
+            - type: string
+            - type: "null"
+        vatRatePercent: *a1
+        vat:
+          $ref: ./common.yaml#/components/schemas/Money
+        sdRatePercent: *a1
+        sd:
+          $ref: ./common.yaml#/components/schemas/Money
+        totalInclVat:
+          $ref: ./common.yaml#/components/schemas/Money
+    CreditNote:
+      type: object
+      description: Append-only Mushak 6.7 credit note (bil.credit_note).
+      required:
+        - id
+        - invoiceId
+        - businessDayId
+        - documentForm
+        - reasonKind
+        - reasonCode
+        - issuedAt
+        - totals
+        - lines
+        - isTraining
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        invoiceId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        businessDayId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        seriesId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        seq:
+          oneOf:
+            - type: integer
+            - type: "null"
+        creditNoteNo:
+          oneOf:
+            - type: string
+              description: e.g. DHK1-CN-000045.
+            - type: "null"
+        documentForm:
+          type: string
+          enum:
+            - MUSHAK_6_7
+            - TRAINING_CREDIT_NOTE
+        reasonKind:
+          type: string
+          enum:
+            - REFUND
+            - BUYER_CORRECTION
+            - OTHER_CORRECTION
+        reasonCode:
+          type: string
+        reasonText:
+          oneOf:
+            - type: string
+            - type: "null"
+        refundId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        replacementInvoiceId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        issuedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        issuedByUserId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        approvalId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        totals:
+          type: object
+          required:
+            - valueExclVat
+            - vat
+            - sd
+            - totalInclVat
+          properties:
+            valueExclVat:
+              $ref: ./common.yaml#/components/schemas/Money
+            vat:
+              $ref: ./common.yaml#/components/schemas/Money
+            sd:
+              $ref: ./common.yaml#/components/schemas/Money
+            totalInclVat:
+              $ref: ./common.yaml#/components/schemas/Money
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/CreditNoteLine"
+        isTraining:
+          type: boolean
+    InvoiceSeries:
+      type: object
+      required:
+        - id
+        - branchId
+        - documentType
+        - issuerKind
+        - prefix
+        - subSeries
+        - status
+        - lastIssuedSeq
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        documentType:
+          type: string
+          enum:
+            - INVOICE
+            - CREDIT_NOTE
+        issuerKind:
+          type: string
+          enum:
+            - REGISTER
+            - EDGE_AGENT
+            - CLOUD
+            - FISCAL_DEVICE
+        registerId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        edgeAgentId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        prefix:
+          type: string
+        subSeries:
+          type: integer
+          minimum: 1
+        periodLabel:
+          oneOf:
+            - type: string
+            - type: "null"
+        numberWidth:
+          type: integer
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - CLOSED
+        lastIssuedSeq:
+          type: integer
+        lastIssuedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        mirroredSeq:
+          oneOf:
+            - type: integer
+              description: Counter reported by the edge agent mirror.
+            - type: "null"
+        mirroredAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        closedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        closedReason:
+          oneOf:
+            - type: string
+              enum:
+                - COUNTER_LOST
+                - FISCAL_YEAR_RESET
+                - REGISTER_RETIRED
+                - ISSUER_CHANGED
+            - type: "null"
+        version: *a4
+    StartSubSeriesRequest:
+      type: object
+      required:
+        - newSeriesId
+        - startedReason
+      properties:
+        newSeriesId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7 of sub-series n + 1 (prefix gets -S<n>).
+        startedReason:
+          type: string
+          description: Why no counter could be recovered.
+          minLength: 5
+          maxLength: 500
+    InvoiceNumberException:
+      type: object
+      required:
+        - id
+        - seriesId
+        - kind
+        - detectedAt
+        - status
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        seriesId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        kind:
+          type: string
+          enum:
+            - GAP
+            - DUPLICATE
+            - COUNTER_LOST
+        seqFrom:
+          oneOf:
+            - type: integer
+            - type: "null"
+        seqTo:
+          oneOf:
+            - type: integer
+            - type: "null"
+        invoiceId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        detectedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        status:
+          type: string
+          enum:
+            - OPEN
+            - EXPLAINED
+            - AUTO_RESOLVED
+        explanation:
+          oneOf:
+            - type: string
+            - type: "null"
+        resolvedByUserId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        resolvedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        conflictCaseId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        version: *a4
+    ExplainExceptionRequest:
+      type: object
+      required:
+        - explanation
+      properties:
+        explanation:
+          type: string
+          minLength: 5
+          maxLength: 1000

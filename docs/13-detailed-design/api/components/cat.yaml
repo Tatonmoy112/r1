@@ -1,0 +1,854 @@
+# Catalog (CAT) components — referenced from ../paths/cat.yaml. DDL: data-model/sql/100_cat.sql, data-model/cat.md.
+# Field names mirror the DDL in camelCase; *_minor columns are exposed as Money ({amount, currency}).
+x-error-codes:
+  - { code: SKU_EXISTS, http: 409, meaning: "Another non-archived product of the brand has this SKU (case-insensitive).", fr: [FR-CAT-003] }
+  - { code: CATALOG_VARIANTS_INVALID, http: 422, meaning: "A product must have 0 or >= 2 active variants with exactly one default, and a price for each.", fr: [FR-CAT-004] }
+  - { code: CATALOG_MODIFIER_RANGE_INVALID, http: 422, meaning: "Modifier group min/max (or a per-product override) is inconsistent: min > max, or max below the number of defaults.", fr: [FR-CAT-005] }
+  - { code: CATALOG_CATEGORY_DEPTH_EXCEEDED, http: 422, meaning: "Sub-categories are one level deep; the chosen parent already has a parent.", fr: [FR-CAT-002] }
+  - { code: CATALOG_BRAND_MISMATCH, http: 422, meaning: "Linked menu, category, product and modifier group must belong to the same brand.", fr: [FR-CAT-001] }
+  - { code: CATALOG_IMAGE_INVALID, http: 422, meaning: "Image is larger than 5 MB, not an image type, or the product already has 5 images.", fr: [FR-CAT-003] }
+  - { code: CATALOG_ARCHIVE_IN_USE, http: 409, meaning: "Cannot archive: still used by active rows (e.g. a category with active products, a modifier group linked to products, a course used as default).", fr: [FR-CAT-002, FR-CAT-005, FR-CAT-016] }
+  - { code: CATALOG_ROUTING_STATION_INVALID, http: 422, meaning: "The routing target station does not belong to the branch or is archived.", fr: [FR-KIT-001] }
+  - { code: CATALOG_PUBLISH_VALIDATION_FAILED, http: 422, meaning: "Publish validation failed; nothing was published. error.details lists every failing item (missing tax category or routing, modifier rules, price-list ambiguity, images).", fr: [FR-CAT-012, FR-CAT-003, FR-PRC-001] }
+  - { code: CATALOG_PUBLISH_IN_PROGRESS, http: 409, meaning: "Another publication of this brand is running; retry after it completes.", fr: [FR-CAT-012] }
+  - { code: CATALOG_PUBLICATION_NOT_CANCELLABLE, http: 409, meaning: "Only a SCHEDULED publication can be cancelled.", fr: [FR-CAT-012] }
+  - { code: CATALOG_ITEM_NOT_PUBLISHED, http: 422, meaning: "The sold-out target is not in the branch's published catalog version.", fr: [FR-CAT-010] }
+  - { code: CATALOG_NOT_PUBLISHED, http: 404, meaning: "The branch has no published catalog version yet (go-live checklist).", fr: [FR-CAT-012] }
+components:
+  schemas:
+    ScheduleWindow:
+      type: object
+      description: Weekly window in the branch time zone; an overnight window (endsAt <= startsAt) belongs to the day it starts (BR-CAT-001).
+      required: [dayOfWeek, startsAt, endsAt]
+      properties:
+        dayOfWeek: { type: integer, minimum: 1, maximum: 7, description: "ISO day: 1 = Monday … 7 = Sunday." }
+        startsAt: { type: string, pattern: "^([01]\\d|2[0-3]):[0-5]\\d$", examples: ["22:00"] }
+        endsAt: { type: string, pattern: "^([01]\\d|2[0-3]):[0-5]\\d$", examples: ["02:00"] }
+    Channels:
+      type: array
+      items: { $ref: "./common.yaml#/components/schemas/Channel" }
+      uniqueItems: true
+    Menu:
+      type: object
+      required: [id, brandId, name, channels, isAlwaysOn, sortOrder, isActive, branchIds, schedule, categories, version]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        brandId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        description: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        channels: { $ref: "#/components/schemas/Channels" }
+        isAlwaysOn: { type: boolean }
+        sortOrder: { type: integer }
+        isActive: { type: boolean }
+        branchIds:
+          type: array
+          description: Branches the menu goes to. Empty = every branch of the brand.
+          items: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        schedule: { type: array, items: { $ref: "#/components/schemas/ScheduleWindow" } }
+        categories:
+          type: array
+          description: Categories in display order.
+          items:
+            type: object
+            required: [categoryId, sortOrder]
+            properties:
+              categoryId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+              sortOrder: { type: integer }
+        archivedAt: { type: [string, "null"], format: date-time }
+        version: { $ref: "./common.yaml#/components/schemas/Version" }
+    MenuRequest:
+      type: object
+      description: Create (id required) or full update of a draft menu. Draft changes are invisible to channels until published (FR-CAT-012 AC-1).
+      required: [brandId, name, channels, isAlwaysOn]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        brandId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        description: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        channels: { $ref: "#/components/schemas/Channels" }
+        isAlwaysOn: { type: boolean }
+        sortOrder: { type: integer, default: 0 }
+        isActive: { type: boolean, default: true }
+        branchIds: { type: array, items: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+        schedule: { type: array, items: { $ref: "#/components/schemas/ScheduleWindow" } }
+        categories:
+          type: array
+          items:
+            type: object
+            required: [categoryId, sortOrder]
+            properties:
+              categoryId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+              sortOrder: { type: integer }
+    Category:
+      type: object
+      required: [id, brandId, name, sortOrder, hiddenChannels, schedule, isActive, version]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        brandId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        parentCategoryId: { type: [string, "null"], format: uuid }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        description: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        imageKey: { type: [string, "null"] }
+        sortOrder: { type: integer }
+        hiddenChannels: { $ref: "#/components/schemas/Channels" }
+        schedule: { type: array, items: { $ref: "#/components/schemas/ScheduleWindow" } }
+        isActive: { type: boolean }
+        archivedAt: { type: [string, "null"], format: date-time }
+        version: { $ref: "./common.yaml#/components/schemas/Version" }
+    CategoryRequest:
+      type: object
+      required: [brandId, name]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        brandId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        parentCategoryId: { type: [string, "null"], format: uuid }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        description: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        imageKey: { type: [string, "null"] }
+        sortOrder: { type: integer, default: 0 }
+        hiddenChannels: { $ref: "#/components/schemas/Channels" }
+        schedule: { type: array, items: { $ref: "#/components/schemas/ScheduleWindow" } }
+        isActive: { type: boolean, default: true }
+    ProductImage:
+      type: object
+      required: [key, sortOrder]
+      properties:
+        key: { type: string, description: "Object-storage key; resized variants are derived by the media pipeline." }
+        url: { type: string, format: uri, description: "Read-only CDN URL of the default rendition." }
+        alt: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        sortOrder: { type: integer }
+    ComponentRoute:
+      type: object
+      description: Extra station for part of a product (burger → GRILL, fries → FRY), FR-KIT-001.
+      required: [stationTypeId, componentName]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        stationTypeId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        componentName: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        sortOrder: { type: integer, default: 0 }
+    Variant:
+      type: object
+      required: [id, productId, name, price, isDefault, sortOrder, isActive, version]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        productId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        kitchenName: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        skuSuffix: { type: string }
+        price: { $ref: "./common.yaml#/components/schemas/Money" }
+        isDefault: { type: boolean }
+        sortOrder: { type: integer }
+        isActive: { type: boolean }
+        archivedAt: { type: [string, "null"], format: date-time }
+        version: { $ref: "./common.yaml#/components/schemas/Version" }
+    VariantRequest:
+      type: object
+      required: [name, price]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        kitchenName: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        skuSuffix: { type: string }
+        price: { $ref: "./common.yaml#/components/schemas/Money" }
+        isDefault: { type: boolean, default: false }
+        sortOrder: { type: integer, default: 0 }
+        isActive: { type: boolean, default: true }
+    ProductModifierGroupLink:
+      type: object
+      required: [modifierGroupId, sortOrder]
+      properties:
+        modifierGroupId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        sortOrder: { type: integer }
+        minSelectOverride: { type: [integer, "null"], minimum: 0 }
+        maxSelectOverride: { type: [integer, "null"], minimum: 1 }
+    AvailabilityRule:
+      type: object
+      description: |
+        Where a product (or one variant) may be sold (FR-CAT-009, BR-CAT-011). Per dimension (branch, channel, fulfillment):
+        if any INCLUDE exists the item is sold only where an INCLUDE matches; any matching EXCLUDE removes it.
+        Exactly one of branchId, channel, fulfillmentType is set per rule.
+      required: [effect]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        variantId: { type: [string, "null"], format: uuid }
+        effect: { type: string, enum: [INCLUDE, EXCLUDE] }
+        branchId: { type: [string, "null"], format: uuid }
+        channel: { $ref: "./common.yaml#/components/schemas/Channel" }
+        fulfillmentType: { $ref: "./common.yaml#/components/schemas/FulfillmentType" }
+    Product:
+      type: object
+      required: [id, brandId, categoryId, sku, name, isPackagingUnit, images, tagIds, componentRoutes, variants, modifierGroups, availabilityRules, isActive, version]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        brandId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        categoryId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        sku: { type: string }
+        barcode: { type: [string, "null"] }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        shortDescription: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        longDescription: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        kitchenName: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        basePrice:
+          description: Required when the product has no variants (SI-CAT-02).
+          oneOf:
+            - { $ref: "./common.yaml#/components/schemas/Money" }
+            - { type: "null" }
+        taxCategoryId: { type: [string, "null"], format: uuid, description: "Required to publish (BR-CAT-003, BR-PRC-005)." }
+        defaultStationTypeId: { type: [string, "null"], format: uuid, description: "Required to publish unless a branch override routes the product." }
+        defaultCourseId: { type: [string, "null"], format: uuid }
+        isPackagingUnit: { type: boolean, description: "Counts as one packaging unit for FIXED_PER_ITEM packaging charges (FR-PRC-006)." }
+        images: { type: array, maxItems: 5, items: { $ref: "#/components/schemas/ProductImage" } }
+        tagIds: { type: array, items: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+        componentRoutes: { type: array, items: { $ref: "#/components/schemas/ComponentRoute" } }
+        variants: { type: array, items: { $ref: "#/components/schemas/Variant" } }
+        modifierGroups: { type: array, items: { $ref: "#/components/schemas/ProductModifierGroupLink" } }
+        availabilityRules: { type: array, items: { $ref: "#/components/schemas/AvailabilityRule" } }
+        sortOrder: { type: integer }
+        isActive: { type: boolean }
+        archivedAt: { type: [string, "null"], format: date-time }
+        version: { $ref: "./common.yaml#/components/schemas/Version" }
+    ProductRequest:
+      type: object
+      description: Create (id required) or full update of a draft product. Variants are managed through their own sub-resource; links (tags, modifier groups, component routes, availability rules) are replaced as sets (removed links are soft-removed).
+      required: [brandId, categoryId, sku, name]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        brandId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        categoryId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        sku: { type: string, minLength: 1, maxLength: 40 }
+        barcode: { type: [string, "null"] }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        shortDescription: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        longDescription: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        kitchenName: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        basePrice:
+          oneOf:
+            - { $ref: "./common.yaml#/components/schemas/Money" }
+            - { type: "null" }
+        taxCategoryId: { type: [string, "null"], format: uuid }
+        defaultStationTypeId: { type: [string, "null"], format: uuid }
+        defaultCourseId: { type: [string, "null"], format: uuid }
+        isPackagingUnit: { type: boolean, default: false }
+        tagIds: { type: array, items: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+        componentRoutes: { type: array, items: { $ref: "#/components/schemas/ComponentRoute" } }
+        modifierGroups: { type: array, items: { $ref: "#/components/schemas/ProductModifierGroupLink" } }
+        availabilityRules: { type: array, items: { $ref: "#/components/schemas/AvailabilityRule" } }
+        sortOrder: { type: integer, default: 0 }
+        isActive: { type: boolean, default: true }
+    Modifier:
+      type: object
+      required: [id, modifierGroupId, name, priceDelta, isDefault, isRemoval, sortOrder, isActive, version]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        modifierGroupId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        kitchenName: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        priceDelta: { $ref: "./common.yaml#/components/schemas/Money" }
+        isDefault: { type: boolean }
+        isRemoval: { type: boolean, description: "Printed as \"NO …\" on KDS/KOT (FR-KIT-002)." }
+        stationTypeId: { type: [string, "null"], format: uuid, description: "Optional station override for this option." }
+        sortOrder: { type: integer }
+        isActive: { type: boolean }
+        archivedAt: { type: [string, "null"], format: date-time }
+        version: { $ref: "./common.yaml#/components/schemas/Version" }
+    ModifierRequest:
+      type: object
+      required: [name, priceDelta]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        kitchenName: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        priceDelta: { $ref: "./common.yaml#/components/schemas/Money" }
+        isDefault: { type: boolean, default: false }
+        isRemoval: { type: boolean, default: false }
+        stationTypeId: { type: [string, "null"], format: uuid }
+        sortOrder: { type: integer, default: 0 }
+        isActive: { type: boolean, default: true }
+    ModifierGroup:
+      type: object
+      required: [id, brandId, name, minSelect, maxSelect, allowQuantity, allowNegativeDelta, sortOrder, modifiers, version]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        brandId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        minSelect: { type: integer, minimum: 0, description: "Required group = minSelect > 0." }
+        maxSelect: { type: integer, minimum: 1 }
+        allowQuantity: { type: boolean }
+        allowNegativeDelta: { type: boolean, description: "Allows negative deltas such as \"No cheese −৳10\" (BR-CAT-007)." }
+        sortOrder: { type: integer }
+        modifiers: { type: array, items: { $ref: "#/components/schemas/Modifier" } }
+        archivedAt: { type: [string, "null"], format: date-time }
+        version: { $ref: "./common.yaml#/components/schemas/Version" }
+    ModifierGroupRequest:
+      type: object
+      required: [brandId, name, minSelect, maxSelect]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        brandId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        minSelect: { type: integer, minimum: 0 }
+        maxSelect: { type: integer, minimum: 1 }
+        allowQuantity: { type: boolean, default: false }
+        allowNegativeDelta: { type: boolean, default: false }
+        sortOrder: { type: integer, default: 0 }
+    Tag:
+      type: object
+      required: [id, kind, code, name, sortOrder]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        kind: { type: string, enum: [ALLERGEN, DIETARY] }
+        code: { type: string, pattern: "^[A-Z][A-Z0-9_]{0,31}$", examples: [GLUTEN, VEGETARIAN] }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        iconKey: { type: [string, "null"] }
+        spiceLevel: { type: [integer, "null"], minimum: 1, maximum: 5, description: "DIETARY spice tags only." }
+        sortOrder: { type: integer }
+        archivedAt: { type: [string, "null"], format: date-time }
+    TagRequest:
+      type: object
+      required: [kind, code, name]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        kind: { type: string, enum: [ALLERGEN, DIETARY] }
+        code: { type: string, pattern: "^[A-Z][A-Z0-9_]{0,31}$" }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        iconKey: { type: [string, "null"] }
+        spiceLevel: { type: [integer, "null"], minimum: 1, maximum: 5 }
+        sortOrder: { type: integer, default: 0 }
+    Course:
+      type: object
+      required: [id, code, name, fireOrder]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        code: { type: string, pattern: "^[A-Z][A-Z0-9_]{0,31}$", examples: [STARTER] }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        fireOrder: { type: integer, minimum: 1, description: "Course fire order (BR-CAT-018)." }
+        archivedAt: { type: [string, "null"], format: date-time }
+    SetCoursesRequest:
+      type: object
+      description: The complete course list in fire order. Courses missing from the list are archived (rejected with CATALOG_ARCHIVE_IN_USE while a product uses them as default).
+      required: [courses]
+      properties:
+        courses:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [id, code, name, fireOrder]
+            properties:
+              id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+              code: { type: string, pattern: "^[A-Z][A-Z0-9_]{0,31}$" }
+              name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+              fireOrder: { type: integer, minimum: 1 }
+    StationRoutingRule:
+      type: object
+      description: Branch routing override (BR-KIT-001). Exactly one BRANCH_DEFAULT rule per branch.
+      required: [targetKind, stationId]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        targetKind: { type: string, enum: [PRODUCT, CATEGORY, BRANCH_DEFAULT] }
+        productId: { type: [string, "null"], format: uuid }
+        categoryId: { type: [string, "null"], format: uuid }
+        stationId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+    StationRouting:
+      type: object
+      required: [branchId, rules]
+      properties:
+        branchId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        rules: { type: array, items: { $ref: "#/components/schemas/StationRoutingRule" } }
+        warnings:
+          type: array
+          description: Configuration warnings, e.g. a station whose type does not match the product's type or component routes (SI-CAT-12).
+          items: { $ref: "./errors.yaml#/components/schemas/ErrorDetail" }
+    SoldOutTarget:
+      type: object
+      required: [targetKind, targetId]
+      properties:
+        targetKind: { type: string, enum: [PRODUCT, VARIANT, MODIFIER] }
+        targetId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+    SoldOutState:
+      allOf:
+        - { $ref: "#/components/schemas/SoldOutTarget" }
+        - type: object
+          required: [branchId, isSoldOut, resetAtDayClose, reason, setAt, version]
+          properties:
+            branchId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+            isSoldOut: { type: boolean }
+            untilAt: { type: [string, "null"], format: date-time }
+            resetAtDayClose: { type: boolean }
+            reason: { type: string, enum: [MANUAL, STOCK] }
+            note: { type: [string, "null"], maxLength: 200 }
+            setByUserId: { type: [string, "null"], format: uuid }
+            setByDeviceId: { type: [string, "null"], format: uuid }
+            setAt: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+            version: { $ref: "./common.yaml#/components/schemas/Version" }
+    SetSoldOutRequest:
+      description: Upsert of the branch's sold-out state for one target; no republish (BR-CAT-012). Device principals use their bound branch.
+      allOf:
+        - { $ref: "#/components/schemas/SoldOutTarget" }
+        - type: object
+          required: [branchId, isSoldOut]
+          properties:
+            branchId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+            isSoldOut: { type: boolean }
+            untilAt: { type: [string, "null"], format: date-time, description: "Automatic back-in-stock time." }
+            resetAtDayClose: { type: boolean, default: true }
+            note: { type: [string, "null"], maxLength: 200 }
+            occurredAt: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+    ValidationIssue:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, examples: [PRODUCT_TAX_CATEGORY_MISSING, PRODUCT_ROUTING_MISSING, MODIFIER_RULE_INVALID, PRICE_LIST_AMBIGUOUS, TRANSLATION_MISSING, IMAGE_MISSING] }
+        message: { type: string }
+        branchId: { type: [string, "null"], format: uuid }
+        entityKind: { type: string, enum: [MENU, CATEGORY, PRODUCT, VARIANT, MODIFIER_GROUP, MODIFIER, PRICE_LIST, BRANCH] }
+        entityId: { type: [string, "null"], format: uuid }
+    PublishCatalogRequest:
+      type: object
+      required: [id, brandId]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid", description: "Client-generated publication id." }
+        brandId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        branchIds:
+          type: array
+          description: Limit to these branches of the brand; default = every branch that serves the brand. Publishing stays atomic across the chosen branches (BR-CAT-014).
+          items: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        scheduledFor: { type: [string, "null"], format: date-time, description: "Scheduled publish; validation runs again at that time." }
+    ValidateCatalogRequest:
+      type: object
+      required: [brandId]
+      properties:
+        brandId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        branchIds: { type: array, items: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    ValidationResult:
+      type: object
+      required: [valid, errors, warnings]
+      properties:
+        valid: { type: boolean }
+        errors: { type: array, items: { $ref: "#/components/schemas/ValidationIssue" } }
+        warnings: { type: array, items: { $ref: "#/components/schemas/ValidationIssue" } }
+    RollbackCatalogRequest:
+      type: object
+      required: [id]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid", description: "Client-generated publication id." }
+    CatalogPublication:
+      type: object
+      required: [id, brandId, status, requestedByUserId, requestedAt, validationWarnings, version]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        brandId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        status: { type: string, enum: [PENDING, SCHEDULED, SUCCEEDED, FAILED, CANCELLED] }
+        scheduledFor: { type: [string, "null"], format: date-time }
+        rollbackOfVersionId: { type: [string, "null"], format: uuid }
+        validationErrors: { type: [array, "null"], items: { $ref: "#/components/schemas/ValidationIssue" } }
+        validationWarnings: { type: array, items: { $ref: "#/components/schemas/ValidationIssue" } }
+        versions:
+          type: array
+          description: Versions created (SUCCEEDED only), one per branch.
+          items: { $ref: "#/components/schemas/CatalogVersionSummary" }
+        requestedByUserId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        requestedAt: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+        completedAt: { type: [string, "null"], format: date-time }
+        version: { $ref: "./common.yaml#/components/schemas/Version" }
+    CatalogVersionSummary:
+      type: object
+      required: [id, branchId, brandId, versionNo, status, contentSha256, publishedAt]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        branchId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        brandId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        versionNo: { type: integer, minimum: 1 }
+        status: { type: string, enum: [PUBLISHED, SUPERSEDED] }
+        publicationId: { type: [string, "null"], format: uuid }
+        sourceVersionId: { type: [string, "null"], format: uuid, description: "Set on a rollback: the version whose content was republished." }
+        contentSha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+        publishedAt: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+        supersededAt: { type: [string, "null"], format: date-time }
+    CatalogVersion:
+      allOf:
+        - { $ref: "#/components/schemas/CatalogVersionSummary" }
+        - type: object
+          required: [content]
+          properties:
+            content: { $ref: "#/components/schemas/CatalogContent" }
+    ContentModifier:
+      type: object
+      required: [id, name, priceDelta, isDefault, isRemoval]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        kitchenName: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        priceDelta: { $ref: "./common.yaml#/components/schemas/Money" }
+        isDefault: { type: boolean }
+        isRemoval: { type: boolean }
+        stationId: { type: [string, "null"], format: uuid, description: "Resolved branch station when the option has a station override." }
+    ContentProduct:
+      type: object
+      required: [id, categoryId, sku, name, taxCategoryCode, isPackagingUnit, tagCodes, variants, modifierGroups, routing]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        categoryId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        sku: { type: string }
+        name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        shortDescription: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        longDescription: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        kitchenName: { $ref: "./common.yaml#/components/schemas/I18nText" }
+        basePrice:
+          oneOf:
+            - { $ref: "./common.yaml#/components/schemas/Money" }
+            - { type: "null" }
+        taxCategoryCode: { type: string }
+        courseCode: { type: [string, "null"] }
+        isPackagingUnit: { type: boolean }
+        images: { type: array, items: { $ref: "#/components/schemas/ProductImage" } }
+        tagCodes: { type: array, items: { type: string } }
+        sortOrder: { type: integer }
+        channels: { $ref: "#/components/schemas/Channels", description: "Channels allowed by availability rules (absent = all)." }
+        fulfillmentTypes:
+          type: array
+          description: Fulfillment types allowed by availability rules (absent = all).
+          items: { $ref: "./common.yaml#/components/schemas/FulfillmentType" }
+        variants:
+          type: array
+          items:
+            type: object
+            required: [id, name, price, isDefault]
+            properties:
+              id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+              name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+              kitchenName: { $ref: "./common.yaml#/components/schemas/I18nText" }
+              price: { $ref: "./common.yaml#/components/schemas/Money" }
+              isDefault: { type: boolean }
+              channels: { $ref: "#/components/schemas/Channels" }
+              fulfillmentTypes: { type: array, items: { $ref: "./common.yaml#/components/schemas/FulfillmentType" } }
+        modifierGroups:
+          type: array
+          description: Groups with min/max already resolved for this product.
+          items:
+            type: object
+            required: [id, name, minSelect, maxSelect, allowQuantity, allowNegativeDelta, modifiers]
+            properties:
+              id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+              name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+              minSelect: { type: integer }
+              maxSelect: { type: integer }
+              allowQuantity: { type: boolean }
+              allowNegativeDelta: { type: boolean }
+              modifiers: { type: array, items: { $ref: "#/components/schemas/ContentModifier" } }
+        routing:
+          type: array
+          description: Routing resolved for this branch (BR-KIT-001); one entry per component. Snapshotted on the order item at fire time (BR-KIT-002).
+          items:
+            type: object
+            required: [componentKey, stationId, stationTypeCode, source]
+            properties:
+              componentKey: { type: string, description: "Empty string for the whole product." }
+              componentName: { $ref: "./common.yaml#/components/schemas/I18nText" }
+              stationId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+              stationTypeCode: { type: string }
+              source: { type: string, enum: [PRODUCT_OVERRIDE, CATEGORY_OVERRIDE, PRODUCT_DEFAULT, BRANCH_DEFAULT] }
+    CatalogContent:
+      type: object
+      description: |
+        Device-ready catalog of one branch (schemaVersion 1), stored in cat.catalog_version.content and cached by devices.
+        Branch availability rules and archived rows are already applied; channel/fulfillment rules travel with each item and
+        are re-checked at order validation. Prices from price lists are not here: they are in the pricing snapshot (FR-PRC-012).
+      required: [schemaVersion, branchId, brandId, versionNo, currency, timeZone, menus, categories, products, tags, courses]
+      properties:
+        schemaVersion: { type: integer, const: 1 }
+        branchId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        brandId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        versionNo: { type: integer }
+        currency: { $ref: "./common.yaml#/components/schemas/CurrencyCode" }
+        timeZone: { type: string, examples: [Asia/Dhaka] }
+        allergenDisclaimer: { $ref: "./common.yaml#/components/schemas/I18nText", description: "Restaurant-declared disclaimer shown with allergen info (BR-CAT-010)." }
+        menus:
+          type: array
+          items:
+            type: object
+            required: [id, name, channels, isAlwaysOn, schedule, categoryIds]
+            properties:
+              id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+              name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+              channels: { $ref: "#/components/schemas/Channels" }
+              isAlwaysOn: { type: boolean }
+              schedule: { type: array, items: { $ref: "#/components/schemas/ScheduleWindow" } }
+              categoryIds: { type: array, items: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+        categories:
+          type: array
+          items:
+            type: object
+            required: [id, name, sortOrder, hiddenChannels, schedule]
+            properties:
+              id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+              parentCategoryId: { type: [string, "null"], format: uuid }
+              name: { $ref: "./common.yaml#/components/schemas/I18nText" }
+              description: { $ref: "./common.yaml#/components/schemas/I18nText" }
+              imageUrl: { type: [string, "null"], format: uri }
+              sortOrder: { type: integer }
+              hiddenChannels: { $ref: "#/components/schemas/Channels" }
+              schedule: { type: array, items: { $ref: "#/components/schemas/ScheduleWindow" } }
+        products: { type: array, items: { $ref: "#/components/schemas/ContentProduct" } }
+        tags: { type: array, items: { $ref: "#/components/schemas/Tag" } }
+        courses: { type: array, items: { $ref: "#/components/schemas/Course" } }
+    DeviceCatalog:
+      type: object
+      description: The device's branch catalog plus current sold-out states (sold-out is not versioned, BR-CAT-012).
+      required: [version, soldOut]
+      properties:
+        version: { $ref: "#/components/schemas/CatalogVersion" }
+        soldOut: { type: array, items: { $ref: "#/components/schemas/SoldOutState" } }
+    GuestMenu:
+      type: object
+      description: |
+        QR guest menu for the session's branch, filtered for channel QR and the dine-in fulfillment type, with hidden
+        categories removed (BR-CAT-002). When no menu is active now, activeMenuIds is empty and nextOpensAt tells the guest
+        when ordering opens (FR-CAT-001 AC-1).
+      required: [catalogVersionId, versionNo, activeMenuIds, soldOut, content]
+      properties:
+        catalogVersionId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        versionNo: { type: integer }
+        activeMenuIds: { type: array, items: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+        nextOpensAt: { type: [string, "null"], format: date-time }
+        priceMode: { type: string, enum: [TAX_EXCLUSIVE, TAX_INCLUSIVE] }
+        qrMode: { type: string, enum: [MENU_ONLY, ORDER, ORDER_AND_PAY], description: "Branch QR mode (FR-QR-003, setting channel.qr.mode): whether the guest may order or pay." }
+        canOrder: { type: boolean, description: "True only with a live guest session in an ORDER or ORDER_AND_PAY branch; a table token alone browses (BR-QR-001)." }
+        taxNotice: { $ref: "./common.yaml#/components/schemas/I18nText", description: "e.g. \"Prices exclude 5% VAT\" (FR-PRC-003 AC-6)." }
+        soldOut: { type: array, items: { $ref: "#/components/schemas/SoldOutTarget" } }
+        content: { $ref: "#/components/schemas/CatalogContent" }
+    ImageUploadResult:
+      type: object
+      required: [key, url]
+      properties:
+        key: { type: string }
+        url: { type: string, format: uri }
+  responses:
+    MenuResponse:
+      description: Menu
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/Menu" } } }
+    MenuListResponse:
+      description: Menus
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Menu" } }
+                  meta: { $ref: "./common.yaml#/components/schemas/PageMeta" }
+    CategoryResponse:
+      description: Category
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/Category" } } }
+    CategoryListResponse:
+      description: Categories
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Category" } }
+                  meta: { $ref: "./common.yaml#/components/schemas/PageMeta" }
+    ProductResponse:
+      description: Product
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/Product" } } }
+    ProductListResponse:
+      description: Products
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Product" } }
+                  meta: { $ref: "./common.yaml#/components/schemas/PageMeta" }
+    VariantResponse:
+      description: Variant
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/Variant" } } }
+    ModifierGroupResponse:
+      description: Modifier group with its modifiers
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/ModifierGroup" } } }
+    ModifierGroupListResponse:
+      description: Modifier groups
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/ModifierGroup" } }
+                  meta: { $ref: "./common.yaml#/components/schemas/PageMeta" }
+    ModifierResponse:
+      description: Modifier
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/Modifier" } } }
+    TagResponse:
+      description: Tag
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/Tag" } } }
+    TagListResponse:
+      description: Tags
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Tag" } } } }
+    CourseListResponse:
+      description: Courses in fire order
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/Course" } } } }
+    StationRoutingResponse:
+      description: Branch station routing
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/StationRouting" } } }
+    SoldOutStateResponse:
+      description: Sold-out state after the change
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/SoldOutState" } } }
+    SoldOutListResponse:
+      description: Current sold-out states of the branch
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { type: array, items: { $ref: "#/components/schemas/SoldOutState" } } } }
+    PublicationResponse:
+      description: Catalog publication
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/CatalogPublication" } } }
+    PublicationListResponse:
+      description: Catalog publications
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/CatalogPublication" } }
+                  meta: { $ref: "./common.yaml#/components/schemas/PageMeta" }
+    ValidationResultResponse:
+      description: Publish validation result (nothing is written)
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/ValidationResult" } } }
+    VersionListResponse:
+      description: Catalog versions
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/CatalogVersionSummary" } }
+                  meta: { $ref: "./common.yaml#/components/schemas/PageMeta" }
+    VersionResponse:
+      description: Catalog version with content
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/CatalogVersion" } } }
+    DeviceCatalogResponse:
+      description: Current published catalog of the device's branch and sold-out states
+      headers:
+        ETag: { description: "\"<contentSha256>\" of the version.", schema: { type: string } }
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/DeviceCatalog" } } }
+    GuestMenuResponse:
+      description: QR guest menu
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/GuestMenu" } } }
+    ImageUploadResponse:
+      description: Stored image
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "./common.yaml#/components/schemas/SuccessEnvelope" }
+              - { type: object, properties: { data: { $ref: "#/components/schemas/ImageUploadResult" } } }
+  parameters:
+    MenuId: { name: menuId, in: path, required: true, schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    CategoryId: { name: categoryId, in: path, required: true, schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    ProductId: { name: productId, in: path, required: true, schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    VariantId: { name: variantId, in: path, required: true, schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    ModifierGroupId: { name: modifierGroupId, in: path, required: true, schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    ModifierId: { name: modifierId, in: path, required: true, schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    TagId: { name: tagId, in: path, required: true, schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    PublicationId: { name: publicationId, in: path, required: true, schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    VersionId: { name: versionId, in: path, required: true, schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    BranchIdPath: { name: branchId, in: path, required: true, schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    BrandIdQuery: { name: brandId, in: query, required: false, schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    BranchIdQuery: { name: branchId, in: query, required: false, description: "Required for staff principals; device principals use their bound branch.", schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    IncludeArchived: { name: includeArchived, in: query, required: false, schema: { type: boolean, default: false } }
+    CategoryIdQuery: { name: categoryId, in: query, required: false, schema: { $ref: "./common.yaml#/components/schemas/Uuid" } }
+    SearchQuery: { name: q, in: query, required: false, description: "Matches SKU, barcode or name (EN/BN).", schema: { type: string, maxLength: 100 } }

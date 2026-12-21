@@ -1,0 +1,748 @@
+# AUD — audit (D-03, fork A1). Keys are full paths.
+/api/v1/audit-entries:
+  get:
+    tags:
+      - Audit
+    operationId: aud_listAuditEntries
+    summary: Search the audit log
+    description: Rows outside the caller's branch scope are never returned (FR-AUD-002 AC-2). Reading the log is itself recorded as a sensitive read.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-AUD-002
+      - FR-AUD-001
+      - FR-AUD-006
+    x-permission: audit.log.view
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - name: from
+        in: query
+        required: true
+        description: From (inclusive)
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Timestamp
+      - name: to
+        in: query
+        required: true
+        description: To (exclusive)
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Timestamp
+      - name: branchId
+        in: query
+        required: false
+        description: Branch
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: action
+        in: query
+        required: false
+        description: Action or prefix (e.g. ordering.item.void)
+        schema:
+          type: string
+      - name: actorUserId
+        in: query
+        required: false
+        description: Actor
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: resourceType
+        in: query
+        required: false
+        description: Resource type
+        schema:
+          type: string
+      - name: resourceId
+        in: query
+        required: false
+        description: Resource
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: outcome
+        in: query
+        required: false
+        description: Outcome
+        schema:
+          type: string
+          enum:
+            - SUCCESS
+            - DENIED
+            - FAILED
+      - name: supportOnly
+        in: query
+        required: false
+        description: Only actions by platform support (FR-AUD-006)
+        schema:
+          type: boolean
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/aud.yaml#/components/schemas/AuditEntry
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/audit-entries/{entryId}:
+  get:
+    tags:
+      - Audit
+    operationId: aud_getAuditEntry
+    summary: Get one audit entry with before/after
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-AUD-002
+    x-permission: audit.log.view
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - name: entryId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/aud.yaml#/components/schemas/AuditEntry
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/audit-exports:
+  post:
+    tags:
+      - Audit
+    operationId: aud_createAuditExport
+    summary: Request a CSV export of filtered audit entries
+    description: |-
+      Built asynchronously; the requester is notified when it completes.
+
+      Error codes: AUDIT_RANGE_TOO_LARGE.
+
+      Emits: audit.export.completed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-AUD-002
+    x-permission: audit.log.export
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/aud.yaml#/components/schemas/CreateAuditExportRequest
+    responses:
+      "202":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/aud.yaml#/components/schemas/AuditExport
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/audit-exports/{exportId}:
+  get:
+    tags:
+      - Audit
+    operationId: aud_getAuditExport
+    summary: Export status and download link
+    description: |-
+      Only the requester (or a user with the same scope) can read it.
+
+      Error codes: AUDIT_EXPORT_NOT_READY, AUDIT_EXPORT_EXPIRED.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-AUD-002
+    x-permission: audit.log.export
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - name: exportId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/aud.yaml#/components/schemas/AuditExport
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "410":
+        $ref: ../components/errors.yaml#/components/responses/Gone
+/api/v1/audit/retention-policy:
+  get:
+    tags:
+      - Audit
+    operationId: aud_getRetentionPolicy
+    summary: Audit retention policy for this tenant
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-AUD-005
+    x-permission: audit.log.view
+    x-idempotent: false
+    x-audited: true
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/aud.yaml#/components/schemas/RetentionPolicy
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/audit/archive-requests:
+  post:
+    tags:
+      - Audit
+    operationId: aud_requestArchiveRetrieval
+    summary: Retrieve archived entries older than the hot-storage window (≤ 24 h)
+    description: |-
+      In R1 nothing is deleted; old partitions stay online, so retrieval normally completes at once as an export.
+
+      Error codes: AUDIT_RANGE_TOO_LARGE.
+
+      Emits: audit.export.completed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-AUD-005
+    x-permission: audit.log.export
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/aud.yaml#/components/schemas/CreateArchiveRequest
+    responses:
+      "202":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/aud.yaml#/components/schemas/ArchiveRequest
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/reason-codes:
+  get:
+    tags:
+      - Audit
+    operationId: aud_listReasonCodes
+    summary: Reason codes per action type (for pickers on devices)
+    description: Part of the device snapshot.
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-AUD-003
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: actionType
+        in: query
+        required: false
+        description: Filter by action type
+        schema:
+          type: string
+          enum:
+            - VOID_ITEM
+            - VOID_ITEM_PREPARED
+            - CANCEL_ORDER
+            - REJECT_ORDER
+            - REMAKE_COMP
+            - DISCOUNT
+            - SERVICE_CHARGE_WAIVE
+            - PRICE_OVERRIDE
+            - SCHEDULE_OVERRIDE
+            - REFUND
+            - PAYMENT_VOID
+            - CHECK_VOID
+            - NO_SALE
+            - PAID_IN
+            - PAID_OUT
+            - SHIFT_VARIANCE
+            - EARLY_HANDOVER
+            - CHANNEL_CLOSURE
+            - DEVICE_REVOKE
+            - OFFLINE_EXTENSION
+            - CONFLICT_RESOLUTION
+            - SESSION_CANCEL
+            - REPRINT
+            - WRITE_OFF
+      - name: includeArchived
+        in: query
+        required: false
+        description: Admin lists
+        schema:
+          type: boolean
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/aud.yaml#/components/schemas/ReasonCode
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+  post:
+    tags:
+      - Audit
+    operationId: aud_createReasonCode
+    summary: Create a reason code
+    description: |-
+      DISCOUNT codes are managed through aud_createDiscountReason (pricing.discount_reason.manage); 422 here.
+
+      Error codes: REASON_CODE_TAKEN.
+
+      Emits: audit.reason_code.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-AUD-003
+    x-permission: audit.reason_code.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/aud.yaml#/components/schemas/CreateReasonCodeRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/aud.yaml#/components/schemas/ReasonCode
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/reason-codes/{reasonCodeId}:
+  patch:
+    tags:
+      - Audit
+    operationId: aud_updateReasonCode
+    summary: Update a reason code
+    description: "Emits: audit.reason_code.changed."
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-AUD-003
+    x-permission: audit.reason_code.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: reasonCodeId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/aud.yaml#/components/schemas/UpdateReasonCodeRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/aud.yaml#/components/schemas/ReasonCode
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/reason-codes/{reasonCodeId}:archive:
+  post:
+    tags:
+      - Audit
+    operationId: aud_archiveReasonCode
+    summary: Archive a reason code (history keeps it)
+    description: |-
+      Error codes: REASON_CODE_SYSTEM.
+
+      Emits: audit.reason_code.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-AUD-003
+    x-permission: audit.reason_code.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: reasonCodeId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/aud.yaml#/components/schemas/ReasonCode
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/discount-reasons:
+  post:
+    tags:
+      - Audit
+    operationId: aud_createDiscountReason
+    summary: Create a discount reason code
+    description: |-
+      Stored as aud.reason_code with actionType DISCOUNT.
+
+      Error codes: REASON_CODE_TAKEN.
+
+      Emits: audit.reason_code.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-008
+      - FR-AUD-003
+    x-permission: pricing.discount_reason.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/aud.yaml#/components/schemas/CreateDiscountReasonRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/aud.yaml#/components/schemas/ReasonCode
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/discount-reasons/{reasonCodeId}:
+  patch:
+    tags:
+      - Audit
+    operationId: aud_updateDiscountReason
+    summary: Update a discount reason code
+    description: "Emits: audit.reason_code.changed."
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-008
+    x-permission: pricing.discount_reason.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: reasonCodeId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/aud.yaml#/components/schemas/UpdateReasonCodeRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/aud.yaml#/components/schemas/ReasonCode
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/discount-reasons/{reasonCodeId}:archive:
+  post:
+    tags:
+      - Audit
+    operationId: aud_archiveDiscountReason
+    summary: Archive a discount reason code
+    description: |-
+      Error codes: REASON_CODE_SYSTEM.
+
+      Emits: audit.reason_code.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-PRC-008
+    x-permission: pricing.discount_reason.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: reasonCodeId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/aud.yaml#/components/schemas/ReasonCode
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/platform/audit-entries:
+  get:
+    tags:
+      - Audit
+    operationId: aud_listPlatformAuditEntries
+    summary: Platform audit log (platform-user actions)
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-AUD-001
+      - FR-AUD-006
+      - FR-PLT-011
+    x-permission: platform.ops.view
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - name: from
+        in: query
+        required: true
+        description: From
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Timestamp
+      - name: to
+        in: query
+        required: true
+        description: To
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Timestamp
+      - name: tenantId
+        in: query
+        required: false
+        description: Tenant
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: action
+        in: query
+        required: false
+        description: Action prefix
+        schema:
+          type: string
+      - name: actorPlatformUserId
+        in: query
+        required: false
+        description: Platform user
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/aud.yaml#/components/schemas/PlatformAuditEntry
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden

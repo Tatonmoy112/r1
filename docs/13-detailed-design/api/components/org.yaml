@@ -1,0 +1,1647 @@
+# ORG — legal entities, brands, branches, floor plan, stations, devices, printers (D-03, fork A1).
+x-error-codes:
+  - code: BRAND_CODE_TAKEN
+    http: 409
+    meaning: A brand with this code exists in the tenant.
+    fr:
+      - FR-ORG-001
+  - code: BRAND_HAS_ACTIVE_BRANCHES
+    http: 422
+    meaning: A brand with active branches cannot be archived.
+    fr:
+      - FR-ORG-001
+  - code: CONTRAST_TOO_LOW
+    http: 422
+    meaning: The theme colour fails the contrast check; details carry a suggested colour.
+    fr:
+      - FR-CFG-011
+  - code: LEGAL_ENTITY_IN_USE
+    http: 409
+    meaning: The legal entity still has active branches.
+    fr:
+      - FR-ORG-002
+  - code: BRANCH_CODE_TAKEN
+    http: 409
+    meaning: A branch with this code exists in the tenant.
+    fr:
+      - FR-ORG-002
+  - code: BRANCH_PRIMARY_BRAND_REQUIRED
+    http: 422
+    meaning: A branch needs exactly one primary brand.
+    fr:
+      - FR-ORG-002
+  - code: GO_LIVE_CHECKLIST_INCOMPLETE
+    http: 422
+    meaning: The go-live checklist has failing items, or the check is stale; details list the items.
+    fr:
+      - FR-PLT-016
+  - code: BRANCH_NOT_IN_TRAINING
+    http: 409
+    meaning: Go-live or training purge on a branch that is already LIVE.
+    fr:
+      - FR-PLT-016
+  - code: BRANCH_NOT_LIVE
+    http: 409
+    meaning: Return to training requested for a branch that is not LIVE.
+    fr:
+      - FR-PLT-016
+  - code: BRANCH_HAS_OPEN_SHIFTS
+    http: 409
+    meaning: The branch mode cannot change while a shift is OPEN.
+    fr:
+      - FR-PLT-016
+  - code: CHANNEL_PAUSED
+    http: 403
+    meaning: The branch or channel is temporarily closed; customers see 'Ordering paused, please call staff'. Returned by ordering endpoints.
+    fr:
+      - FR-ORG-003
+  - code: CLOSURE_ALREADY_ACTIVE
+    http: 409
+    meaning: An open closure already covers this branch/channel.
+    fr:
+      - FR-ORG-003
+  - code: FLOOR_HAS_TABLES
+    http: 422
+    meaning: A floor with active tables cannot be archived; deactivate or move the tables first.
+    fr:
+      - FR-ORG-004
+  - code: ZONE_NOT_ON_FLOOR
+    http: 422
+    meaning: The zone belongs to a different floor than the table.
+    fr:
+      - FR-ORG-004
+      - FR-ORG-005
+  - code: TABLE_LABEL_EXISTS
+    http: 409
+    meaning: The table label is already used in the branch.
+    fr:
+      - FR-ORG-005
+  - code: TABLE_IN_USE
+    http: 409
+    meaning: The table has an OPEN dining session.
+    fr:
+      - FR-ORG-005
+  - code: STATION_TYPE_CODE_TAKEN
+    http: 409
+    meaning: A station type with this code exists.
+    fr:
+      - FR-ORG-006
+  - code: STATION_DEVICE_INVALID
+    http: 422
+    meaning: Only KDS/EXPO devices of the same branch can be bound to a station.
+    fr:
+      - FR-ORG-006
+  - code: PAIRING_CODE_INVALID
+    http: 422
+    meaning: The pairing code is unknown, used, invalidated or expired; repeated failures rate-limit the IP.
+    fr:
+      - FR-ORG-007
+  - code: DEVICE_NOT_PENDING
+    http: 409
+    meaning: A new pairing code can only be issued for a device in PENDING_PAIRING.
+    fr:
+      - FR-ORG-007
+  - code: DEVICE_REVOKED
+    http: 403
+    meaning: The device credential was revoked; only the final outbox upload and the wipe confirmation are accepted.
+    fr:
+      - FR-ORG-009
+  - code: DEVICE_SUSPENDED
+    http: 403
+    meaning: The device is suspended.
+    fr:
+      - FR-ORG-009
+  - code: PRINTER_IN_USE
+    http: 409
+    meaning: The printer is referenced by a station, register or device; reassign first.
+    fr:
+      - FR-ORG-010
+components:
+  schemas:
+    Address:
+      type: object
+      required:
+        - line1
+        - city
+        - countryCode
+      properties:
+        line1:
+          type: string
+        line2:
+          type:
+            - string
+            - "null"
+        area:
+          type:
+            - string
+            - "null"
+        city:
+          type: string
+        district:
+          type:
+            - string
+            - "null"
+        postalCode:
+          type:
+            - string
+            - "null"
+        countryCode:
+          type: string
+          pattern: ^[A-Z]{2}$
+          default: BD
+    LegalEntity:
+      type: object
+      required:
+        - id
+        - legalName
+        - vatRegistrationKind
+        - registeredAddress
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        legalName:
+          type: string
+        tradeName:
+          type:
+            - string
+            - "null"
+        vatBin:
+          type:
+            - string
+            - "null"
+          description: Central BIN; required unless NOT_REGISTERED ([Verify] format, G-TAX).
+        vatRegistrationKind:
+          type: string
+          enum:
+            - VAT
+            - TURNOVER_TAX
+            - NOT_REGISTERED
+        registeredAddress:
+          $ref: "#/components/schemas/Address"
+        archivedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        version:
+          $ref: ./common.yaml#/components/schemas/Version
+    UpsertLegalEntityRequest:
+      type: object
+      required:
+        - legalName
+        - vatRegistrationKind
+        - registeredAddress
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        legalName:
+          type: string
+        tradeName:
+          type: string
+        vatBin:
+          type: string
+        vatRegistrationKind:
+          type: string
+          enum:
+            - VAT
+            - TURNOVER_TAX
+            - NOT_REGISTERED
+        registeredAddress:
+          $ref: "#/components/schemas/Address"
+    BrandTheme:
+      type: object
+      required:
+        - primary
+      properties:
+        primary:
+          type: string
+          description: Hex colour; must pass the WCAG AA contrast check against white text (FR-CFG-011).
+          pattern: ^#[0-9A-Fa-f]{6}$
+        accent:
+          type:
+            - string
+            - "null"
+          pattern: ^#[0-9A-Fa-f]{6}$
+        font:
+          type:
+            - string
+            - "null"
+          description: Design-system font token (D-07).
+    Brand:
+      type: object
+      required:
+        - id
+        - code
+        - name
+        - theme
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        code:
+          type: string
+          pattern: ^[A-Z0-9][A-Z0-9_-]{0,15}$
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        logoUrl:
+          type:
+            - string
+            - "null"
+          format: uri
+        theme:
+          $ref: "#/components/schemas/BrandTheme"
+        contactPhone:
+          type:
+            - string
+            - "null"
+          pattern: ^\+[1-9][0-9]{6,14}$
+        contactEmail:
+          type:
+            - string
+            - "null"
+          format: email
+        archivedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        version:
+          $ref: ./common.yaml#/components/schemas/Version
+    CreateBrandRequest:
+      type: object
+      required:
+        - id
+        - code
+        - name
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        code:
+          type: string
+          pattern: ^[A-Z0-9][A-Z0-9_-]{0,15}$
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        logoUrl:
+          type: string
+          format: uri
+        contactPhone:
+          type: string
+        contactEmail:
+          type: string
+          format: email
+    UpdateBrandRequest:
+      type: object
+      properties:
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        logoUrl:
+          type:
+            - string
+            - "null"
+          format: uri
+        contactPhone:
+          type:
+            - string
+            - "null"
+        contactEmail:
+          type:
+            - string
+            - "null"
+          format: email
+    SetBrandThemeRequest:
+      type: object
+      required:
+        - theme
+      properties:
+        theme:
+          $ref: "#/components/schemas/BrandTheme"
+        logoUrl:
+          type:
+            - string
+            - "null"
+          format: uri
+    BranchBrand:
+      type: object
+      required:
+        - brandId
+        - isPrimary
+      properties:
+        brandId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        isPrimary:
+          type: boolean
+    Branch:
+      type: object
+      required:
+        - id
+        - legalEntityId
+        - code
+        - name
+        - address
+        - timeZone
+        - currency
+        - status
+        - operatingMode
+        - brands
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        legalEntityId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        code:
+          type: string
+          pattern: ^[A-Z0-9][A-Z0-9_-]{0,15}$
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        address:
+          $ref: "#/components/schemas/Address"
+        geoLat:
+          type:
+            - number
+            - "null"
+          minimum: -90
+          maximum: 90
+        geoLng:
+          type:
+            - number
+            - "null"
+          minimum: -180
+          maximum: 180
+        phone:
+          type:
+            - string
+            - "null"
+        email:
+          type:
+            - string
+            - "null"
+          format: email
+        vatBin:
+          type:
+            - string
+            - "null"
+          description: Unit BIN if the branch has its own ([Verify] G-TAX).
+        timeZone:
+          type: string
+          default: Asia/Dhaka
+        currency:
+          $ref: ./common.yaml#/components/schemas/CurrencyCode
+        status:
+          type: string
+          enum:
+            - SETUP
+            - LIVE
+            - TEMPORARILY_CLOSED
+            - INACTIVE
+          description: SETUP branches are hidden from customer channels (FR-ORG-002 AC-1).
+        operatingMode:
+          type: string
+          enum:
+            - TRAINING
+            - LIVE
+          description: "TRAINING: orders are training data, never on reports, invoices or legal numbering (FR-PLT-016)."
+        wentLiveAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        siteSurveyCompletedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        siteSurveyRef:
+          type:
+            - string
+            - "null"
+          description: Link/ID of the completed site-survey checklist (gate G-SITE).
+        brands:
+          type: array
+          items:
+            $ref: "#/components/schemas/BranchBrand"
+        version:
+          $ref: ./common.yaml#/components/schemas/Version
+    CreateBranchRequest:
+      type: object
+      required:
+        - id
+        - legalEntityId
+        - code
+        - name
+        - address
+        - brands
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        legalEntityId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        code:
+          type: string
+          pattern: ^[A-Z0-9][A-Z0-9_-]{0,15}$
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        address:
+          $ref: "#/components/schemas/Address"
+        geoLat:
+          type: number
+        geoLng:
+          type: number
+        phone:
+          type: string
+        email:
+          type: string
+          format: email
+        vatBin:
+          type: string
+        timeZone:
+          type: string
+        brands:
+          type: array
+          items:
+            $ref: "#/components/schemas/BranchBrand"
+          minItems: 1
+    UpdateBranchRequest:
+      type: object
+      properties:
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        address:
+          $ref: "#/components/schemas/Address"
+        geoLat:
+          type:
+            - number
+            - "null"
+        geoLng:
+          type:
+            - number
+            - "null"
+        phone:
+          type:
+            - string
+            - "null"
+        email:
+          type:
+            - string
+            - "null"
+        vatBin:
+          type:
+            - string
+            - "null"
+        timeZone:
+          type: string
+        siteSurveyRef:
+          type:
+            - string
+            - "null"
+        siteSurveyCompletedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        status:
+          type: string
+          enum:
+            - LIVE
+            - INACTIVE
+          description: Deactivate (INACTIVE) or reactivate a branch; temporary closures use the closures resource.
+    SetBranchBrandsRequest:
+      type: object
+      required:
+        - brands
+      properties:
+        brands:
+          type: array
+          items:
+            $ref: "#/components/schemas/BranchBrand"
+          description: Exactly one isPrimary.
+          minItems: 1
+    OperatingHoursSlot:
+      type: object
+      required:
+        - dayOfWeek
+        - opensAt
+        - closesAt
+      properties:
+        dayOfWeek:
+          type: integer
+          description: 1 = Monday … 7 = Sunday (ISO).
+          minimum: 1
+          maximum: 7
+        opensAt:
+          type: string
+          description: Local time HH:MM in the branch time zone.
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+        closesAt:
+          type: string
+          description: May be earlier than opensAt for slots past midnight.
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+    OperatingHours:
+      type: object
+      required:
+        - slots
+      properties:
+        slots:
+          type: array
+          items:
+            $ref: "#/components/schemas/OperatingHoursSlot"
+          description: Several slots per day allowed (e.g. lunch and dinner).
+    BranchHoliday:
+      type: object
+      required:
+        - id
+        - holidayOn
+        - name
+        - isClosed
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        holidayOn:
+          $ref: ./common.yaml#/components/schemas/LocalDate
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        isClosed:
+          type: boolean
+        opensAt:
+          type:
+            - string
+            - "null"
+          description: Local time HH:MM in the branch time zone.
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+        closesAt:
+          type:
+            - string
+            - "null"
+          description: Local time HH:MM in the branch time zone.
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+    CreateBranchHolidayRequest:
+      type: object
+      required:
+        - id
+        - holidayOn
+        - name
+        - isClosed
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        holidayOn:
+          $ref: ./common.yaml#/components/schemas/LocalDate
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        isClosed:
+          type: boolean
+        opensAt:
+          type: string
+          description: Local time HH:MM in the branch time zone.
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+        closesAt:
+          type: string
+          description: Local time HH:MM in the branch time zone.
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+    ChannelClosure:
+      type: object
+      description: channel null = the whole branch.
+      required:
+        - id
+        - branchId
+        - reason
+        - startsAt
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        channel:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Channel
+            - type: "null"
+        reason:
+          type: string
+        startsAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        reopensAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        endedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        createdByUserId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        endedByUserId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+    CreateChannelClosureRequest:
+      type: object
+      required:
+        - id
+        - reason
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        channel:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Channel
+            - type: "null"
+        reason:
+          type: string
+          minLength: 3
+        reasonCode:
+          type: string
+          description: aud.reason_code with action type CHANNEL_CLOSURE.
+        startsAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        reopensAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    EndChannelClosureRequest:
+      type: object
+      properties:
+        note:
+          type: string
+    GoLiveRequest:
+      type: object
+      required:
+        - checklistCheckId
+        - confirm
+      properties:
+        checklistCheckId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        confirm:
+          const: true
+    ReturnToTrainingRequest:
+      type: object
+      required:
+        - reason
+        - approvalToken
+      properties:
+        reason:
+          type: string
+        approvalToken:
+          type: string
+          description: OWNER approval (iam_createApproval) bound to this command (FR-PLT-016 AC-5).
+    PurgeTrainingDataRequest:
+      type: object
+      required:
+        - confirm
+      properties:
+        confirm:
+          const: true
+    Zone:
+      type: object
+      required:
+        - id
+        - floorId
+        - name
+        - sortOrder
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        floorId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        defaultWaiterUserId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        sortOrder:
+          type: integer
+        archivedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        version:
+          $ref: ./common.yaml#/components/schemas/Version
+    Floor:
+      type: object
+      required:
+        - id
+        - branchId
+        - name
+        - sortOrder
+        - canvasWidth
+        - canvasHeight
+        - zones
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        sortOrder:
+          type: integer
+        backgroundImageUrl:
+          type:
+            - string
+            - "null"
+          format: uri
+        canvasWidth:
+          type: integer
+          minimum: 100
+        canvasHeight:
+          type: integer
+          minimum: 100
+        zones:
+          type: array
+          items:
+            $ref: "#/components/schemas/Zone"
+        archivedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        version:
+          $ref: ./common.yaml#/components/schemas/Version
+    UpsertFloorRequest:
+      type: object
+      required:
+        - name
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        sortOrder:
+          type: integer
+        backgroundImageUrl:
+          type:
+            - string
+            - "null"
+          format: uri
+        canvasWidth:
+          type: integer
+        canvasHeight:
+          type: integer
+    UpsertZoneRequest:
+      type: object
+      required:
+        - name
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        defaultWaiterUserId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        sortOrder:
+          type: integer
+    DiningTable:
+      type: object
+      description: Physical table. Occupancy and session state are ordering data (ord.dining_session); the QR token is managed by the QR endpoints.
+      required:
+        - id
+        - branchId
+        - floorId
+        - label
+        - capacity
+        - shape
+        - posX
+        - posY
+        - isCombinable
+        - isActive
+        - isOutOfService
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        floorId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        zoneId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        label:
+          type: string
+          maxLength: 16
+        capacity:
+          type: integer
+          minimum: 1
+          maximum: 50
+        shape:
+          type: string
+          enum:
+            - SQUARE
+            - ROUND
+            - RECT
+        posX:
+          type: number
+        posY:
+          type: number
+        width:
+          type: number
+        height:
+          type: number
+        rotationDeg:
+          type: integer
+          minimum: 0
+          maximum: 359
+        isCombinable:
+          type: boolean
+        isActive:
+          type: boolean
+        isOutOfService:
+          type: boolean
+        outOfServiceReason:
+          type:
+            - string
+            - "null"
+        archivedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        version:
+          $ref: ./common.yaml#/components/schemas/Version
+    CreateTableRequest:
+      type: object
+      required:
+        - id
+        - floorId
+        - label
+        - capacity
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        floorId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        zoneId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        label:
+          type: string
+          maxLength: 16
+        capacity:
+          type: integer
+          minimum: 1
+          maximum: 50
+        shape:
+          type: string
+          enum:
+            - SQUARE
+            - ROUND
+            - RECT
+        posX:
+          type: number
+        posY:
+          type: number
+        width:
+          type: number
+        height:
+          type: number
+        rotationDeg:
+          type: integer
+        isCombinable:
+          type: boolean
+    UpdateTableRequest:
+      type: object
+      properties:
+        floorId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        zoneId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        label:
+          type: string
+        capacity:
+          type: integer
+          minimum: 1
+          maximum: 50
+        shape:
+          type: string
+          enum:
+            - SQUARE
+            - ROUND
+            - RECT
+        posX:
+          type: number
+        posY:
+          type: number
+        width:
+          type: number
+        height:
+          type: number
+        rotationDeg:
+          type: integer
+        isCombinable:
+          type: boolean
+        isActive:
+          type: boolean
+        isOutOfService:
+          type: boolean
+        outOfServiceReason:
+          type:
+            - string
+            - "null"
+    StationType:
+      type: object
+      required:
+        - id
+        - code
+        - name
+        - isExpo
+        - sortOrder
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        code:
+          type: string
+          pattern: ^[A-Z][A-Z0-9_]{0,31}$
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        isExpo:
+          type: boolean
+        sortOrder:
+          type: integer
+        archivedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+    CreateStationTypeRequest:
+      type: object
+      required:
+        - id
+        - code
+        - name
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        code:
+          type: string
+          pattern: ^[A-Z][A-Z0-9_]{0,31}$
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        isExpo:
+          type: boolean
+        sortOrder:
+          type: integer
+    Station:
+      type: object
+      required:
+        - id
+        - branchId
+        - stationTypeId
+        - name
+        - isActive
+        - sortOrder
+        - deviceIds
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        stationTypeId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        outputMode:
+          type: string
+          enum: [KDS_ONLY, PRINT_ONLY, KDS_AND_PRINT]
+          description: How the station receives tickets (FR-KIT-006); PRINT_ONLY and KDS_AND_PRINT need kotPrinterId.
+        kotPrinterId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        backupPrinterId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        fallbackStationId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        isActive:
+          type: boolean
+        sortOrder:
+          type: integer
+        deviceIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+          description: Bound KDS/EXPO devices.
+        archivedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        version:
+          $ref: ./common.yaml#/components/schemas/Version
+    UpsertStationRequest:
+      type: object
+      required:
+        - name
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        stationTypeId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        outputMode:
+          type: string
+          enum: [KDS_ONLY, PRINT_ONLY, KDS_AND_PRINT]
+          description: How the station receives tickets (FR-KIT-006); PRINT_ONLY and KDS_AND_PRINT need kotPrinterId.
+        kotPrinterId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        backupPrinterId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        fallbackStationId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        isActive:
+          type: boolean
+        sortOrder:
+          type: integer
+    SetStationDevicesRequest:
+      type: object
+      required:
+        - deviceIds
+      properties:
+        deviceIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+          description: KDS/EXPO devices of the same branch.
+    DeviceHealth:
+      type: object
+      required:
+        - presence
+      properties:
+        presence:
+          type: string
+          enum:
+            - ONLINE
+            - OFFLINE
+            - NEVER_SEEN
+          description: OFFLINE after 10 minutes without heartbeat during opening hours (FR-ORG-009 AC-2).
+        lastHeartbeatAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        connectivityMode:
+          type:
+            - string
+            - "null"
+          enum:
+            - ONLINE
+            - LAN_ONLY
+            - DEVICE_ONLY
+        outboxSize:
+          type:
+            - integer
+            - "null"
+        outboxOldestAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        batteryPercent:
+          type:
+            - integer
+            - "null"
+          minimum: 0
+          maximum: 100
+        lnaPermissionState:
+          type:
+            - string
+            - "null"
+          enum:
+            - UNKNOWN
+            - PROMPT
+            - GRANTED
+            - DENIED
+        printerStatus:
+          type:
+            - object
+            - "null"
+          additionalProperties: true
+          description: "Per printer: online, paperOut, lastError."
+    Device:
+      type: object
+      required:
+        - id
+        - branchId
+        - name
+        - roleMode
+        - status
+        - stationIds
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        name:
+          type: string
+        roleMode:
+          type: string
+          enum:
+            - POS
+            - WAITER
+            - KDS
+            - EXPO
+            - ORDER_DISPLAY
+            - KIOSK
+            - EDGE_AGENT
+        status:
+          type: string
+          enum:
+            - PENDING_PAIRING
+            - ACTIVE
+            - SUSPENDED
+            - REVOKED
+        receiptPrinterId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        stationIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+        appVersion:
+          type:
+            - string
+            - "null"
+        osPlatform:
+          type:
+            - string
+            - "null"
+        pairedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        suspendedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        revokedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        revokeReason:
+          type:
+            - string
+            - "null"
+        wipedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        health:
+          $ref: "#/components/schemas/DeviceHealth"
+        version:
+          $ref: ./common.yaml#/components/schemas/Version
+    CreateDeviceRequest:
+      type: object
+      required:
+        - id
+        - name
+        - roleMode
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        name:
+          type: string
+        roleMode:
+          type: string
+          enum:
+            - POS
+            - WAITER
+            - KDS
+            - EXPO
+            - ORDER_DISPLAY
+            - KIOSK
+            - EDGE_AGENT
+        receiptPrinterId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        stationIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+    UpdateDeviceRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        roleMode:
+          type: string
+          enum:
+            - POS
+            - WAITER
+            - KDS
+            - EXPO
+            - ORDER_DISPLAY
+            - KIOSK
+            - EDGE_AGENT
+        receiptPrinterId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        stationIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+    PairingCode:
+      type: object
+      required:
+        - code
+        - expiresAt
+      properties:
+        code:
+          type: string
+          description: One-time code, shown once; only its hash is stored.
+          pattern: ^[0-9A-Z]{8}$
+        expiresAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    DeviceSlot:
+      type: object
+      required:
+        - device
+        - pairingCode
+      properties:
+        device:
+          $ref: "#/components/schemas/Device"
+        pairingCode:
+          $ref: "#/components/schemas/PairingCode"
+    DeviceReasonRequest:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          minLength: 3
+        reasonCode:
+          type: string
+          description: aud.reason_code with action type DEVICE_REVOKE.
+    PairDeviceRequest:
+      type: object
+      required:
+        - code
+        - fingerprint
+        - appVersion
+        - osPlatform
+      properties:
+        code:
+          type: string
+          pattern: ^[0-9A-Z]{8}$
+        fingerprint:
+          type: string
+          description: Stable installation id of the PWA/agent.
+        appVersion:
+          type: string
+          pattern: ^\d+\.\d+\.\d+$
+        osPlatform:
+          type: string
+        publicKey:
+          type: string
+          description: Optional device public key (base64) for signed requests (ADR-012).
+    DeviceProfile:
+      type: object
+      description: "Device configuration profile (FR-ORG-008): applied without re-pairing within 60 s when online."
+      required:
+        - deviceId
+        - name
+        - roleMode
+        - branch
+        - stations
+        - defaultLocale
+        - configVersion
+      properties:
+        deviceId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        tenantId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        name:
+          type: string
+        roleMode:
+          type: string
+          enum:
+            - POS
+            - WAITER
+            - KDS
+            - EXPO
+            - ORDER_DISPLAY
+            - KIOSK
+            - EDGE_AGENT
+        branch:
+          type: object
+          required:
+            - id
+            - code
+            - name
+            - timeZone
+            - currency
+            - operatingMode
+          properties:
+            id:
+              $ref: ./common.yaml#/components/schemas/Uuid
+            code:
+              type: string
+            name:
+              $ref: ./common.yaml#/components/schemas/I18nText
+            timeZone:
+              type: string
+            currency:
+              $ref: ./common.yaml#/components/schemas/CurrencyCode
+            operatingMode:
+              type: string
+              enum:
+                - TRAINING
+                - LIVE
+        stations:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - name
+            properties:
+              id:
+                $ref: ./common.yaml#/components/schemas/Uuid
+              name:
+                $ref: ./common.yaml#/components/schemas/I18nText
+              stationTypeCode:
+                type: string
+        receiptPrinter:
+          type:
+            - object
+            - "null"
+          required:
+            - id
+            - name
+            - paperWidthMm
+          properties:
+            id:
+              $ref: ./common.yaml#/components/schemas/Uuid
+            name:
+              type: string
+            paperWidthMm:
+              type: integer
+              enum:
+                - 58
+                - 80
+        edgeAgent:
+          type:
+            - object
+            - "null"
+          required:
+            - hostname
+          properties:
+            hostname:
+              type: string
+              description: DNS name of the branch edge agent (WSS, ACME DNS-01 certificate).
+            lanIp:
+              type:
+                - string
+                - "null"
+        defaultLocale:
+          type: string
+          enum:
+            - en
+            - bn
+        configVersion:
+          type: integer
+          description: Current tenant config version; the device pulls a delta when it changes.
+    PairedDevice:
+      type: object
+      required:
+        - deviceId
+        - tenantId
+        - branchId
+        - credential
+        - profile
+      properties:
+        deviceId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        tenantId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        credential:
+          type: object
+          required:
+            - token
+            - rotateAfter
+          properties:
+            token:
+              type: string
+              description: Device bearer token, returned once; only its SHA-256 is stored.
+            rotateAfter:
+              $ref: ./common.yaml#/components/schemas/Timestamp
+        profile:
+          $ref: "#/components/schemas/DeviceProfile"
+    HeartbeatRequest:
+      type: object
+      required:
+        - sentAt
+        - appVersion
+        - connectivityMode
+        - outboxSize
+      properties:
+        sentAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        appVersion:
+          type: string
+        connectivityMode:
+          type: string
+          enum:
+            - ONLINE
+            - LAN_ONLY
+            - DEVICE_ONLY
+        outboxSize:
+          type: integer
+          minimum: 0
+        outboxOldestAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        batteryPercent:
+          type:
+            - integer
+            - "null"
+          minimum: 0
+          maximum: 100
+        lnaPermissionState:
+          type: string
+          enum:
+            - UNKNOWN
+            - PROMPT
+            - GRANTED
+            - DENIED
+        printerStatus:
+          type: object
+          additionalProperties: true
+    HeartbeatAck:
+      type: object
+      required:
+        - serverTime
+        - configVersion
+        - minAppVersion
+        - directives
+      properties:
+        serverTime:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        configVersion:
+          type: integer
+        minAppVersion:
+          type: string
+        directives:
+          type: array
+          items:
+            type: string
+            enum:
+              - RELOAD_PROFILE
+              - RELOAD_CONFIG
+              - UPLOAD_OUTBOX_THEN_WIPE
+              - ROTATE_CREDENTIAL
+          description: Actions the device must take (e.g. after a revoke).
+    ConfirmWipeRequest:
+      type: object
+      required:
+        - outboxUploadedAt
+        - wipedAt
+      properties:
+        outboxUploadedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        wipedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        pendingCommandCount:
+          type: integer
+          description: Should be 0; otherwise listed as lost in the review queue.
+          minimum: 0
+    Printer:
+      type: object
+      required:
+        - id
+        - branchId
+        - name
+        - connectionType
+        - protocol
+        - paperWidthMm
+        - banglaRenderMode
+        - roleKinds
+        - isActive
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        name:
+          type: string
+        connectionType:
+          type: string
+          enum:
+            - NETWORK
+            - USB
+            - BLUETOOTH
+          description: "R1 certified: NETWORK (TCP 9100); USB only on the edge-agent host (FR-INT-001)."
+        networkHost:
+          type:
+            - string
+            - "null"
+        networkPort:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 65535
+          default: 9100
+        hostDeviceId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        protocol:
+          type: string
+          enum:
+            - ESC_POS
+        paperWidthMm:
+          type: integer
+          enum:
+            - 58
+            - 80
+        banglaRenderMode:
+          type: string
+          enum:
+            - RASTER
+            - PRINTER_FONT
+        roleKinds:
+          type: array
+          items:
+            type: string
+            enum:
+              - RECEIPT
+              - KOT
+              - LABEL
+              - REPORT
+        isActive:
+          type: boolean
+        lastTestPrintAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        lastTestPrintOk:
+          type:
+            - boolean
+            - "null"
+        archivedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        version:
+          $ref: ./common.yaml#/components/schemas/Version
+    UpsertPrinterRequest:
+      type: object
+      required:
+        - name
+        - connectionType
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        name:
+          type: string
+        connectionType:
+          type: string
+          enum:
+            - NETWORK
+            - USB
+            - BLUETOOTH
+        networkHost:
+          type:
+            - string
+            - "null"
+        networkPort:
+          type:
+            - integer
+            - "null"
+        hostDeviceId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        paperWidthMm:
+          type: integer
+          enum:
+            - 58
+            - 80
+        banglaRenderMode:
+          type: string
+          enum:
+            - RASTER
+            - PRINTER_FONT
+        roleKinds:
+          type: array
+          items:
+            type: string
+            enum:
+              - RECEIPT
+              - KOT
+              - LABEL
+              - REPORT
+        isActive:
+          type: boolean

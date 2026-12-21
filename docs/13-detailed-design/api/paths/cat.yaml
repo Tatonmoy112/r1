@@ -1,0 +1,1628 @@
+# Catalog (CAT) endpoints — admin draft editing, publishing, versions, device/guest reads, sold-out (FR-CAT, FR-KIT-001).
+# Keys are full paths; tools/doc-qa/build-openapi.mjs wires them into openapi.yaml. Components: ../components/cat.yaml.
+/api/v1/catalog/menus:
+  get:
+    tags:
+      - Catalog
+    operationId: cat_listMenus
+    summary: List menus (draft)
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-001
+      - FR-CAT-002
+    x-permission: catalog.menu.manage
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/BrandIdQuery
+      - $ref: ../components/cat.yaml#/components/parameters/IncludeArchived
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/MenuListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+  post:
+    tags:
+      - Catalog
+    operationId: cat_createMenu
+    summary: Create a menu (draft)
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-001
+      - FR-CAT-002
+    x-permission: catalog.menu.manage
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cat.yaml#/components/schemas/MenuRequest
+    responses:
+      "201":
+        $ref: ../components/cat.yaml#/components/responses/MenuResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/catalog/menus/{menuId}:
+  get:
+    tags:
+      - Catalog
+    operationId: cat_getMenu
+    summary: Get a menu
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-001
+      - FR-CAT-002
+    x-permission: catalog.menu.manage
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/MenuId
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/MenuResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+  put:
+    tags:
+      - Catalog
+    operationId: cat_updateMenu
+    summary: Update a menu (draft)
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-001
+      - FR-CAT-002
+    x-permission: catalog.menu.manage
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/MenuId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cat.yaml#/components/schemas/MenuRequest
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/MenuResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/catalog/menus/{menuId}:archive:
+  post:
+    tags:
+      - Catalog
+    operationId: cat_archiveMenu
+    summary: Archive a menu
+    description: |
+      Soft delete (archived_at). Published versions keep their content; the change reaches channels with the next publish.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-001
+      - FR-CAT-002
+    x-permission: catalog.menu.manage
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/MenuId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/MenuResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/catalog/categories:
+  get:
+    tags:
+      - Catalog
+    operationId: cat_listCategories
+    summary: List categories (draft)
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-002
+    x-permission: catalog.menu.manage
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/BrandIdQuery
+      - $ref: ../components/cat.yaml#/components/parameters/IncludeArchived
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/CategoryListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+  post:
+    tags:
+      - Catalog
+    operationId: cat_createCategory
+    summary: Create a category (draft)
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-002
+    x-permission: catalog.menu.manage
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cat.yaml#/components/schemas/CategoryRequest
+    responses:
+      "201":
+        $ref: ../components/cat.yaml#/components/responses/CategoryResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/catalog/categories/{categoryId}:
+  get:
+    tags:
+      - Catalog
+    operationId: cat_getCategory
+    summary: Get a category
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-002
+    x-permission: catalog.menu.manage
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/CategoryId
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/CategoryResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+  put:
+    tags:
+      - Catalog
+    operationId: cat_updateCategory
+    summary: Update a category (draft)
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-002
+    x-permission: catalog.menu.manage
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/CategoryId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cat.yaml#/components/schemas/CategoryRequest
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/CategoryResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/catalog/categories/{categoryId}:archive:
+  post:
+    tags:
+      - Catalog
+    operationId: cat_archiveCategory
+    summary: Archive a category
+    description: |
+      Soft delete (archived_at). Published versions keep their content; the change reaches channels with the next publish.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-002
+    x-permission: catalog.menu.manage
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/CategoryId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/CategoryResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/catalog/products:
+  get:
+    tags:
+      - Catalog
+    operationId: cat_listProducts
+    summary: List products (draft)
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-003
+      - FR-CAT-008
+      - FR-CAT-009
+      - FR-CAT-016
+      - FR-KIT-001
+      - FR-PRC-006
+    x-permission: catalog.product.manage
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/BrandIdQuery
+      - $ref: ../components/cat.yaml#/components/parameters/IncludeArchived
+      - $ref: ../components/cat.yaml#/components/parameters/CategoryIdQuery
+      - $ref: ../components/cat.yaml#/components/parameters/SearchQuery
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/ProductListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+  post:
+    tags:
+      - Catalog
+    operationId: cat_createProduct
+    summary: Create a product (draft)
+    description: |
+      Validates SKU uniqueness in the brand (SKU_EXISTS, BR-CAT-004), modifier-group links and availability rules. Missing tax category or routing is allowed in the draft and reported at publish (BR-CAT-003).
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-003
+      - FR-CAT-008
+      - FR-CAT-009
+      - FR-CAT-016
+      - FR-KIT-001
+      - FR-PRC-006
+    x-permission: catalog.product.manage
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cat.yaml#/components/schemas/ProductRequest
+    responses:
+      "201":
+        $ref: ../components/cat.yaml#/components/responses/ProductResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/catalog/products/{productId}:
+  get:
+    tags:
+      - Catalog
+    operationId: cat_getProduct
+    summary: Get a product
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-003
+      - FR-CAT-008
+      - FR-CAT-009
+      - FR-CAT-016
+      - FR-KIT-001
+      - FR-PRC-006
+    x-permission: catalog.product.manage
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/ProductId
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/ProductResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+  put:
+    tags:
+      - Catalog
+    operationId: cat_updateProduct
+    summary: Update a product (draft)
+    description: |
+      Validates SKU uniqueness in the brand (SKU_EXISTS, BR-CAT-004), modifier-group links and availability rules. Missing tax category or routing is allowed in the draft and reported at publish (BR-CAT-003).
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-003
+      - FR-CAT-008
+      - FR-CAT-009
+      - FR-CAT-016
+      - FR-KIT-001
+      - FR-PRC-006
+    x-permission: catalog.product.manage
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/ProductId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cat.yaml#/components/schemas/ProductRequest
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/ProductResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/catalog/products/{productId}:archive:
+  post:
+    tags:
+      - Catalog
+    operationId: cat_archiveProduct
+    summary: Archive a product
+    description: |
+      Soft delete (archived_at). Published versions keep their content; the change reaches channels with the next publish.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-003
+      - FR-CAT-008
+      - FR-CAT-009
+      - FR-CAT-016
+      - FR-KIT-001
+      - FR-PRC-006
+    x-permission: catalog.product.manage
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/ProductId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/ProductResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/catalog/products/{productId}/images:
+  post:
+    tags:
+      - Catalog
+    operationId: cat_uploadProductImage
+    summary: Upload a product image
+    description: |
+      JPEG/PNG/WebP up to 5 MB, at most 5 per product (FR-CAT-003 AC-3: CATALOG_IMAGE_INVALID). Returns the storage key to put into the product's images list.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-003
+    x-permission: catalog.product.manage
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/ProductId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required:
+              - file
+            properties:
+              file:
+                type: string
+                contentMediaType: image/*
+    responses:
+      "201":
+        $ref: ../components/cat.yaml#/components/responses/ImageUploadResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/catalog/products/{productId}/variants:
+  post:
+    tags:
+      - Catalog
+    operationId: cat_createVariant
+    summary: Add a variant (size) to a product
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-004
+    x-permission: catalog.product.manage
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/ProductId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cat.yaml#/components/schemas/VariantRequest
+    responses:
+      "201":
+        $ref: ../components/cat.yaml#/components/responses/VariantResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/catalog/products/{productId}/variants/{variantId}:
+  put:
+    tags:
+      - Catalog
+    operationId: cat_updateVariant
+    summary: Update a variant
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-004
+    x-permission: catalog.product.manage
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/ProductId
+      - $ref: ../components/cat.yaml#/components/parameters/VariantId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cat.yaml#/components/schemas/VariantRequest
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/VariantResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/catalog/products/{productId}/variants/{variantId}:archive:
+  post:
+    tags:
+      - Catalog
+    operationId: cat_archiveVariant
+    summary: Archive a variant
+    description: |
+      Rejected with CATALOG_VARIANTS_INVALID if it would leave exactly one active variant or no default (BR-CAT-005).
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-004
+    x-permission: catalog.product.manage
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/ProductId
+      - $ref: ../components/cat.yaml#/components/parameters/VariantId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/VariantResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/catalog/modifier-groups:
+  get:
+    tags:
+      - Catalog
+    operationId: cat_listModifierGroups
+    summary: List modifier groups (draft)
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-005
+    x-permission: catalog.modifier.manage
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/BrandIdQuery
+      - $ref: ../components/cat.yaml#/components/parameters/IncludeArchived
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/ModifierGroupListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+  post:
+    tags:
+      - Catalog
+    operationId: cat_createModifierGroup
+    summary: Create a modifier group (draft)
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-005
+    x-permission: catalog.modifier.manage
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cat.yaml#/components/schemas/ModifierGroupRequest
+    responses:
+      "201":
+        $ref: ../components/cat.yaml#/components/responses/ModifierGroupResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/catalog/modifier-groups/{modifierGroupId}:
+  get:
+    tags:
+      - Catalog
+    operationId: cat_getModifierGroup
+    summary: Get a modifier group
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-005
+    x-permission: catalog.modifier.manage
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/ModifierGroupId
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/ModifierGroupResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+  put:
+    tags:
+      - Catalog
+    operationId: cat_updateModifierGroup
+    summary: Update a modifier group (draft)
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-005
+    x-permission: catalog.modifier.manage
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/ModifierGroupId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cat.yaml#/components/schemas/ModifierGroupRequest
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/ModifierGroupResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/catalog/modifier-groups/{modifierGroupId}:archive:
+  post:
+    tags:
+      - Catalog
+    operationId: cat_archiveModifierGroup
+    summary: Archive a modifier group
+    description: |
+      Soft delete (archived_at). Published versions keep their content; the change reaches channels with the next publish.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-005
+    x-permission: catalog.modifier.manage
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/ModifierGroupId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/ModifierGroupResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/catalog/modifier-groups/{modifierGroupId}/modifiers:
+  post:
+    tags:
+      - Catalog
+    operationId: cat_createModifier
+    summary: Add a modifier option to a group
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-005
+    x-permission: catalog.modifier.manage
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/ModifierGroupId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cat.yaml#/components/schemas/ModifierRequest
+    responses:
+      "201":
+        $ref: ../components/cat.yaml#/components/responses/ModifierResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/catalog/modifier-groups/{modifierGroupId}/modifiers/{modifierId}:
+  put:
+    tags:
+      - Catalog
+    operationId: cat_updateModifier
+    summary: Update a modifier option
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-005
+    x-permission: catalog.modifier.manage
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/ModifierGroupId
+      - $ref: ../components/cat.yaml#/components/parameters/ModifierId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cat.yaml#/components/schemas/ModifierRequest
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/ModifierResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/catalog/modifier-groups/{modifierGroupId}/modifiers/{modifierId}:archive:
+  post:
+    tags:
+      - Catalog
+    operationId: cat_archiveModifier
+    summary: Archive a modifier option
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-005
+    x-permission: catalog.modifier.manage
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/ModifierGroupId
+      - $ref: ../components/cat.yaml#/components/parameters/ModifierId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/ModifierResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/catalog/tags:
+  get:
+    tags:
+      - Catalog
+    operationId: cat_listTags
+    summary: List allergen and dietary tags
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-008
+    x-permission: catalog.product.manage
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/IncludeArchived
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/TagListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+  post:
+    tags:
+      - Catalog
+    operationId: cat_createTag
+    summary: Create an allergen or dietary tag
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-008
+    x-permission: catalog.product.manage
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cat.yaml#/components/schemas/TagRequest
+    responses:
+      "201":
+        $ref: ../components/cat.yaml#/components/responses/TagResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/catalog/tags/{tagId}:
+  put:
+    tags:
+      - Catalog
+    operationId: cat_updateTag
+    summary: Update a tag
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-008
+    x-permission: catalog.product.manage
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/TagId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cat.yaml#/components/schemas/TagRequest
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/TagResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/catalog/tags/{tagId}:archive:
+  post:
+    tags:
+      - Catalog
+    operationId: cat_archiveTag
+    summary: Archive a tag
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-008
+    x-permission: catalog.product.manage
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/TagId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/TagResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/catalog/courses:
+  get:
+    tags:
+      - Catalog
+    operationId: cat_listCourses
+    summary: List courses in fire order
+    description: |
+      Any staff or device principal of the tenant (catalog.view is not in the permissions matrix yet, CR-C12).
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-CAT-016
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/CourseListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+  put:
+    tags:
+      - Catalog
+    operationId: cat_setCourses
+    summary: Replace the course list and fire order
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-016
+    x-permission: catalog.menu.manage
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cat.yaml#/components/schemas/SetCoursesRequest
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/CourseListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/catalog/branches/{branchId}/station-routing:
+  get:
+    tags:
+      - Catalog
+    operationId: cat_getStationRouting
+    summary: Get a branch's station routing overrides
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-KIT-001
+    x-permission: kitchen.station.configure
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/BranchIdPath
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/StationRoutingResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+  put:
+    tags:
+      - Catalog
+    operationId: cat_setStationRouting
+    summary: Replace a branch's station routing overrides
+    description: |
+      Rules: product override → category override → product default station type → branch default (BR-KIT-001). Takes effect for devices with the next publish; live tickets keep their snapshot (BR-KIT-002).
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-KIT-001
+    x-permission: kitchen.station.configure
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/BranchIdPath
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - rules
+            properties:
+              rules:
+                type: array
+                items:
+                  $ref: ../components/cat.yaml#/components/schemas/StationRoutingRule
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/StationRoutingResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/catalog/publications:validate:
+  post:
+    tags:
+      - Catalog
+    operationId: cat_validateCatalog
+    summary: Validate the draft catalog without publishing
+    description: |
+      Runs the publish validation (tax category, routing, modifier rules, price-list ambiguity, translations as warnings, images). Writes nothing. Read access uses catalog.menu.manage (catalog.view is not in the permissions matrix yet, CR-C12).
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-012
+      - FR-CAT-003
+      - FR-PRC-001
+    x-permission: catalog.menu.manage
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cat.yaml#/components/schemas/ValidateCatalogRequest
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/ValidationResultResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/catalog/publications:
+  post:
+    tags:
+      - Catalog
+    operationId: cat_publishCatalog
+    summary: Publish (or schedule) the brand's draft catalog
+    description: |
+      Validates and, in one transaction, builds one immutable catalog version per affected branch (version_no + 1), supersedes the
+      previous version, rebuilds the branch pricing snapshots and emits catalog.version.published and pricing.snapshot.published.
+      On a validation error nothing is published: 422 CATALOG_PUBLISH_VALIDATION_FAILED with every failing item in error.details
+      (FR-CAT-012 AC-2). With scheduledFor the publication is SCHEDULED and runs then.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-012
+      - FR-CAT-003
+      - FR-CAT-009
+      - FR-PRC-001
+      - FR-PRC-012
+    x-permission: catalog.publish
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cat.yaml#/components/schemas/PublishCatalogRequest
+    responses:
+      "201":
+        $ref: ../components/cat.yaml#/components/responses/PublicationResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+  get:
+    tags:
+      - Catalog
+    operationId: cat_listPublications
+    summary: List catalog publications
+    description: |
+      Read access uses catalog.menu.manage (catalog.view is not in the permissions matrix yet, CR-C12).
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-012
+    x-permission: catalog.menu.manage
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/BrandIdQuery
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/PublicationListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/catalog/publications/{publicationId}:
+  get:
+    tags:
+      - Catalog
+    operationId: cat_getPublication
+    summary: Get a catalog publication
+    description: |
+      Read access uses catalog.menu.manage (catalog.view is not in the permissions matrix yet, CR-C12).
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-012
+    x-permission: catalog.menu.manage
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/PublicationId
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/PublicationResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/catalog/publications/{publicationId}:cancel:
+  post:
+    tags:
+      - Catalog
+    operationId: cat_cancelPublication
+    summary: Cancel a scheduled publication
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-012
+    x-permission: catalog.publish
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/PublicationId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/PublicationResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/catalog/versions/{versionId}:rollback:
+  post:
+    tags:
+      - Catalog
+    operationId: cat_rollbackCatalog
+    summary: "Roll back: republish an earlier version's content as a new version"
+    description: |
+      Rollback to version 12 creates version 15 with the content of 12 (FR-CAT-012 AC-4); the old version is never reactivated.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-012
+    x-permission: catalog.publish
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/VersionId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cat.yaml#/components/schemas/RollbackCatalogRequest
+    responses:
+      "201":
+        $ref: ../components/cat.yaml#/components/responses/PublicationResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/catalog/versions:
+  get:
+    tags:
+      - Catalog
+    operationId: cat_listVersions
+    summary: List published catalog versions
+    description: |
+      Read access uses catalog.menu.manage (catalog.view is not in the permissions matrix yet, CR-C12).
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-012
+    x-permission: catalog.menu.manage
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/BranchIdQuery
+      - $ref: ../components/cat.yaml#/components/parameters/BrandIdQuery
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/VersionListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/catalog/versions/{versionId}:
+  get:
+    tags:
+      - Catalog
+    operationId: cat_getVersion
+    summary: Get a catalog version with content
+    description: |
+      Read access uses catalog.menu.manage (catalog.view is not in the permissions matrix yet, CR-C12).
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CAT-012
+    x-permission: catalog.menu.manage
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/VersionId
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/VersionResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/devices/catalog:
+  get:
+    tags:
+      - Catalog
+    operationId: cat_getDeviceCatalog
+    summary: Current published catalog of the device's branch (device sync)
+    description: |
+      Devices cache the content for offline use (FR-SYN-010). Send If-None-Match with the last ETag; 304 when unchanged.
+      404 CATALOG_NOT_PUBLISHED before the first publish. Sold-out states are included because they are not versioned (BR-CAT-012).
+    security:
+      - deviceToken: []
+    x-fr-ids:
+      - FR-CAT-012
+      - FR-CAT-010
+      - FR-CAT-001
+      - FR-CAT-009
+      - FR-KIT-001
+      - FR-POS-001
+    x-permission: device
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: If-None-Match
+        in: header
+        required: false
+        schema:
+          type: string
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/DeviceCatalogResponse
+      "304":
+        description: "Not modified: the device already has this version."
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/guest/menu:
+  get:
+    tags:
+      - Catalog
+    operationId: cat_getGuestMenu
+    summary: Menu for a scanned table (before or during a guest session)
+    description: |
+      Channel QR, the session's branch, schedules evaluated now in the branch time zone (FR-CAT-001 AC-1/AC-2), hidden categories
+      removed (BR-CAT-002), allergen and dietary tags with the disclaimer (FR-CAT-008), sold-out items listed (FR-CAT-010) and the
+      tax notice (FR-PRC-003 AC-6). Filtering by dietary tag is done client-side on this data (FR-CAT-008 AC-2).
+    security:
+      - guestSession: []
+      - {}
+    x-fr-ids:
+      - FR-CAT-001
+      - FR-CAT-002
+      - FR-CAT-008
+      - FR-CAT-009
+      - FR-CAT-010
+      - FR-PRC-003
+      - FR-QR-002
+      - FR-QR-003
+      - FR-QR-007
+      - FR-QR-014
+      - FR-QR-016
+    x-permission: public
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: tableToken
+        in: query
+        required: false
+        description: Signed table token from the QR code (BR-QR-001). Required when there is no guest session cookie; it grants browsing only. The QR mode of the branch (MENU_ONLY / ORDER / ORDER_AND_PAY, FR-QR-003) is returned so the app knows whether ordering is offered.
+        schema:
+          type: string
+          maxLength: 512
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/GuestMenuResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "410":
+        $ref: ../components/errors.yaml#/components/responses/Gone
+      "429":
+        $ref: ../components/errors.yaml#/components/responses/TooManyRequests
+/api/v1/catalog/sold-out:set:
+  post:
+    tags:
+      - Catalog
+    operationId: cat_setSoldOut
+    summary: Mark an item sold out (86) or back in stock
+    description: |
+      Upserts the branch's sold-out state for a product, variant or modifier, without a republish (BR-CAT-012), and emits
+      catalog.availability.changed to every channel within 5 s online (FR-CAT-010 AC-1). Works in LAN_ONLY through the edge agent
+      (AC-3). resetAtDayClose (default true) clears it when the business day closes (AC-2). Supports manager override.
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-CAT-010
+    x-permission: catalog.availability.toggle_sold_out
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cat.yaml#/components/schemas/SetSoldOutRequest
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/SoldOutStateResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/catalog/sold-out:
+  get:
+    tags:
+      - Catalog
+    operationId: cat_listSoldOut
+    summary: Current sold-out items of a branch
+    description: |
+      Any staff or device principal of the branch (catalog.view is not in the permissions matrix yet, CR-C12).
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-CAT-010
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/cat.yaml#/components/parameters/BranchIdQuery
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    responses:
+      "200":
+        $ref: ../components/cat.yaml#/components/responses/SoldOutListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired

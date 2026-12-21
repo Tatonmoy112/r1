@@ -1,0 +1,794 @@
+# Components of RPT (D-03, Phase 2 Wave A). Conventions: ../../design-conventions.md §2, ../api-guide.md.
+# x-error-codes feeds api-guide §4.2 (generated).
+x-error-codes:
+  - code: REPORT_RANGE_TOO_LARGE
+    http: 422
+    meaning: The date range exceeds the interactive limit; use an export
+    fr:
+      - FR-RPT-013
+  - code: REPORT_BRANCH_OUT_OF_SCOPE
+    http: 403
+    meaning: A requested branch is outside the caller's role scope
+    fr:
+      - FR-RPT-001
+  - code: REPORT_PERIOD_INVALID
+    http: 422
+    meaning: Invalid tax period or date range
+    fr:
+      - FR-RPT-006
+  - code: REPORT_EXPORT_NOT_READY
+    http: 409
+    meaning: The export is not COMPLETED (or has EXPIRED)
+    fr:
+      - FR-RPT-013
+components:
+  parameters:
+    BranchIds:
+      name: branchId
+      in: query
+      required: false
+      description: One or more branches; default = every branch in the caller's scope (BR-RPT-003).
+      style: form
+      explode: true
+      schema:
+        type: array
+        items:
+          type: string
+          format: uuid
+    From:
+      name: from
+      in: query
+      required: true
+      description: First business date (branch time zone).
+      schema:
+        type: string
+        format: date
+    To:
+      name: to
+      in: query
+      required: true
+      description: Last business date, inclusive.
+      schema:
+        type: string
+        format: date
+    ExportId:
+      name: exportId
+      in: path
+      required: true
+      description: Export job id.
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    Freshness:
+      type: object
+      required:
+        - branchId
+        - asOf
+      properties:
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        asOf:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+          description: Occurred-at of the newest event included.
+        lastProcessedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        branchLastSyncedAt:
+          oneOf:
+            - allOf:
+                - $ref: ./common.yaml#/components/schemas/Timestamp
+              description: Last sync of an offline branch (FR-RPT-011 AC-2).
+            - type: "null"
+    ReportMeta:
+      type: object
+      required:
+        - metricDefinitionsVersion
+        - freshness
+      properties:
+        metricDefinitionsVersion:
+          type: string
+          description: Metric definitions used (FR-RPT-014).
+        freshness:
+          type: array
+          items:
+            $ref: "#/components/schemas/Freshness"
+        isFinal:
+          type: boolean
+          description: All days in range are CLOSED (BR-RPT-002).
+    SalesFigures:
+      type: object
+      required:
+        - grossSales
+        - discounts
+        - voids
+        - netSales
+        - charges
+        - tax
+        - totalBilled
+        - refunds
+        - collected
+        - orders
+        - guests
+        - averageOrderValue
+      properties:
+        grossSales:
+          $ref: ./common.yaml#/components/schemas/Money
+        discounts:
+          $ref: ./common.yaml#/components/schemas/Money
+        voids:
+          $ref: ./common.yaml#/components/schemas/Money
+        netSales:
+          $ref: ./common.yaml#/components/schemas/Money
+        charges:
+          $ref: ./common.yaml#/components/schemas/Money
+        tax:
+          $ref: ./common.yaml#/components/schemas/Money
+        totalBilled:
+          $ref: ./common.yaml#/components/schemas/Money
+        refunds:
+          $ref: ./common.yaml#/components/schemas/Money
+        collected:
+          $ref: ./common.yaml#/components/schemas/Money
+        orders:
+          type: integer
+        guests:
+          type: integer
+        averageOrderValue:
+          $ref: ./common.yaml#/components/schemas/Money
+    SalesSummary:
+      type: object
+      description: FR-RPT-001; totals reconcile with Z reports and with invoices − credit notes.
+      required:
+        - rows
+        - totals
+        - meta
+      properties:
+        rows:
+          type: array
+          items:
+            type: object
+            required:
+              - branchId
+              - businessDate
+              - figures
+            properties:
+              branchId:
+                $ref: ./common.yaml#/components/schemas/Uuid
+              businessDate: &a1
+                $ref: ./common.yaml#/components/schemas/LocalDate
+              hour:
+                oneOf:
+                  - type: integer
+                    description: Local hour 0–23 when groupBy=hour.
+                    minimum: 0
+                    maximum: 23
+                  - type: "null"
+              figures:
+                $ref: "#/components/schemas/SalesFigures"
+        totals:
+          $ref: "#/components/schemas/SalesFigures"
+        meta:
+          $ref: "#/components/schemas/ReportMeta"
+    SalesByChannel:
+      type: object
+      description: FR-RPT-002; Σ netSales = net sales of the sales summary for the same filters.
+      required:
+        - rows
+        - meta
+      properties:
+        rows:
+          type: array
+          items:
+            type: object
+            required:
+              - channel
+              - fulfillmentType
+              - netSales
+              - orders
+            properties:
+              channel:
+                $ref: ./common.yaml#/components/schemas/Channel
+              fulfillmentType:
+                $ref: ./common.yaml#/components/schemas/FulfillmentType
+              netSales:
+                $ref: ./common.yaml#/components/schemas/Money
+              grossSales:
+                $ref: ./common.yaml#/components/schemas/Money
+              orders:
+                type: integer
+        meta:
+          $ref: "#/components/schemas/ReportMeta"
+    ProductSales:
+      type: object
+      required:
+        - rows
+        - meta
+      properties:
+        rows:
+          type: array
+          items:
+            type: object
+            required:
+              - key
+              - name
+              - quantity
+              - netSales
+            properties:
+              key:
+                allOf:
+                  - $ref: ./common.yaml#/components/schemas/Uuid
+                description: Product, variant, category or modifier-option id per groupBy.
+              name: &a2
+                $ref: ./common.yaml#/components/schemas/I18nText
+              quantity:
+                type: integer
+              grossSales:
+                $ref: ./common.yaml#/components/schemas/Money
+              netSales:
+                $ref: ./common.yaml#/components/schemas/Money
+          description: Names are snapshots at sale time, grouped by id (FR-RPT-003 AC-1).
+        meta:
+          $ref: "#/components/schemas/ReportMeta"
+    PaymentReport:
+      type: object
+      description: FR-RPT-004; drill down to individual payments with GET /api/v1/payments.
+      required:
+        - byMethod
+        - unverified
+        - voided
+        - shiftVariances
+        - meta
+      properties:
+        byMethod:
+          type: array
+          items:
+            type: object
+            required:
+              - methodType
+              - collected
+              - count
+            properties:
+              paymentMethodId:
+                $ref: ./common.yaml#/components/schemas/Uuid
+              methodCode:
+                type: string
+              methodType:
+                type: string
+              provider:
+                oneOf:
+                  - type: string
+                  - type: "null"
+              captured:
+                $ref: ./common.yaml#/components/schemas/Money
+              voided:
+                $ref: ./common.yaml#/components/schemas/Money
+              collected:
+                $ref: ./common.yaml#/components/schemas/Money
+              count:
+                type: integer
+        unverified:
+          type: array
+          items:
+            type: object
+            required:
+              - paymentId
+              - amount
+            properties:
+              paymentId:
+                $ref: ./common.yaml#/components/schemas/Uuid
+              methodType:
+                type: string
+              provider:
+                oneOf:
+                  - type: string
+                  - type: "null"
+              providerTxnId:
+                oneOf:
+                  - type: string
+                  - type: "null"
+              amount:
+                $ref: ./common.yaml#/components/schemas/Money
+              occurredAt:
+                $ref: ./common.yaml#/components/schemas/Timestamp
+              connectivityMode:
+                type: string
+                enum:
+                  - ONLINE
+                  - LAN_ONLY
+                  - DEVICE_ONLY
+                description: Connectivity mode of the device when the action happened (offline-and-sync §2).
+        voided:
+          type: array
+          items:
+            type: object
+            required:
+              - paymentId
+              - amount
+            properties:
+              paymentId:
+                $ref: ./common.yaml#/components/schemas/Uuid
+              amount:
+                $ref: ./common.yaml#/components/schemas/Money
+              reasonCode:
+                oneOf:
+                  - type: string
+                  - type: "null"
+              approvedByUserId:
+                oneOf:
+                  - $ref: ./common.yaml#/components/schemas/Uuid
+                  - type: "null"
+              occurredAt:
+                $ref: ./common.yaml#/components/schemas/Timestamp
+        shiftVariances:
+          type: array
+          items:
+            type: object
+            required:
+              - shiftId
+              - cashVariance
+            properties:
+              shiftId:
+                $ref: ./common.yaml#/components/schemas/Uuid
+              registerCode:
+                type: string
+              cashierUserId:
+                $ref: ./common.yaml#/components/schemas/Uuid
+              cashVariance:
+                $ref: ./common.yaml#/components/schemas/Money
+              cardVariance:
+                oneOf:
+                  - $ref: ./common.yaml#/components/schemas/Money
+                  - type: "null"
+              approvedByUserId:
+                oneOf:
+                  - $ref: ./common.yaml#/components/schemas/Uuid
+                  - type: "null"
+        meta:
+          $ref: "#/components/schemas/ReportMeta"
+    ValueReductionEntry:
+      type: object
+      description: FR-RPT-005 AC-1.
+      required:
+        - kind
+        - amount
+        - actorUserId
+        - occurredAt
+        - businessDate
+      properties:
+        kind:
+          type: string
+          enum:
+            - DISCOUNT
+            - COMP
+            - VOID
+            - CANCELLATION
+            - REFUND
+            - PAYMENT_VOID
+            - PAID_OUT
+            - NO_SALE
+        amount:
+          $ref: ./common.yaml#/components/schemas/Money
+        actorUserId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        actorName:
+          type: string
+          description: Snapshot.
+        approverUserId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        approverName:
+          oneOf:
+            - type: string
+            - type: "null"
+        isSelfApproved:
+          type: boolean
+        reasonCode:
+          oneOf:
+            - type: string
+            - type: "null"
+        occurredAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        businessDate: *a1
+        deviceId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        orderId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        checkId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        correctsBusinessDate:
+          oneOf:
+            - *a1
+            - type: "null"
+    SelfApprovalException:
+      type: object
+      description: FR-RPT-005 AC-3 (Q-104).
+      required:
+        - approvalId
+        - actorUserId
+        - action
+        - occurredAt
+      properties:
+        approvalId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        actorUserId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        actorName:
+          type: string
+        action:
+          type: string
+          description: Permission / action approved.
+        amount:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+            - type: "null"
+        reasonCode:
+          oneOf:
+            - type: string
+            - type: "null"
+        occurredAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+    VatReport:
+      type: object
+      description: Mushak 9.1-ready monthly summary (FR-RPT-006, Q-221 · G-ACCT).
+      required:
+        - period
+        - byProfile
+        - invoiceRanges
+        - creditNotes
+        - totals
+        - meta
+      properties:
+        period:
+          type: string
+          description: Tax period YYYY-MM ([Verify] G-TAX).
+          pattern: ^[0-9]{4}-[0-9]{2}$
+        byProfile:
+          type: array
+          items:
+            type: object
+            required:
+              - taxComponent
+              - taxCategoryCode
+              - ratePercent
+              - salesValue
+              - tax
+            properties:
+              taxProfileCode:
+                oneOf:
+                  - type: string
+                  - type: "null"
+              taxComponent:
+                type: string
+                enum:
+                  - VAT
+                  - SD
+              taxCategoryCode:
+                type: string
+              ratePercent:
+                $ref: ./common.yaml#/components/schemas/Percent
+              salesValue:
+                $ref: ./common.yaml#/components/schemas/Money
+              tax:
+                $ref: ./common.yaml#/components/schemas/Money
+        invoiceRanges:
+          type: array
+          items:
+            type: object
+            required:
+              - seriesId
+              - prefix
+              - fromNo
+              - toNo
+              - count
+            properties:
+              seriesId:
+                $ref: ./common.yaml#/components/schemas/Uuid
+              prefix:
+                type: string
+              fromNo:
+                type: string
+              toNo:
+                type: string
+              count:
+                type: integer
+              exceptions:
+                type: integer
+                description: Open number exceptions in the range.
+        creditNotes:
+          type: object
+          required:
+            - count
+            - valueExclVat
+            - vat
+            - sd
+          properties:
+            count:
+              type: integer
+            valueExclVat:
+              $ref: ./common.yaml#/components/schemas/Money
+            vat:
+              $ref: ./common.yaml#/components/schemas/Money
+            sd:
+              $ref: ./common.yaml#/components/schemas/Money
+        totals:
+          type: object
+          required:
+            - salesValue
+            - vat
+            - sd
+          properties:
+            salesValue:
+              $ref: ./common.yaml#/components/schemas/Money
+            vat:
+              $ref: ./common.yaml#/components/schemas/Money
+            sd:
+              $ref: ./common.yaml#/components/schemas/Money
+        meta:
+          $ref: "#/components/schemas/ReportMeta"
+    TaxDocument:
+      type: object
+      required:
+        - documentType
+        - documentId
+        - issuedAt
+        - businessDate
+        - valueExclVat
+        - vat
+        - sd
+        - totalInclVat
+      properties:
+        documentType:
+          type: string
+          enum:
+            - INVOICE
+            - CREDIT_NOTE
+        documentId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        documentNo:
+          oneOf:
+            - type: string
+            - type: "null"
+        seriesId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        issuedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        businessDate: *a1
+        valueExclVat:
+          $ref: ./common.yaml#/components/schemas/Money
+        vat:
+          $ref: ./common.yaml#/components/schemas/Money
+        sd:
+          $ref: ./common.yaml#/components/schemas/Money
+        totalInclVat:
+          $ref: ./common.yaml#/components/schemas/Money
+        hasBuyerBin:
+          type: boolean
+        refInvoiceNo:
+          oneOf:
+            - type: string
+              description: "Credit notes: invoice they correct."
+            - type: "null"
+        isNumberConflict:
+          type: boolean
+    ShiftReportRow:
+      type: object
+      description: "FR-RPT-007: same figures as X/Z across shifts and dates."
+      required:
+        - shiftId
+        - registerId
+        - cashierUserId
+        - openedAt
+        - status
+        - totals
+      properties:
+        shiftId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        registerId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        registerCode:
+          type: string
+        cashierUserId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        cashierName:
+          type: string
+        businessDate: *a1
+        openedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        closedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        status:
+          type: string
+        zNo:
+          oneOf:
+            - type: integer
+            - type: "null"
+        totals:
+          $ref: ./csh.yaml#/components/schemas/ShiftTotals
+        varianceApprovedByUserId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+    DashboardTile:
+      type: object
+      required:
+        - metricCode
+        - value
+        - asOf
+      properties:
+        metricCode:
+          type: string
+          description: Code of rpt.metric_definition (FR-RPT-011 AC-1).
+        value:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+            - type: number
+        comparison:
+          oneOf:
+            - oneOf:
+                - $ref: ./common.yaml#/components/schemas/Money
+                - type: number
+            - type: "null"
+        asOf:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+          description: Freshest data in the tile (FR-RPT-011 AC-2).
+    OwnerDashboard:
+      type: object
+      required:
+        - businessDate
+        - tiles
+        - freshness
+      properties:
+        businessDate: *a1
+        tiles:
+          type: array
+          items:
+            $ref: "#/components/schemas/DashboardTile"
+        byBranch:
+          type: array
+          items:
+            type: object
+            required:
+              - branchId
+              - tiles
+            properties:
+              branchId:
+                $ref: ./common.yaml#/components/schemas/Uuid
+              tiles:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DashboardTile"
+        freshness:
+          type: array
+          items:
+            $ref: "#/components/schemas/Freshness"
+    MetricDefinition:
+      type: object
+      description: Published, versioned metric definition (FR-RPT-014).
+      required:
+        - code
+        - version
+        - name
+        - definition
+        - effectiveFrom
+      properties:
+        code:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{1,47}$
+        version:
+          type: integer
+          minimum: 1
+        name: *a2
+        definition: *a2
+        effectiveFrom: *a1
+        changeRef:
+          oneOf:
+            - type: string
+            - type: "null"
+    CreateExportRequest:
+      type: object
+      required:
+        - exportId
+        - reportCode
+        - format
+        - parameters
+      properties:
+        exportId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7.
+        reportCode:
+          type: string
+          enum:
+            - sales_summary
+            - sales_by_channel
+            - product_sales
+            - payments
+            - value_reductions
+            - self_approval_exceptions
+            - vat
+            - tax_documents
+            - shifts
+            - business_day_summary
+            - z_report
+            - audit_log
+        format:
+          type: string
+          enum:
+            - CSV
+            - XLSX
+            - PDF
+        parameters:
+          type: object
+          description: The same query parameters as the interactive report (branchId, from, to, groupBy, …).
+    ExportJob:
+      type: object
+      required:
+        - id
+        - reportCode
+        - format
+        - status
+        - includesPersonalData
+        - requestedAt
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        reportCode:
+          type: string
+        format:
+          type: string
+          enum:
+            - CSV
+            - XLSX
+            - PDF
+        status:
+          type: string
+          enum:
+            - QUEUED
+            - RUNNING
+            - COMPLETED
+            - FAILED
+            - EXPIRED
+        includesPersonalData:
+          type: boolean
+          description: Personal-data columns are included only with customers.data.export (FR-RPT-013 AC-3).
+        rowCount:
+          oneOf:
+            - type: integer
+            - type: "null"
+        error:
+          oneOf:
+            - type: string
+            - type: "null"
+        requestedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        completedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        expiresAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        downloadUrl:
+          oneOf:
+            - type: string
+              description: Short-lived signed URL; present when COMPLETED and not expired.
+              format: uri
+            - type: "null"

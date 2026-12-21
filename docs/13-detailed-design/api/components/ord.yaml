@@ -1,0 +1,2007 @@
+# Schemas, parameters and error codes of ORD/DIN/QR (fork A2b, D-03).
+x-error-codes:
+  - code: ITEM_UNAVAILABLE
+    http: 422
+    meaning: A line's product/variant/modifier is sold out or not in the published catalog; details name the lines; nothing is stored
+    fr:
+      - FR-ORD-003
+      - FR-QR-008
+  - code: MODIFIER_REQUIRED
+    http: 422
+    meaning: A required modifier group (min/max) is not satisfied for a line
+    fr:
+      - FR-ORD-003
+      - FR-QR-007
+  - code: FULFILLMENT_NOT_ALLOWED
+    http: 422
+    meaning: A product is not allowed for the order's fulfillment type
+    fr:
+      - FR-ORD-003
+  - code: MENU_NOT_ACTIVE
+    http: 422
+    meaning: An item's menu schedule is not active now (override with ordering.order.override_schedule)
+    fr:
+      - FR-ORD-003
+  - code: ORDER_PRICE_CHANGED
+    http: 409
+    meaning: The client quote differs from the server price beyond rounding; details carry the server quote to confirm
+    fr:
+      - FR-QR-007
+      - FR-PRC-014
+  - code: ORDER_NOT_DRAFT
+    http: 409
+    meaning: Only a DRAFT (parked) order can be replaced or submitted this way
+    fr:
+      - FR-POS-003
+  - code: ORDER_HAS_PAYMENTS
+    http: 409
+    meaning: The order has captured payments; merge, split or cancel is refused
+    fr:
+      - FR-ORD-014
+  - code: ORDER_NOT_MERGEABLE
+    http: 422
+    meaning: Orders differ in branch, business day, session or fulfillment type, or one is closed
+    fr:
+      - FR-ORD-014
+  - code: ORDER_ACCEPTANCE_NOT_PENDING
+    http: 409
+    meaning: Accept/reject on an order that is not waiting for acceptance
+    fr:
+      - FR-ORD-005
+      - FR-WTR-006
+  - code: CUSTOMER_PHONE_REQUIRED
+    http: 422
+    meaning: Phone orders need a customer phone number
+    fr:
+      - FR-ORD-024
+  - code: CROSS_BRANCH_NOT_ALLOWED
+    http: 422
+    meaning: The target order/session/table belongs to another branch
+    fr:
+      - FR-ORD-013
+  - code: ITEM_ALREADY_SENT
+    http: 409
+    meaning: The item was fired; edit by void and re-add
+    fr:
+      - FR-ORD-008
+  - code: ITEM_ALREADY_SERVED
+    http: 409
+    meaning: A served item cannot be voided; use remake or comp
+    fr:
+      - FR-ORD-009
+      - FR-ORD-026
+  - code: ITEM_BILLED
+    http: 409
+    meaning: The item is on a check with captured payments
+    fr:
+      - FR-ORD-013
+  - code: ITEM_INVOICED
+    http: 409
+    meaning: The item is on an issued invoice; use a refund instead of a comp
+    fr:
+      - FR-ORD-026
+  - code: ITEM_DISCOUNT_ABOVE_LIMIT
+    http: 403
+    meaning: The discount exceeds the role limit (or the reduced offline limit) and no approval token was given
+    fr:
+      - FR-POS-005
+      - FR-PRC-008
+  - code: NOTE_TOO_LONG
+    http: 400
+    meaning: A note exceeds its maximum length (item 200, order 300)
+    fr:
+      - FR-ORD-011
+  - code: INVALID_SEAT
+    http: 422
+    meaning: Seat number is above the session guest count
+    fr:
+      - FR-ORD-012
+  - code: SESSION_NOT_OPEN
+    http: 422
+    meaning: No OPEN dining session for this table and the branch does not auto-open sessions (STAFF_OPENS)
+    fr:
+      - FR-QR-004
+      - FR-DIN-002
+  - code: SESSION_BILL_REQUESTED
+    http: 409
+    meaning: New round on a BILL_REQUESTED session while dining.allow_order_after_bill_request is false
+    fr:
+      - FR-ORD-006
+  - code: SESSION_HAS_BALANCE
+    http: 409
+    meaning: "The session cannot close: not every live item is on a PAID check"
+    fr:
+      - FR-DIN-007
+  - code: SESSION_NOT_EMPTY
+    http: 409
+    meaning: Only a session without live orders can be cancelled
+    fr:
+      - FR-DIN-007
+  - code: TABLE_OCCUPIED
+    http: 409
+    meaning: The table has an OPEN session and share was not confirmed
+    fr:
+      - FR-DIN-002
+      - FR-DIN-004
+  - code: TABLE_SESSION_LIMIT
+    http: 409
+    meaning: The shared table already has dining.max_sessions_per_table sessions
+    fr:
+      - FR-DIN-005
+  - code: TABLE_OUT_OF_SERVICE
+    http: 409
+    meaning: The table is out of service and cannot be seated
+    fr:
+      - FR-DIN-001
+  - code: TABLE_NOT_COMBINABLE
+    http: 422
+    meaning: A table is not combinable or on another floor
+    fr:
+      - FR-DIN-005
+  - code: GUEST_TABLE_TOKEN_INVALID
+    http: 404
+    meaning: "Unknown, tampered or superseded table token: generic 'invalid code' page; the attempt is logged"
+    fr:
+      - FR-QR-001
+  - code: GUEST_PIN_REQUIRED
+    http: 403
+    meaning: The session has a PIN that this browser has not verified
+    fr:
+      - FR-QR-005
+  - code: GUEST_PIN_INVALID
+    http: 422
+    meaning: Wrong session PIN; details carry attempts left
+    fr:
+      - FR-QR-005
+  - code: GUEST_PIN_LOCKED
+    http: 423
+    meaning: "Five wrong PINs: this browser is locked out and the waiter is alerted"
+    fr:
+      - FR-QR-005
+  - code: SERVICE_REQUEST_ALREADY_OPEN
+    http: 409
+    meaning: An OPEN request of this type already exists for the session; details carry its id ('Request already sent')
+    fr:
+      - FR-DIN-008
+components:
+  schemas:
+    OrderStatus:
+      type: string
+      enum:
+        - DRAFT
+        - SUBMITTED
+        - ACCEPTED
+        - IN_PROGRESS
+        - FULFILLED
+        - CLOSED
+        - REJECTED
+        - CANCELLED
+      description: Commercial order status (state-machines §Order).
+    FulfillmentStatus:
+      type: string
+      enum:
+        - PENDING
+        - READY
+        - SERVED
+        - COLLECTED
+        - OUT_FOR_DELIVERY
+        - DELIVERED
+        - DELIVERY_FAILED
+      description: Fulfillment status (state-machines §Order fulfillment).
+    PrepStatus:
+      type: string
+      enum:
+        - PENDING
+        - HELD
+        - FIRED
+        - PREPARING
+        - READY
+        - SERVED
+        - VOIDED
+      description: Item preparation status (state-machines §Order item).
+    KitchenStatus:
+      type: string
+      enum:
+        - NOT_SENT
+        - QUEUED
+        - PREPARING
+        - READY
+      description: Derived, never stored (FR-ORD-023, state-machines §Order kitchen status).
+    SessionStatus:
+      type: string
+      enum:
+        - OPEN
+        - BILL_REQUESTED
+        - SETTLED
+        - CLOSED
+        - CANCELLED
+    ServiceRequestStatus:
+      type: string
+      enum:
+        - OPEN
+        - ACKNOWLEDGED
+        - RESOLVED
+        - CANCELLED
+    ServiceRequestType:
+      type: string
+      pattern: ^[A-Z][A-Z0-9_]{0,31}$
+      description: Configurable list; defaults CALL_WAITER, WATER, CUTLERY, BILL, OTHER (FR-DIN-008).
+      examples:
+        - CALL_WAITER
+    TableDisplayState:
+      type: string
+      enum:
+        - AVAILABLE
+        - OCCUPIED
+        - RESERVED
+        - BILL_REQUESTED
+        - CLEANING
+        - OUT_OF_SERVICE
+      description: Derived in priority order (state-machines §Table display state).
+    ConnectivityMode:
+      type: string
+      enum:
+        - ONLINE
+        - LAN_ONLY
+        - DEVICE_ONLY
+    NumberSource:
+      type: string
+      enum:
+        - CLOUD
+        - LEASE
+        - DEVICE_PREFIX
+    PriceSource:
+      type: string
+      enum:
+        - BASE
+        - PRICE_LIST
+        - EXTERNAL
+        - REMAKE
+    QrMode:
+      type: string
+      enum:
+        - MENU_ONLY
+        - ORDER
+        - PAY
+      description: Branch QR channel mode (channel.qr.mode, FR-QR-003).
+    ReasonInput:
+      type: object
+      required:
+        - reasonCode
+      properties:
+        reasonCode:
+          type: string
+          pattern: ^[A-Z][A-Z0-9_]{1,31}$
+          description: Code from aud.reason_code for the action type; OTHER requires a note.
+        note:
+          type: string
+          maxLength: 200
+    ModifierSelection:
+      type: object
+      required:
+        - modifierId
+        - quantity
+      properties:
+        modifierGroupId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        modifierId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 20
+          default: 1
+    OrderItemInput:
+      type: object
+      required:
+        - itemId
+        - productId
+        - quantity
+      properties:
+        itemId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7 of the new line (ADR-008).
+        productId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        variantId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 999
+          description: Whole units only (Q-120).
+        modifiers:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModifierSelection"
+          maxItems: 30
+        seatNo:
+          type: integer
+          minimum: 0
+          maximum: 99
+          default: 0
+          description: 0 = shared; otherwise 1..guestCount (FR-ORD-012).
+        courseId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        note:
+          type: string
+          maxLength: 200
+          description: Special instruction, rendered as plain text everywhere (FR-ORD-011).
+        isAllergy:
+          type: boolean
+          default: false
+        hold:
+          type: boolean
+          default: false
+          description: Keep the line HELD instead of firing it with the round (FR-ORD-007).
+    ClientQuote:
+      type: object
+      required:
+        - total
+      properties:
+        total:
+          $ref: ./common.yaml#/components/schemas/Money
+        tax:
+          $ref: ./common.yaml#/components/schemas/Money
+        calculatorVersion:
+          type: string
+          pattern: ^[0-9]+\.[0-9]+\.[0-9]+$
+        pricingSnapshotId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        catalogVersionId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+      description: Total the client showed the user. Online, a difference beyond rounding returns 409 ORDER_PRICE_CHANGED with the server quote; an offline replay is accepted with the device snapshot and a PRICE_MISMATCH conflict case (FR-PRC-014, offline-and-sync §5.2).
+    OfflineNumbering:
+      type: object
+      required:
+        - orderNo
+        - numberSource
+      properties:
+        orderNo:
+          type: string
+          pattern: ^[A-Z0-9][A-Z0-9-]{0,15}$
+        orderSeq:
+          type: integer
+          minimum: 0
+        numberSource:
+          $ref: "#/components/schemas/NumberSource"
+          description: LEASE or DEVICE_PREFIX; CLOUD numbers are assigned by the server.
+        numberLeaseId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        pickupToken:
+          type: string
+          pattern: ^[A-Z0-9][A-Z0-9-]{0,11}$
+      description: Only on commands replayed from LAN_ONLY / DEVICE_ONLY (FR-ORD-016, FR-SYN-006).
+    CustomerInput:
+      type: object
+      properties:
+        customerId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        phone:
+          type: string
+          pattern: ^\+?[0-9]{6,15}$
+          description: Required for channel PHONE (FR-ORD-024).
+        name:
+          type: string
+          maxLength: 80
+    SubmitOrderRequest:
+      type: object
+      required:
+        - orderId
+        - channel
+        - fulfillmentType
+        - items
+        - occurredAt
+      properties:
+        orderId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7 (ADR-008).
+        channel:
+          $ref: ./common.yaml#/components/schemas/Channel
+        fulfillmentType:
+          $ref: ./common.yaml#/components/schemas/FulfillmentType
+        diningSessionId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+          description: Required for DINE_IN from WAITER/POS when a session exists; the order becomes the next round (FR-ORD-006, FR-DIN-003).
+        tableId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+          description: "DINE_IN without a session: the server opens one when allowed (FR-DIN-002)."
+        tableTentNo:
+          type: string
+          pattern: ^[A-Za-z0-9-]{1,8}$
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemInput"
+          minItems: 1
+          maxItems: 200
+        note:
+          type: string
+          maxLength: 300
+        packingNote:
+          type: string
+          maxLength: 300
+        promisedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        customer:
+          $ref: "#/components/schemas/CustomerInput"
+        clientQuote:
+          $ref: "#/components/schemas/ClientQuote"
+        scheduleOverride:
+          type: boolean
+          default: false
+          description: Sell outside the menu schedule; needs ordering.order.override_schedule and is audited (FR-ORD-003 AC-4).
+        businessDayId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+          description: Device-held business day for offline replays (offline-and-sync §5.2 rule 5); ignored online.
+        numbering:
+          $ref: "#/components/schemas/OfflineNumbering"
+        connectivityMode:
+          $ref: "#/components/schemas/ConnectivityMode"
+        occurredAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+          description: Device time of the action.
+    SaveDraftRequest:
+      type: object
+      required:
+        - orderId
+        - channel
+        - fulfillmentType
+        - occurredAt
+      properties:
+        orderId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        channel:
+          $ref: ./common.yaml#/components/schemas/Channel
+        fulfillmentType:
+          $ref: ./common.yaml#/components/schemas/FulfillmentType
+        diningSessionId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        tableId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemInput"
+          maxItems: 200
+        note:
+          type: string
+          maxLength: 300
+        customer:
+          $ref: "#/components/schemas/CustomerInput"
+        label:
+          type: string
+          maxLength: 40
+          description: Shown in the parked-orders list (FR-POS-003).
+        occurredAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+      description: Creates or replaces a DRAFT (parked) order. A DRAFT has no number and is not sent to the kitchen.
+    SubmitDraftRequest:
+      type: object
+      required:
+        - occurredAt
+      properties:
+        clientQuote:
+          $ref: "#/components/schemas/ClientQuote"
+        numbering:
+          $ref: "#/components/schemas/OfflineNumbering"
+        connectivityMode:
+          $ref: "#/components/schemas/ConnectivityMode"
+        occurredAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    AddItemsRequest:
+      type: object
+      required:
+        - items
+        - occurredAt
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemInput"
+          minItems: 1
+          maxItems: 200
+        clientQuote:
+          $ref: "#/components/schemas/ClientQuote"
+        occurredAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    UpdateItemRequest:
+      type: object
+      properties:
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 999
+        modifiers:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModifierSelection"
+        note:
+          oneOf:
+            - type: string
+              maxLength: 200
+            - type: "null"
+        isAllergy:
+          type: boolean
+        seatNo:
+          type: integer
+          minimum: 0
+          maximum: 99
+          description: Editable until the line is billed on a check (FR-ORD-012).
+        courseId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+      minProperties: 1
+      description: Quantity, modifiers and course change only while the item is PENDING/HELD (FR-ORD-008); seat and note also after fire.
+    FireItemsRequest:
+      type: object
+      properties:
+        itemIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+          minItems: 1
+        courseId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+          description: Fire every HELD/PENDING item of this course.
+        all:
+          type: boolean
+          description: Fire every HELD/PENDING item of the order.
+      description: Exactly one of itemIds, courseId, all. Firing an already fired item is a no-op success (FR-ORD-007 AC-2).
+    HoldItemsRequest:
+      type: object
+      required:
+        - itemIds
+      properties:
+        itemIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+          minItems: 1
+    ServeItemsRequest:
+      type: object
+      required:
+        - itemIds
+      properties:
+        itemIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+          minItems: 1
+    VoidItemRequest:
+      $ref: "#/components/schemas/ReasonInput"
+      description: PREPARING/READY items need an approval token (FR-ORD-009); FIRED items when ordering.void_fired_requires_approval (default true).
+    RemakeItemRequest:
+      allOf:
+        - $ref: "#/components/schemas/ReasonInput"
+        - type: object
+          required:
+            - newItemId
+          properties:
+            newItemId:
+              $ref: ./common.yaml#/components/schemas/Uuid
+              description: Client id of the new ৳0 REMAKE line.
+    CompItemRequest:
+      allOf:
+        - $ref: "#/components/schemas/ReasonInput"
+        - type: object
+          required:
+            - discountId
+          properties:
+            discountId:
+              $ref: ./common.yaml#/components/schemas/Uuid
+    ItemDiscountRequest:
+      allOf:
+        - $ref: "#/components/schemas/ReasonInput"
+        - type: object
+          required:
+            - discountId
+            - calcMethod
+            - value
+          properties:
+            discountId:
+              $ref: ./common.yaml#/components/schemas/Uuid
+            calcMethod:
+              type: string
+              enum:
+                - PERCENT
+                - FIXED
+            value:
+              type: number
+              minimum: 0
+              description: Percent (e.g. 10) or amount in minor units.
+      description: Manual item discount within the role limit (pricing.max_manual_discount_percent), otherwise with an approval token (FR-POS-005, BR-PRC-013). Order-level discounts belong to the check (bil).
+    RemoveDiscountRequest:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 200
+    CancelOrderRequest:
+      $ref: "#/components/schemas/ReasonInput"
+      description: IN_PROGRESS orders need an approval token (FR-ORD-010 AC-2).
+    RejectOrderRequest:
+      $ref: "#/components/schemas/ReasonInput"
+      description: Reason required; its customer_message is shown to the guest (BR-ORD-011).
+    AcceptOrderRequest:
+      type: object
+      properties:
+        fireNow:
+          type: boolean
+          default: true
+          description: Fire non-held items on acceptance (FR-ORD-005 AC-2).
+    TransferItemsRequest:
+      type: object
+      required:
+        - itemIds
+      properties:
+        itemIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+          minItems: 1
+        targetOrderId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        targetSessionId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+          description: Items become a new round of this session.
+        newOrderId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client id of the round created in the target session.
+      description: Exactly one of targetOrderId, targetSessionId. Same branch only; billed items refuse (FR-ORD-013).
+    MergeOrdersRequest:
+      type: object
+      required:
+        - sourceOrderIds
+      properties:
+        sourceOrderIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+          minItems: 1
+          maxItems: 20
+          description: Orders merged into the path order; each becomes CANCELLED with mergedIntoOrderId (FR-ORD-014 AC-1).
+    SplitOrderRequest:
+      type: object
+      required:
+        - newOrderId
+        - itemIds
+      properties:
+        newOrderId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        itemIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+          minItems: 1
+    AttachCustomerRequest:
+      $ref: "#/components/schemas/CustomerInput"
+    UpdateOrderRequest:
+      type: object
+      properties:
+        note:
+          oneOf:
+            - type: string
+              maxLength: 300
+            - type: "null"
+        packingNote:
+          oneOf:
+            - type: string
+              maxLength: 300
+            - type: "null"
+        tableTentNo:
+          oneOf:
+            - type: string
+              pattern: ^[A-Za-z0-9-]{1,8}$
+            - type: "null"
+        promisedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+      minProperties: 1
+    OrderItemModifier:
+      type: object
+      required:
+        - modifierId
+        - name
+        - quantity
+        - priceDelta
+      properties:
+        modifierId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        modifierGroupId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        quantity:
+          type: integer
+        priceDelta:
+          $ref: ./common.yaml#/components/schemas/Money
+    OrderItemTax:
+      type: object
+      required:
+        - taxType
+        - ratePercent
+        - isInclusive
+        - taxableBase
+        - amount
+      properties:
+        taxType:
+          type: string
+          enum:
+            - VAT
+            - SD
+        ratePercent:
+          $ref: ./common.yaml#/components/schemas/Percent
+        isInclusive:
+          type: boolean
+        taxableBase:
+          $ref: ./common.yaml#/components/schemas/Money
+        amount:
+          $ref: ./common.yaml#/components/schemas/Money
+    OrderItemDiscount:
+      type: object
+      required:
+        - id
+        - kind
+        - calcMethod
+        - amount
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        kind:
+          type: string
+          enum:
+            - MANUAL
+            - COMP
+            - ORDER_ALLOCATION
+            - PROMOTION
+        calcMethod:
+          type: string
+          enum:
+            - PERCENT
+            - FIXED
+        amount:
+          $ref: ./common.yaml#/components/schemas/Money
+        reasonCode:
+          type: string
+        approvalId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+    OrderItem:
+      type: object
+      required:
+        - id
+        - lineNo
+        - productId
+        - name
+        - quantity
+        - unitPrice
+        - gross
+        - net
+        - tax
+        - total
+        - prepStatus
+        - seatNo
+        - sourceChannel
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        lineNo:
+          type: integer
+          minimum: 1
+        productId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        variantId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        sku:
+          type: string
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        variantName:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/I18nText
+            - type: "null"
+        quantity:
+          type: integer
+        unitPrice:
+          $ref: ./common.yaml#/components/schemas/Money
+        modifiersUnit:
+          $ref: ./common.yaml#/components/schemas/Money
+        gross:
+          $ref: ./common.yaml#/components/schemas/Money
+        discount:
+          $ref: ./common.yaml#/components/schemas/Money
+        net:
+          $ref: ./common.yaml#/components/schemas/Money
+        tax:
+          $ref: ./common.yaml#/components/schemas/Money
+        total:
+          $ref: ./common.yaml#/components/schemas/Money
+        priceSource:
+          $ref: "#/components/schemas/PriceSource"
+        taxCategoryCode:
+          type: string
+        courseCode:
+          oneOf:
+            - type: string
+            - type: "null"
+        seatNo:
+          type: integer
+        note:
+          oneOf:
+            - type: string
+            - type: "null"
+        isAllergy:
+          type: boolean
+        prepStatus:
+          $ref: "#/components/schemas/PrepStatus"
+        fireNo:
+          oneOf:
+            - type: integer
+            - type: "null"
+        modifiers:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemModifier"
+        taxes:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemTax"
+        discounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemDiscount"
+        sourceChannel:
+          $ref: ./common.yaml#/components/schemas/Channel
+        sourceDeviceId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        createdByUserId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        isRemake:
+          type: boolean
+        remakeOfItemId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        voidedFromStatus:
+          oneOf:
+            - type: string
+            - type: "null"
+        voidReasonCode:
+          oneOf:
+            - type: string
+            - type: "null"
+        transferredFromOrderId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        occurredAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+      description: Snapshot line (ADR-009). Attribution (sourceChannel, device, user) never changes, also after a transfer (FR-ORD-021).
+    Order:
+      type: object
+      required:
+        - id
+        - branchId
+        - businessDayId
+        - channel
+        - fulfillmentType
+        - status
+        - fulfillmentStatus
+        - kitchenStatus
+        - priceMode
+        - itemsGross
+        - discount
+        - net
+        - tax
+        - total
+        - items
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        businessDayId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        diningSessionId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        sessionRoundNo:
+          oneOf:
+            - type: integer
+            - type: "null"
+        orderNo:
+          oneOf:
+            - type: string
+              description: Display number per branch per business day; null while DRAFT (FR-ORD-016).
+            - type: "null"
+        printedOrderNo:
+          oneOf:
+            - type: string
+              description: Number printed on the ticket when an offline number collided on replay; orderNo then carries the suffixed number (sync protocol §6, NUMBER_COLLISION).
+            - type: "null"
+        numberSource:
+          oneOf:
+            - $ref: "#/components/schemas/NumberSource"
+            - type: "null"
+        pickupToken:
+          oneOf:
+            - type: string
+            - type: "null"
+        channel:
+          $ref: ./common.yaml#/components/schemas/Channel
+        fulfillmentType:
+          $ref: ./common.yaml#/components/schemas/FulfillmentType
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+        fulfillmentStatus:
+          $ref: "#/components/schemas/FulfillmentStatus"
+        kitchenStatus:
+          $ref: "#/components/schemas/KitchenStatus"
+        acceptanceRequired:
+          type: boolean
+        acceptanceReason:
+          oneOf:
+            - type: string
+              enum:
+                - FIRST_QR_ROUND
+                - ACCEPTANCE_MODE_MANUAL
+                - VALUE_CAP
+                - QUANTITY_CAP
+            - type: "null"
+        escalationLevel:
+          type: integer
+          minimum: 0
+          maximum: 3
+        tableId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        tableLabel:
+          oneOf:
+            - type: string
+            - type: "null"
+        tableTentNo:
+          oneOf:
+            - type: string
+            - type: "null"
+        customer:
+          oneOf:
+            - type: object
+              properties:
+                customerId:
+                  oneOf:
+                    - $ref: ./common.yaml#/components/schemas/Uuid
+                    - type: "null"
+                displayName:
+                  type: string
+                maskedPhone:
+                  type: string
+            - type: "null"
+        note:
+          oneOf:
+            - type: string
+            - type: "null"
+        packingNote:
+          oneOf:
+            - type: string
+            - type: "null"
+        promisedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        priceMode:
+          type: string
+          enum:
+            - TAX_EXCLUSIVE
+            - TAX_INCLUSIVE
+        priceChanged:
+          type: boolean
+        itemsGross:
+          $ref: ./common.yaml#/components/schemas/Money
+        discount:
+          $ref: ./common.yaml#/components/schemas/Money
+        net:
+          $ref: ./common.yaml#/components/schemas/Money
+        tax:
+          $ref: ./common.yaml#/components/schemas/Money
+        total:
+          $ref: ./common.yaml#/components/schemas/Money
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItem"
+        rejectReasonCode:
+          oneOf:
+            - type: string
+            - type: "null"
+        cancelReasonCode:
+          oneOf:
+            - type: string
+            - type: "null"
+        mergedIntoOrderId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        connectivityMode:
+          $ref: "#/components/schemas/ConnectivityMode"
+        isTraining:
+          type: boolean
+        submittedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        acceptedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        closedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        occurredAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        version:
+          $ref: ./common.yaml#/components/schemas/Version
+      description: Item totals only; check-level charges, order-level discounts and rounding are on the check (bil). Payment status is derived in bil/pay and is not part of this resource.
+    OrderSummary:
+      type: object
+      required:
+        - id
+        - status
+        - channel
+        - fulfillmentType
+        - total
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        orderNo:
+          oneOf:
+            - type: string
+            - type: "null"
+        pickupToken:
+          oneOf:
+            - type: string
+            - type: "null"
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+        fulfillmentStatus:
+          $ref: "#/components/schemas/FulfillmentStatus"
+        kitchenStatus:
+          $ref: "#/components/schemas/KitchenStatus"
+        channel:
+          $ref: ./common.yaml#/components/schemas/Channel
+        fulfillmentType:
+          $ref: ./common.yaml#/components/schemas/FulfillmentType
+        diningSessionId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        sessionRoundNo:
+          oneOf:
+            - type: integer
+            - type: "null"
+        tableLabel:
+          oneOf:
+            - type: string
+            - type: "null"
+        customerMaskedPhone:
+          oneOf:
+            - type: string
+            - type: "null"
+        label:
+          oneOf:
+            - type: string
+              description: Parked-order label (DRAFT).
+            - type: "null"
+        itemCount:
+          type: integer
+        total:
+          $ref: ./common.yaml#/components/schemas/Money
+        submittedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        occurredAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        version:
+          $ref: ./common.yaml#/components/schemas/Version
+    OrderTimelineEntry:
+      type: object
+      required:
+        - id
+        - eventType
+        - actorKind
+        - occurredAt
+        - recordedAt
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        orderId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        diningSessionId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        eventType:
+          type: string
+          examples:
+            - ordering.item.voided
+        fromStatus:
+          oneOf:
+            - type: string
+            - type: "null"
+        toStatus:
+          oneOf:
+            - type: string
+            - type: "null"
+        actorKind:
+          type: string
+          enum:
+            - USER
+            - GUEST
+            - DEVICE
+            - SYSTEM
+            - INTEGRATION
+        actorUserId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        actorName:
+          oneOf:
+            - type: string
+            - type: "null"
+        deviceId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        deviceLabel:
+          oneOf:
+            - type: string
+            - type: "null"
+        channel:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Channel
+            - type: "null"
+        approvalId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        reasonCode:
+          oneOf:
+            - type: string
+            - type: "null"
+        connectivityMode:
+          oneOf:
+            - $ref: "#/components/schemas/ConnectivityMode"
+            - type: "null"
+        occurredAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+          description: Client time (device clock for offline commands).
+        recordedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+          description: Server receive time; differs from occurredAt for offline commands (FR-ORD-015 AC-2).
+        details:
+          type: object
+      description: Append-only; there is no API to edit or delete entries (FR-ORD-015 AC-3).
+    SessionTable:
+      type: object
+      required:
+        - tableId
+        - label
+        - isPrimary
+      properties:
+        tableId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        label:
+          type: string
+        isPrimary:
+          type: boolean
+        joinedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    DiningSession:
+      type: object
+      required:
+        - id
+        - branchId
+        - status
+        - tables
+        - guestCount
+        - openedVia
+        - openedAt
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        businessDayId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        status:
+          $ref: "#/components/schemas/SessionStatus"
+        shareLabel:
+          oneOf:
+            - type: string
+              pattern: ^[A-Z]$
+              description: A, B, … when several sessions share a table (FR-DIN-005).
+            - type: "null"
+        tables:
+          type: array
+          items:
+            $ref: "#/components/schemas/SessionTable"
+          minItems: 1
+        guestCount:
+          type: integer
+          minimum: 1
+          maximum: 99
+        waiterUserId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        openedVia:
+          type: string
+          enum:
+            - STAFF
+            - QR_AUTO
+            - RESERVATION
+        openedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        pinEnabled:
+          type: boolean
+        rounds:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderSummary"
+        billRequestedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        settledAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        lastActivityAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        isIdle:
+          type: boolean
+          description: No activity beyond the idle threshold (FR-DIN-012, R2 warning).
+        version:
+          $ref: ./common.yaml#/components/schemas/Version
+    OpenSessionRequest:
+      type: object
+      required:
+        - sessionId
+        - tableIds
+        - guestCount
+        - occurredAt
+      properties:
+        sessionId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        tableIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+          minItems: 1
+          maxItems: 8
+          description: First = primary; several = combined tables (FR-DIN-005).
+        guestCount:
+          type: integer
+          minimum: 1
+          maximum: 99
+        waiterUserId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        shareTable:
+          type: boolean
+          default: false
+          description: Open a second session at an occupied shared table, up to dining.max_sessions_per_table.
+        enablePin:
+          type: boolean
+          default: false
+          description: Generate a 4-digit session PIN for QR guests (FR-QR-005).
+        occurredAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    OpenSessionResult:
+      type: object
+      required:
+        - session
+      properties:
+        session:
+          $ref: "#/components/schemas/DiningSession"
+        pin:
+          oneOf:
+            - type: string
+              pattern: ^[0-9]{4}$
+              description: Returned once to the staff device; only its hash is stored.
+            - type: "null"
+    UpdateSessionRequest:
+      type: object
+      properties:
+        guestCount:
+          type: integer
+          minimum: 1
+          maximum: 99
+        enablePin:
+          type: boolean
+      minProperties: 1
+    TransferSessionRequest:
+      type: object
+      required:
+        - toTableId
+      properties:
+        fromTableId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        toTableId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        shareConfirmed:
+          type: boolean
+          default: false
+    CombineTablesRequest:
+      type: object
+      required:
+        - tableIds
+      properties:
+        tableIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+          minItems: 1
+          maxItems: 7
+    ReleaseTableRequest:
+      type: object
+      required:
+        - tableId
+      properties:
+        tableId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+    ReassignWaiterRequest:
+      type: object
+      required:
+        - waiterUserId
+      properties:
+        waiterUserId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+    ReassignSectionRequest:
+      type: object
+      required:
+        - toUserId
+      properties:
+        fromUserId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        toUserId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+    RequestBillRequest:
+      type: object
+      properties:
+        splitPreference:
+          type: string
+          enum:
+            - NONE
+            - SPLIT_EQUALLY
+            - PAY_MY_ITEMS
+          default: NONE
+          description: A note for staff; staff perform the split (FR-QR-011 AC-3).
+        note:
+          type: string
+          maxLength: 100
+    CancelSessionRequest:
+      $ref: "#/components/schemas/ReasonInput"
+      description: Reason required (FR-DIN-007 AC-4).
+    SetTableStateRequest:
+      type: object
+      required:
+        - action
+      properties:
+        action:
+          type: string
+          enum:
+            - MARK_CLEAN
+            - OUT_OF_SERVICE
+            - BACK_IN_SERVICE
+        reason:
+          type: string
+          maxLength: 100
+          description: Required for OUT_OF_SERVICE.
+    FloorTableSession:
+      type: object
+      required:
+        - sessionId
+        - status
+        - guestCount
+        - openedAt
+      properties:
+        sessionId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        shareLabel:
+          oneOf:
+            - type: string
+            - type: "null"
+        status:
+          $ref: "#/components/schemas/SessionStatus"
+        guestCount:
+          type: integer
+        waiterUserId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        openedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        openServiceRequests:
+          type: integer
+        isIdle:
+          type: boolean
+    FloorTable:
+      type: object
+      required:
+        - tableId
+        - label
+        - floorId
+        - capacity
+        - state
+      properties:
+        tableId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        label:
+          type: string
+        floorId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        zoneId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        capacity:
+          type: integer
+        isCombinable:
+          type: boolean
+        shape:
+          type: string
+          enum:
+            - SQUARE
+            - ROUND
+            - RECT
+        posX:
+          type: number
+        posY:
+          type: number
+        state:
+          $ref: "#/components/schemas/TableDisplayState"
+        sessions:
+          type: array
+          items:
+            $ref: "#/components/schemas/FloorTableSession"
+        cleaningSince:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        outOfServiceReason:
+          oneOf:
+            - type: string
+            - type: "null"
+    Floor:
+      type: object
+      required:
+        - branchId
+        - tables
+      properties:
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        floors:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - name
+            properties:
+              id:
+                $ref: ./common.yaml#/components/schemas/Uuid
+              name:
+                $ref: ./common.yaml#/components/schemas/I18nText
+        tables:
+          type: array
+          items:
+            $ref: "#/components/schemas/FloorTable"
+        asOf:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    ServiceRequest:
+      type: object
+      required:
+        - id
+        - diningSessionId
+        - tableId
+        - requestType
+        - status
+        - raisedAt
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        diningSessionId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        tableId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        tableLabel:
+          type: string
+        requestType:
+          $ref: "#/components/schemas/ServiceRequestType"
+        note:
+          oneOf:
+            - type: string
+            - type: "null"
+        status:
+          $ref: "#/components/schemas/ServiceRequestStatus"
+        assignedUserId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        escalationLevel:
+          type: integer
+          minimum: 0
+          maximum: 2
+        raisedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        acknowledgedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        resolvedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        cancelledAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        version:
+          $ref: ./common.yaml#/components/schemas/Version
+    RaiseServiceRequestRequest:
+      type: object
+      required:
+        - serviceRequestId
+        - requestType
+      properties:
+        serviceRequestId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        requestType:
+          $ref: "#/components/schemas/ServiceRequestType"
+        note:
+          type: string
+          maxLength: 100
+    TableQrCode:
+      type: object
+      required:
+        - tableId
+        - tokenVersion
+        - url
+      properties:
+        tableId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        tableLabel:
+          type: string
+        tokenVersion:
+          type: integer
+          minimum: 1
+        url:
+          type: string
+          format: uri
+          description: https://<brand-domain>/t/<signed-token> (FR-QR-001).
+        rotatedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+    PrintQrCodesRequest:
+      type: object
+      required:
+        - tableIds
+        - format
+      properties:
+        tableIds:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Uuid
+          minItems: 1
+          maxItems: 500
+        format:
+          type: string
+          enum:
+            - PDF
+            - PNG
+            - SVG
+        template:
+          type: string
+          enum:
+            - TABLE_TENT
+            - STICKER
+            - PLAIN
+          default: TABLE_TENT
+        language:
+          type: string
+          enum:
+            - en
+            - bn
+            - both
+          default: both
+    FileJob:
+      type: object
+      required:
+        - jobId
+        - status
+      properties:
+        jobId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        status:
+          type: string
+          enum:
+            - QUEUED
+            - READY
+            - FAILED
+        downloadUrl:
+          oneOf:
+            - type: string
+              format: uri
+            - type: "null"
+        expiresAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+    StartGuestSessionRequest:
+      type: object
+      required:
+        - tableToken
+      properties:
+        tableToken:
+          type: string
+          minLength: 20
+          maxLength: 512
+          description: Signed table token from the QR URL (tenant, branch, table, version; HMAC).
+    GuestContext:
+      type: object
+      required:
+        - branchName
+        - tableLabel
+        - qrMode
+        - canOrder
+      properties:
+        brandName:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        branchName:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        tableLabel:
+          type: string
+        qrMode:
+          $ref: "#/components/schemas/QrMode"
+        sessionStatus:
+          oneOf:
+            - $ref: "#/components/schemas/SessionStatus"
+            - type: "null"
+        canOrder:
+          type: boolean
+          description: False in MENU_ONLY, without an OPEN session under STAFF_OPENS, or until the PIN is verified.
+        pinRequired:
+          type: boolean
+        blockedReason:
+          oneOf:
+            - type: string
+              enum:
+                - MENU_ONLY
+                - NO_SESSION
+                - PIN_REQUIRED
+                - SESSION_CLOSED
+                - CHANNEL_UNAVAILABLE
+            - type: "null"
+        priceMode:
+          type: string
+          enum:
+            - TAX_EXCLUSIVE
+            - TAX_INCLUSIVE
+        priceNotice:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/I18nText
+            - type: "null"
+        defaultLanguage:
+          type: string
+          enum:
+            - en
+            - bn
+        tokenExpiresAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+      description: "Guest-safe: no staff names, internal notes or costs."
+    GuestOrderItem:
+      type: object
+      required:
+        - name
+        - quantity
+        - total
+        - status
+      properties:
+        name:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        quantity:
+          type: integer
+        modifiers:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/I18nText
+        note:
+          oneOf:
+            - type: string
+            - type: "null"
+        total:
+          $ref: ./common.yaml#/components/schemas/Money
+        status:
+          type: string
+          enum:
+            - WAITING
+            - PREPARING
+            - READY
+            - SERVED
+            - CANCELLED
+    GuestOrder:
+      type: object
+      required:
+        - orderId
+        - roundNo
+        - status
+        - source
+        - items
+        - total
+      properties:
+        orderId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        roundNo:
+          type: integer
+        orderNo:
+          oneOf:
+            - type: string
+            - type: "null"
+        source:
+          type: string
+          enum:
+            - GUEST
+            - STAFF
+          description: Orders from waiter/POS show as Staff (FR-QR-006 AC-2).
+        status:
+          type: string
+          enum:
+            - WAITING_CONFIRMATION
+            - ACCEPTED
+            - PREPARING
+            - READY
+            - SERVED
+            - REJECTED
+            - CANCELLED
+        rejectMessage:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/I18nText
+            - type: "null"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/GuestOrderItem"
+        total:
+          $ref: ./common.yaml#/components/schemas/Money
+        submittedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    GuestSessionView:
+      type: object
+      required:
+        - context
+        - orders
+      properties:
+        context:
+          $ref: "#/components/schemas/GuestContext"
+        orders:
+          type: array
+          items:
+            $ref: "#/components/schemas/GuestOrder"
+        openServiceRequests:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - requestType
+              - status
+            properties:
+              id:
+                $ref: ./common.yaml#/components/schemas/Uuid
+              requestType:
+                $ref: "#/components/schemas/ServiceRequestType"
+              status:
+                $ref: "#/components/schemas/ServiceRequestStatus"
+        runningTotal:
+          $ref: ./common.yaml#/components/schemas/Money
+    VerifyGuestPinRequest:
+      type: object
+      required:
+        - pin
+      properties:
+        pin:
+          type: string
+          pattern: ^[0-9]{4}$
+    GuestSubmitOrderRequest:
+      type: object
+      required:
+        - orderId
+        - items
+      properties:
+        orderId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemInput"
+          minItems: 1
+          maxItems: 50
+        note:
+          type: string
+          maxLength: 300
+        clientQuote:
+          $ref: "#/components/schemas/ClientQuote"
+    GuestBill:
+      type: object
+      required:
+        - lines
+        - total
+      properties:
+        checks:
+          type: array
+          items:
+            type: object
+            required:
+              - checkId
+              - status
+              - total
+            properties:
+              checkId:
+                $ref: ./common.yaml#/components/schemas/Uuid
+              status:
+                type: string
+              total:
+                $ref: ./common.yaml#/components/schemas/Money
+              paid:
+                $ref: ./common.yaml#/components/schemas/Money
+              balance:
+                $ref: ./common.yaml#/components/schemas/Money
+        lines:
+          type: array
+          items:
+            type: object
+            required:
+              - name
+              - quantity
+              - total
+            properties:
+              name:
+                $ref: ./common.yaml#/components/schemas/I18nText
+              quantity:
+                type: integer
+              total:
+                $ref: ./common.yaml#/components/schemas/Money
+              isComp:
+                type: boolean
+        subtotal:
+          $ref: ./common.yaml#/components/schemas/Money
+        discount:
+          $ref: ./common.yaml#/components/schemas/Money
+        serviceCharge:
+          $ref: ./common.yaml#/components/schemas/Money
+        vat:
+          $ref: ./common.yaml#/components/schemas/Money
+        sd:
+          $ref: ./common.yaml#/components/schemas/Money
+        rounding:
+          $ref: ./common.yaml#/components/schemas/Money
+        total:
+          $ref: ./common.yaml#/components/schemas/Money
+        isProvisional:
+          type: boolean
+          description: "True while no check exists yet: a running total computed server-side (FR-QR-011 AC-1)."
+      description: Read model assembled from bil checks (or a running total). Not a tax invoice.
+    GuestMenu:
+      type: object
+      required:
+        - catalogVersionId
+        - categories
+      properties:
+        catalogVersionId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        qrMode:
+          $ref: "#/components/schemas/QrMode"
+        priceNotice:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/I18nText
+            - type: "null"
+        categories:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - name
+              - products
+            properties:
+              id:
+                $ref: ./common.yaml#/components/schemas/Uuid
+              name:
+                $ref: ./common.yaml#/components/schemas/I18nText
+              products:
+                type: array
+                items:
+                  type: object
+                  description: Published catalog product projection (cat, D-03 Catalog components), with availability and sold-out state.
+      description: Published catalog version for the branch and channel QR. Cacheable by catalogVersionId (FR-QR-016).
+    OrderList:
+      type: array
+      items:
+        $ref: "#/components/schemas/OrderSummary"
+  parameters:
+    OrderId:
+      name: orderId
+      in: path
+      required: true
+      schema:
+        $ref: ./common.yaml#/components/schemas/Uuid
+    ItemId:
+      name: itemId
+      in: path
+      required: true
+      schema:
+        $ref: ./common.yaml#/components/schemas/Uuid
+    DiscountId:
+      name: discountId
+      in: path
+      required: true
+      schema:
+        $ref: ./common.yaml#/components/schemas/Uuid
+    SessionId:
+      name: sessionId
+      in: path
+      required: true
+      schema:
+        $ref: ./common.yaml#/components/schemas/Uuid
+    TableId:
+      name: tableId
+      in: path
+      required: true
+      schema:
+        $ref: ./common.yaml#/components/schemas/Uuid
+    ZoneId:
+      name: zoneId
+      in: path
+      required: true
+      schema:
+        $ref: ./common.yaml#/components/schemas/Uuid
+    ServiceRequestId:
+      name: requestId
+      in: path
+      required: true
+      schema:
+        $ref: ./common.yaml#/components/schemas/Uuid
+    TableToken:
+      name: tableToken
+      in: path
+      required: true
+      description: Signed table token from the QR URL; grants menu browsing only (BR-QR-001).
+      schema:
+        type: string
+        minLength: 20
+        maxLength: 512
+    BranchIdQuery:
+      name: branchId
+      in: query
+      required: false
+      description: Defaults to the device's branch or the session's selected branch; must be in the user's scope.
+      schema:
+        $ref: ./common.yaml#/components/schemas/Uuid

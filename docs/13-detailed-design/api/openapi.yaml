@@ -75,14 +75,787 @@ components:
       scheme: bearer
       description: Device credential of a paired device (POS, WAITER, KDS, EXPO, ORDER_DISPLAY, KIOSK, EDGE_AGENT). Staff actions on a device add the X-Staff-Session header from PIN login (ADR-012).
     guestSession:
-      type: http
-      scheme: bearer
-      description: Short-lived dining-session guest token for QR ordering, obtained by exchanging the signed table token (FR-QR-005, BR-QR-003).
+      type: apiKey
+      in: cookie
+      name: __Host-guest
+      description: Short-lived dining-session guest token for QR ordering, set as an HttpOnly cookie when the signed table token from the QR is exchanged; never in a URL after that (FR-QR-005 AC-3, BR-QR-003).
     platformSession:
       type: apiKey
       in: cookie
       name: __Host-platform-session
       description: Platform console session (platform staff; MFA required).
 paths:
+  /api/v1/approvals:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1approvals
+  /api/v1/audit-entries:
+    $ref: ./paths/aud.yaml#/~1api~1v1~1audit-entries
+  /api/v1/audit-entries/{entryId}:
+    $ref: ./paths/aud.yaml#/~1api~1v1~1audit-entries~1{entryId}
+  /api/v1/audit-exports:
+    $ref: ./paths/aud.yaml#/~1api~1v1~1audit-exports
+  /api/v1/audit-exports/{exportId}:
+    $ref: ./paths/aud.yaml#/~1api~1v1~1audit-exports~1{exportId}
+  /api/v1/audit/archive-requests:
+    $ref: ./paths/aud.yaml#/~1api~1v1~1audit~1archive-requests
+  /api/v1/audit/retention-policy:
+    $ref: ./paths/aud.yaml#/~1api~1v1~1audit~1retention-policy
+  /api/v1/auth/invitations:accept:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1auth~1invitations:accept
+  /api/v1/auth/login:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1auth~1login
+  /api/v1/auth/logout:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1auth~1logout
+  /api/v1/auth/password-resets:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1auth~1password-resets
+  /api/v1/auth/password-resets:complete:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1auth~1password-resets:complete
+  /api/v1/auth/password:change:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1auth~1password:change
+  /api/v1/auth/pin:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1auth~1pin
+  /api/v1/auth/session:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1auth~1session
+  /api/v1/auth/sessions:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1auth~1sessions
+  /api/v1/auth/sessions:revokeAll:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1auth~1sessions:revokeAll
+  /api/v1/branches:
+    $ref: ./paths/org.yaml#/~1api~1v1~1branches
+  /api/v1/branches/{branchId}:
+    $ref: ./paths/org.yaml#/~1api~1v1~1branches~1{branchId}
+  /api/v1/branches/{branchId}:goLive:
+    $ref: ./paths/org.yaml#/~1api~1v1~1branches~1{branchId}:goLive
+  /api/v1/branches/{branchId}:purgeTrainingData:
+    $ref: ./paths/org.yaml#/~1api~1v1~1branches~1{branchId}:purgeTrainingData
+  /api/v1/branches/{branchId}:returnToTraining:
+    $ref: ./paths/org.yaml#/~1api~1v1~1branches~1{branchId}:returnToTraining
+  /api/v1/branches/{branchId}/brands:
+    $ref: ./paths/org.yaml#/~1api~1v1~1branches~1{branchId}~1brands
+  /api/v1/branches/{branchId}/closures:
+    $ref: ./paths/org.yaml#/~1api~1v1~1branches~1{branchId}~1closures
+  /api/v1/branches/{branchId}/closures/{closureId}:end:
+    $ref: ./paths/org.yaml#/~1api~1v1~1branches~1{branchId}~1closures~1{closureId}:end
+  /api/v1/branches/{branchId}/devices:
+    $ref: ./paths/org.yaml#/~1api~1v1~1branches~1{branchId}~1devices
+  /api/v1/branches/{branchId}/enablement:
+    $ref: ./paths/cfg.yaml#/~1api~1v1~1branches~1{branchId}~1enablement
+  /api/v1/branches/{branchId}/enablement/{featureKey}:
+    $ref: ./paths/cfg.yaml#/~1api~1v1~1branches~1{branchId}~1enablement~1{featureKey}
+  /api/v1/branches/{branchId}/floors:
+    $ref: ./paths/org.yaml#/~1api~1v1~1branches~1{branchId}~1floors
+  /api/v1/branches/{branchId}/go-live-checklist:
+    $ref: ./paths/cfg.yaml#/~1api~1v1~1branches~1{branchId}~1go-live-checklist
+  /api/v1/branches/{branchId}/holidays:
+    $ref: ./paths/org.yaml#/~1api~1v1~1branches~1{branchId}~1holidays
+  /api/v1/branches/{branchId}/holidays/{holidayId}:remove:
+    $ref: ./paths/org.yaml#/~1api~1v1~1branches~1{branchId}~1holidays~1{holidayId}:remove
+  /api/v1/branches/{branchId}/operating-hours:
+    $ref: ./paths/org.yaml#/~1api~1v1~1branches~1{branchId}~1operating-hours
+  /api/v1/branches/{branchId}/printers:
+    $ref: ./paths/org.yaml#/~1api~1v1~1branches~1{branchId}~1printers
+  /api/v1/branches/{branchId}/settings/{settingKey}:
+    $ref: ./paths/cfg.yaml#/~1api~1v1~1branches~1{branchId}~1settings~1{settingKey}
+  /api/v1/branches/{branchId}/stations:
+    $ref: ./paths/org.yaml#/~1api~1v1~1branches~1{branchId}~1stations
+  /api/v1/branches/{branchId}/tables:
+    $ref: ./paths/org.yaml#/~1api~1v1~1branches~1{branchId}~1tables
+  /api/v1/brands:
+    $ref: ./paths/org.yaml#/~1api~1v1~1brands
+  /api/v1/brands/{brandId}:
+    $ref: ./paths/org.yaml#/~1api~1v1~1brands~1{brandId}
+  /api/v1/brands/{brandId}:archive:
+    $ref: ./paths/org.yaml#/~1api~1v1~1brands~1{brandId}:archive
+  /api/v1/brands/{brandId}/theme:
+    $ref: ./paths/org.yaml#/~1api~1v1~1brands~1{brandId}~1theme
+  /api/v1/business-days:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1business-days
+  /api/v1/business-days/{businessDayId}:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1business-days~1{businessDayId}
+  /api/v1/business-days/{businessDayId}:cancelClose:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1business-days~1{businessDayId}:cancelClose
+  /api/v1/business-days/{businessDayId}:close:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1business-days~1{businessDayId}:close
+  /api/v1/business-days/{businessDayId}:startClose:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1business-days~1{businessDayId}:startClose
+  /api/v1/business-days/{businessDayId}/carry-overs:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1business-days~1{businessDayId}~1carry-overs
+  /api/v1/business-days/{businessDayId}/close-readiness:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1business-days~1{businessDayId}~1close-readiness
+  /api/v1/business-days/{businessDayId}/summary:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1business-days~1{businessDayId}~1summary
+  /api/v1/catalog/branches/{branchId}/station-routing:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1branches~1{branchId}~1station-routing
+  /api/v1/catalog/categories:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1categories
+  /api/v1/catalog/categories/{categoryId}:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1categories~1{categoryId}
+  /api/v1/catalog/categories/{categoryId}:archive:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1categories~1{categoryId}:archive
+  /api/v1/catalog/courses:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1courses
+  /api/v1/catalog/menus:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1menus
+  /api/v1/catalog/menus/{menuId}:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1menus~1{menuId}
+  /api/v1/catalog/menus/{menuId}:archive:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1menus~1{menuId}:archive
+  /api/v1/catalog/modifier-groups:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1modifier-groups
+  /api/v1/catalog/modifier-groups/{modifierGroupId}:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1modifier-groups~1{modifierGroupId}
+  /api/v1/catalog/modifier-groups/{modifierGroupId}:archive:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1modifier-groups~1{modifierGroupId}:archive
+  /api/v1/catalog/modifier-groups/{modifierGroupId}/modifiers:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1modifier-groups~1{modifierGroupId}~1modifiers
+  /api/v1/catalog/modifier-groups/{modifierGroupId}/modifiers/{modifierId}:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1modifier-groups~1{modifierGroupId}~1modifiers~1{modifierId}
+  /api/v1/catalog/modifier-groups/{modifierGroupId}/modifiers/{modifierId}:archive:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1modifier-groups~1{modifierGroupId}~1modifiers~1{modifierId}:archive
+  /api/v1/catalog/products:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1products
+  /api/v1/catalog/products/{productId}:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1products~1{productId}
+  /api/v1/catalog/products/{productId}:archive:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1products~1{productId}:archive
+  /api/v1/catalog/products/{productId}/images:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1products~1{productId}~1images
+  /api/v1/catalog/products/{productId}/variants:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1products~1{productId}~1variants
+  /api/v1/catalog/products/{productId}/variants/{variantId}:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1products~1{productId}~1variants~1{variantId}
+  /api/v1/catalog/products/{productId}/variants/{variantId}:archive:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1products~1{productId}~1variants~1{variantId}:archive
+  /api/v1/catalog/publications:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1publications
+  /api/v1/catalog/publications:validate:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1publications:validate
+  /api/v1/catalog/publications/{publicationId}:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1publications~1{publicationId}
+  /api/v1/catalog/publications/{publicationId}:cancel:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1publications~1{publicationId}:cancel
+  /api/v1/catalog/sold-out:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1sold-out
+  /api/v1/catalog/sold-out:set:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1sold-out:set
+  /api/v1/catalog/tags:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1tags
+  /api/v1/catalog/tags/{tagId}:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1tags~1{tagId}
+  /api/v1/catalog/tags/{tagId}:archive:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1tags~1{tagId}:archive
+  /api/v1/catalog/versions:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1versions
+  /api/v1/catalog/versions/{versionId}:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1versions~1{versionId}
+  /api/v1/catalog/versions/{versionId}:rollback:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1catalog~1versions~1{versionId}:rollback
+  /api/v1/checks:
+    $ref: ./paths/bil.yaml#/~1api~1v1~1checks
+  /api/v1/checks:merge:
+    $ref: ./paths/bil.yaml#/~1api~1v1~1checks:merge
+  /api/v1/checks/{checkId}:
+    $ref: ./paths/bil.yaml#/~1api~1v1~1checks~1{checkId}
+  /api/v1/checks/{checkId}:allocateItems:
+    $ref: ./paths/bil.yaml#/~1api~1v1~1checks~1{checkId}:allocateItems
+  /api/v1/checks/{checkId}:split:
+    $ref: ./paths/bil.yaml#/~1api~1v1~1checks~1{checkId}:split
+  /api/v1/checks/{checkId}:void:
+    $ref: ./paths/bil.yaml#/~1api~1v1~1checks~1{checkId}:void
+  /api/v1/checks/{checkId}/buyer:
+    $ref: ./paths/bil.yaml#/~1api~1v1~1checks~1{checkId}~1buyer
+  /api/v1/checks/{checkId}/discounts:
+    $ref: ./paths/bil.yaml#/~1api~1v1~1checks~1{checkId}~1discounts
+  /api/v1/checks/{checkId}/discounts/{discountId}:remove:
+    $ref: ./paths/bil.yaml#/~1api~1v1~1checks~1{checkId}~1discounts~1{discountId}:remove
+  /api/v1/checks/{checkId}/payments:
+    $ref: ./paths/pay.yaml#/~1api~1v1~1checks~1{checkId}~1payments
+  /api/v1/checks/{checkId}/pre-bill:print:
+    $ref: ./paths/bil.yaml#/~1api~1v1~1checks~1{checkId}~1pre-bill:print
+  /api/v1/checks/{checkId}/split-tender-plan:
+    $ref: ./paths/bil.yaml#/~1api~1v1~1checks~1{checkId}~1split-tender-plan
+  /api/v1/config/business-templates:
+    $ref: ./paths/cfg.yaml#/~1api~1v1~1config~1business-templates
+  /api/v1/config/dependency-checks:
+    $ref: ./paths/cfg.yaml#/~1api~1v1~1config~1dependency-checks
+  /api/v1/config/drains:
+    $ref: ./paths/cfg.yaml#/~1api~1v1~1config~1drains
+  /api/v1/config/drains/{drainId}:cancel:
+    $ref: ./paths/cfg.yaml#/~1api~1v1~1config~1drains~1{drainId}:cancel
+  /api/v1/config/drains/{drainId}:confirm:
+    $ref: ./paths/cfg.yaml#/~1api~1v1~1config~1drains~1{drainId}:confirm
+  /api/v1/config/effective:
+    $ref: ./paths/cfg.yaml#/~1api~1v1~1config~1effective
+  /api/v1/config/revisions:
+    $ref: ./paths/cfg.yaml#/~1api~1v1~1config~1revisions
+  /api/v1/config/setting-definitions:
+    $ref: ./paths/cfg.yaml#/~1api~1v1~1config~1setting-definitions
+  /api/v1/config/settings/{settingKey}:lock:
+    $ref: ./paths/cfg.yaml#/~1api~1v1~1config~1settings~1{settingKey}:lock
+  /api/v1/config/settings/{settingKey}:rollback:
+    $ref: ./paths/cfg.yaml#/~1api~1v1~1config~1settings~1{settingKey}:rollback
+  /api/v1/config/settings/{settingKey}:unlock:
+    $ref: ./paths/cfg.yaml#/~1api~1v1~1config~1settings~1{settingKey}:unlock
+  /api/v1/config/template-applications:
+    $ref: ./paths/cfg.yaml#/~1api~1v1~1config~1template-applications
+  /api/v1/config/tenant-settings/{settingKey}:
+    $ref: ./paths/cfg.yaml#/~1api~1v1~1config~1tenant-settings~1{settingKey}
+  /api/v1/config/version:
+    $ref: ./paths/cfg.yaml#/~1api~1v1~1config~1version
+  /api/v1/credit-notes:
+    $ref: ./paths/bil.yaml#/~1api~1v1~1credit-notes
+  /api/v1/credit-notes/{creditNoteId}:
+    $ref: ./paths/bil.yaml#/~1api~1v1~1credit-notes~1{creditNoteId}
+  /api/v1/credit-notes/{creditNoteId}:reprint:
+    $ref: ./paths/bil.yaml#/~1api~1v1~1credit-notes~1{creditNoteId}:reprint
+  /api/v1/customers:
+    $ref: ./paths/cus.yaml#/~1api~1v1~1customers
+  /api/v1/customers/{customerId}:
+    $ref: ./paths/cus.yaml#/~1api~1v1~1customers~1{customerId}
+  /api/v1/customers/{customerId}/consents:
+    $ref: ./paths/cus.yaml#/~1api~1v1~1customers~1{customerId}~1consents
+  /api/v1/customers/{customerId}/orders:
+    $ref: ./paths/cus.yaml#/~1api~1v1~1customers~1{customerId}~1orders
+  /api/v1/data-subject-requests:
+    $ref: ./paths/cus.yaml#/~1api~1v1~1data-subject-requests
+  /api/v1/data-subject-requests:erasure:
+    $ref: ./paths/cus.yaml#/~1api~1v1~1data-subject-requests:erasure
+  /api/v1/data-subject-requests:export:
+    $ref: ./paths/cus.yaml#/~1api~1v1~1data-subject-requests:export
+  /api/v1/data-subject-requests/{requestId}:
+    $ref: ./paths/cus.yaml#/~1api~1v1~1data-subject-requests~1{requestId}
+  /api/v1/data-subject-requests/{requestId}:executeErasure:
+    $ref: ./paths/cus.yaml#/~1api~1v1~1data-subject-requests~1{requestId}:executeErasure
+  /api/v1/data-subject-requests/{requestId}:executeExport:
+    $ref: ./paths/cus.yaml#/~1api~1v1~1data-subject-requests~1{requestId}:executeExport
+  /api/v1/data-subject-requests/{requestId}:reject:
+    $ref: ./paths/cus.yaml#/~1api~1v1~1data-subject-requests~1{requestId}:reject
+  /api/v1/data-subject-requests/{requestId}:verify:
+    $ref: ./paths/cus.yaml#/~1api~1v1~1data-subject-requests~1{requestId}:verify
+  /api/v1/device-pairings:
+    $ref: ./paths/org.yaml#/~1api~1v1~1device-pairings
+  /api/v1/devices/{deviceId}:
+    $ref: ./paths/org.yaml#/~1api~1v1~1devices~1{deviceId}
+  /api/v1/devices/{deviceId}:reactivate:
+    $ref: ./paths/org.yaml#/~1api~1v1~1devices~1{deviceId}:reactivate
+  /api/v1/devices/{deviceId}:revoke:
+    $ref: ./paths/org.yaml#/~1api~1v1~1devices~1{deviceId}:revoke
+  /api/v1/devices/{deviceId}:suspend:
+    $ref: ./paths/org.yaml#/~1api~1v1~1devices~1{deviceId}:suspend
+  /api/v1/devices/{deviceId}/pairing-codes:
+    $ref: ./paths/org.yaml#/~1api~1v1~1devices~1{deviceId}~1pairing-codes
+  /api/v1/devices/catalog:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1devices~1catalog
+  /api/v1/devices/config:
+    $ref: ./paths/cfg.yaml#/~1api~1v1~1devices~1config
+  /api/v1/devices/heartbeats:
+    $ref: ./paths/org.yaml#/~1api~1v1~1devices~1heartbeats
+  /api/v1/devices/kds-config:
+    $ref: ./paths/kit.yaml#/~1api~1v1~1devices~1kds-config
+  /api/v1/devices/pricing-snapshot:
+    $ref: ./paths/prc.yaml#/~1api~1v1~1devices~1pricing-snapshot
+  /api/v1/devices/print-jobs:
+    $ref: ./paths/kit.yaml#/~1api~1v1~1devices~1print-jobs
+  /api/v1/devices/print-jobs/{printJobId}:report:
+    $ref: ./paths/kit.yaml#/~1api~1v1~1devices~1print-jobs~1{printJobId}:report
+  /api/v1/devices/profile:
+    $ref: ./paths/org.yaml#/~1api~1v1~1devices~1profile
+  /api/v1/devices/staff:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1devices~1staff
+  /api/v1/devices/user-sessions:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1devices~1user-sessions
+  /api/v1/devices/user-sessions/{sessionId}:end:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1devices~1user-sessions~1{sessionId}:end
+  /api/v1/devices/wipe-confirmations:
+    $ref: ./paths/org.yaml#/~1api~1v1~1devices~1wipe-confirmations
+  /api/v1/dining-sessions:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1dining-sessions
+  /api/v1/dining-sessions/{sessionId}:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1dining-sessions~1{sessionId}
+  /api/v1/dining-sessions/{sessionId}:cancel:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1dining-sessions~1{sessionId}:cancel
+  /api/v1/dining-sessions/{sessionId}:close:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1dining-sessions~1{sessionId}:close
+  /api/v1/dining-sessions/{sessionId}:combine-tables:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1dining-sessions~1{sessionId}:combine-tables
+  /api/v1/dining-sessions/{sessionId}:reassign-waiter:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1dining-sessions~1{sessionId}:reassign-waiter
+  /api/v1/dining-sessions/{sessionId}:release-table:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1dining-sessions~1{sessionId}:release-table
+  /api/v1/dining-sessions/{sessionId}:request-bill:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1dining-sessions~1{sessionId}:request-bill
+  /api/v1/dining-sessions/{sessionId}:revoke-guest-access:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1dining-sessions~1{sessionId}:revoke-guest-access
+  /api/v1/dining-sessions/{sessionId}:transfer:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1dining-sessions~1{sessionId}:transfer
+  /api/v1/discount-reasons:
+    $ref: ./paths/aud.yaml#/~1api~1v1~1discount-reasons
+  /api/v1/discount-reasons/{reasonCodeId}:
+    $ref: ./paths/aud.yaml#/~1api~1v1~1discount-reasons~1{reasonCodeId}
+  /api/v1/discount-reasons/{reasonCodeId}:archive:
+    $ref: ./paths/aud.yaml#/~1api~1v1~1discount-reasons~1{reasonCodeId}:archive
+  /api/v1/document-templates:
+    $ref: ./paths/cfg.yaml#/~1api~1v1~1document-templates
+  /api/v1/document-templates/{templateId}:
+    $ref: ./paths/cfg.yaml#/~1api~1v1~1document-templates~1{templateId}
+  /api/v1/document-templates/{templateId}:archive:
+    $ref: ./paths/cfg.yaml#/~1api~1v1~1document-templates~1{templateId}:archive
+  /api/v1/entitlements:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1entitlements
+  /api/v1/floor:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1floor
+  /api/v1/floor/zones/{zoneId}:reassign-waiter:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1floor~1zones~1{zoneId}:reassign-waiter
+  /api/v1/floors/{floorId}:
+    $ref: ./paths/org.yaml#/~1api~1v1~1floors~1{floorId}
+  /api/v1/floors/{floorId}:archive:
+    $ref: ./paths/org.yaml#/~1api~1v1~1floors~1{floorId}:archive
+  /api/v1/floors/{floorId}/zones:
+    $ref: ./paths/org.yaml#/~1api~1v1~1floors~1{floorId}~1zones
+  /api/v1/guest/bill:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1guest~1bill
+  /api/v1/guest/menu:
+    $ref: ./paths/cat.yaml#/~1api~1v1~1guest~1menu
+  /api/v1/guest/orders:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1guest~1orders
+  /api/v1/guest/service-requests:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1guest~1service-requests
+  /api/v1/guest/service-requests/{requestId}:cancel:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1guest~1service-requests~1{requestId}:cancel
+  /api/v1/guest/session:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1guest~1session
+  /api/v1/guest/session:request-bill:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1guest~1session:request-bill
+  /api/v1/guest/session:verify-pin:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1guest~1session:verify-pin
+  /api/v1/guest/sessions:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1guest~1sessions
   /api/v1/health:
     $ref: ./paths/core.yaml#/~1api~1v1~1health
+  /api/v1/invoice-number-exceptions:
+    $ref: ./paths/bil.yaml#/~1api~1v1~1invoice-number-exceptions
+  /api/v1/invoice-number-exceptions/{exceptionId}:explain:
+    $ref: ./paths/bil.yaml#/~1api~1v1~1invoice-number-exceptions~1{exceptionId}:explain
+  /api/v1/invoice-series:
+    $ref: ./paths/bil.yaml#/~1api~1v1~1invoice-series
+  /api/v1/invoice-series/{seriesId}:startSubSeries:
+    $ref: ./paths/bil.yaml#/~1api~1v1~1invoice-series~1{seriesId}:startSubSeries
+  /api/v1/invoices:
+    $ref: ./paths/bil.yaml#/~1api~1v1~1invoices
+  /api/v1/invoices/{invoiceId}:
+    $ref: ./paths/bil.yaml#/~1api~1v1~1invoices~1{invoiceId}
+  /api/v1/invoices/{invoiceId}:correctBuyer:
+    $ref: ./paths/bil.yaml#/~1api~1v1~1invoices~1{invoiceId}:correctBuyer
+  /api/v1/invoices/{invoiceId}:reprint:
+    $ref: ./paths/bil.yaml#/~1api~1v1~1invoices~1{invoiceId}:reprint
+  /api/v1/invoices/{invoiceId}/refunds:
+    $ref: ./paths/pay.yaml#/~1api~1v1~1invoices~1{invoiceId}~1refunds
+  /api/v1/kitchen/expo:
+    $ref: ./paths/kit.yaml#/~1api~1v1~1kitchen~1expo
+  /api/v1/kitchen/print-jobs:
+    $ref: ./paths/kit.yaml#/~1api~1v1~1kitchen~1print-jobs
+  /api/v1/kitchen/print-jobs/{printJobId}:cancel:
+    $ref: ./paths/kit.yaml#/~1api~1v1~1kitchen~1print-jobs~1{printJobId}:cancel
+  /api/v1/kitchen/print-jobs/{printJobId}:retry:
+    $ref: ./paths/kit.yaml#/~1api~1v1~1kitchen~1print-jobs~1{printJobId}:retry
+  /api/v1/kitchen/tickets:
+    $ref: ./paths/kit.yaml#/~1api~1v1~1kitchen~1tickets
+  /api/v1/kitchen/tickets/{ticketId}:
+    $ref: ./paths/kit.yaml#/~1api~1v1~1kitchen~1tickets~1{ticketId}
+  /api/v1/kitchen/tickets/{ticketId}:acknowledge-changes:
+    $ref: ./paths/kit.yaml#/~1api~1v1~1kitchen~1tickets~1{ticketId}:acknowledge-changes
+  /api/v1/kitchen/tickets/{ticketId}:bump:
+    $ref: ./paths/kit.yaml#/~1api~1v1~1kitchen~1tickets~1{ticketId}:bump
+  /api/v1/kitchen/tickets/{ticketId}:recall:
+    $ref: ./paths/kit.yaml#/~1api~1v1~1kitchen~1tickets~1{ticketId}:recall
+  /api/v1/kitchen/tickets/{ticketId}:reprint:
+    $ref: ./paths/kit.yaml#/~1api~1v1~1kitchen~1tickets~1{ticketId}:reprint
+  /api/v1/kitchen/tickets/{ticketId}/items/{ticketItemId}:bump:
+    $ref: ./paths/kit.yaml#/~1api~1v1~1kitchen~1tickets~1{ticketId}~1items~1{ticketItemId}:bump
+  /api/v1/legal-entities:
+    $ref: ./paths/org.yaml#/~1api~1v1~1legal-entities
+  /api/v1/legal-entities/{legalEntityId}:
+    $ref: ./paths/org.yaml#/~1api~1v1~1legal-entities~1{legalEntityId}
+  /api/v1/legal-entities/{legalEntityId}:archive:
+    $ref: ./paths/org.yaml#/~1api~1v1~1legal-entities~1{legalEntityId}:archive
+  /api/v1/notification-types:
+    $ref: ./paths/ntf.yaml#/~1api~1v1~1notification-types
+  /api/v1/notifications:
+    $ref: ./paths/ntf.yaml#/~1api~1v1~1notifications
+  /api/v1/notifications/{notificationId}:acknowledge:
+    $ref: ./paths/ntf.yaml#/~1api~1v1~1notifications~1{notificationId}:acknowledge
+  /api/v1/notifications/{notificationId}:dismiss:
+    $ref: ./paths/ntf.yaml#/~1api~1v1~1notifications~1{notificationId}:dismiss
+  /api/v1/onboarding:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1onboarding
+  /api/v1/orders:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1orders
+  /api/v1/orders:draft:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1orders:draft
+  /api/v1/orders/{orderId}:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1orders~1{orderId}
+  /api/v1/orders/{orderId}:accept:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1orders~1{orderId}:accept
+  /api/v1/orders/{orderId}:attach-customer:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1orders~1{orderId}:attach-customer
+  /api/v1/orders/{orderId}:cancel:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1orders~1{orderId}:cancel
+  /api/v1/orders/{orderId}:fire:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1orders~1{orderId}:fire
+  /api/v1/orders/{orderId}:hold:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1orders~1{orderId}:hold
+  /api/v1/orders/{orderId}:merge:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1orders~1{orderId}:merge
+  /api/v1/orders/{orderId}:reject:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1orders~1{orderId}:reject
+  /api/v1/orders/{orderId}:serve-items:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1orders~1{orderId}:serve-items
+  /api/v1/orders/{orderId}:split:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1orders~1{orderId}:split
+  /api/v1/orders/{orderId}:submit:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1orders~1{orderId}:submit
+  /api/v1/orders/{orderId}/items:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1orders~1{orderId}~1items
+  /api/v1/orders/{orderId}/items:transfer:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1orders~1{orderId}~1items:transfer
+  /api/v1/orders/{orderId}/items/{itemId}:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1orders~1{orderId}~1items~1{itemId}
+  /api/v1/orders/{orderId}/items/{itemId}:comp:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1orders~1{orderId}~1items~1{itemId}:comp
+  /api/v1/orders/{orderId}/items/{itemId}:remake:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1orders~1{orderId}~1items~1{itemId}:remake
+  /api/v1/orders/{orderId}/items/{itemId}:remove:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1orders~1{orderId}~1items~1{itemId}:remove
+  /api/v1/orders/{orderId}/items/{itemId}:void:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1orders~1{orderId}~1items~1{itemId}:void
+  /api/v1/orders/{orderId}/items/{itemId}/discounts:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1orders~1{orderId}~1items~1{itemId}~1discounts
+  /api/v1/orders/{orderId}/items/{itemId}/discounts/{discountId}:remove:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1orders~1{orderId}~1items~1{itemId}~1discounts~1{discountId}:remove
+  /api/v1/orders/{orderId}/timeline:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1orders~1{orderId}~1timeline
+  /api/v1/payment-methods:
+    $ref: ./paths/pay.yaml#/~1api~1v1~1payment-methods
+  /api/v1/payment-methods/{paymentMethodId}:
+    $ref: ./paths/pay.yaml#/~1api~1v1~1payment-methods~1{paymentMethodId}
+  /api/v1/payment-methods/{paymentMethodId}/branches/{branchId}:
+    $ref: ./paths/pay.yaml#/~1api~1v1~1payment-methods~1{paymentMethodId}~1branches~1{branchId}
+  /api/v1/payments:
+    $ref: ./paths/pay.yaml#/~1api~1v1~1payments
+  /api/v1/payments-to-verify:
+    $ref: ./paths/pay.yaml#/~1api~1v1~1payments-to-verify
+  /api/v1/payments/{paymentId}:
+    $ref: ./paths/pay.yaml#/~1api~1v1~1payments~1{paymentId}
+  /api/v1/payments/{paymentId}:void:
+    $ref: ./paths/pay.yaml#/~1api~1v1~1payments~1{paymentId}:void
+  /api/v1/payments/{paymentId}/slip:print:
+    $ref: ./paths/pay.yaml#/~1api~1v1~1payments~1{paymentId}~1slip:print
+  /api/v1/payments/{paymentId}/verifications:
+    $ref: ./paths/pay.yaml#/~1api~1v1~1payments~1{paymentId}~1verifications
+  /api/v1/permissions:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1permissions
+  /api/v1/pickups:
+    $ref: ./paths/kit.yaml#/~1api~1v1~1pickups
+  /api/v1/pickups/{pickupId}:
+    $ref: ./paths/kit.yaml#/~1api~1v1~1pickups~1{pickupId}
+  /api/v1/pickups/{pickupId}:collect:
+    $ref: ./paths/kit.yaml#/~1api~1v1~1pickups~1{pickupId}:collect
+  /api/v1/pickups/{pickupId}:hand-over-early:
+    $ref: ./paths/kit.yaml#/~1api~1v1~1pickups~1{pickupId}:hand-over-early
+  /api/v1/platform/audit-entries:
+    $ref: ./paths/aud.yaml#/~1api~1v1~1platform~1audit-entries
+  /api/v1/platform/auth/login:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1auth~1login
+  /api/v1/platform/auth/logout:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1auth~1logout
+  /api/v1/platform/auth/mfa:verify:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1auth~1mfa:verify
+  /api/v1/platform/auth/session:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1auth~1session
+  /api/v1/platform/features:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1features
+  /api/v1/platform/plans:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1plans
+  /api/v1/platform/plans/{planId}/versions:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1plans~1{planId}~1versions
+  /api/v1/platform/plans/{planId}/versions/{versionId}:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1plans~1{planId}~1versions~1{versionId}
+  /api/v1/platform/plans/{planId}/versions/{versionId}:publish:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1plans~1{planId}~1versions~1{versionId}:publish
+  /api/v1/platform/plans/{planId}/versions/{versionId}:retire:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1plans~1{planId}~1versions~1{versionId}:retire
+  /api/v1/platform/settings/{settingKey}:
+    $ref: ./paths/cfg.yaml#/~1api~1v1~1platform~1settings~1{settingKey}
+  /api/v1/platform/support-access-grants:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1support-access-grants
+  /api/v1/platform/support-access-grants/{grantId}:approveEmergency:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1support-access-grants~1{grantId}:approveEmergency
+  /api/v1/platform/support-access-grants/{grantId}:enter:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1support-access-grants~1{grantId}:enter
+  /api/v1/platform/support-access-grants/{grantId}:leave:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1support-access-grants~1{grantId}:leave
+  /api/v1/platform/tenants:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1tenants
+  /api/v1/platform/tenants/{tenantId}:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1tenants~1{tenantId}
+  /api/v1/platform/tenants/{tenantId}:reactivate:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1tenants~1{tenantId}:reactivate
+  /api/v1/platform/tenants/{tenantId}:suspend:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1tenants~1{tenantId}:suspend
+  /api/v1/platform/tenants/{tenantId}/entitlement-overrides:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1tenants~1{tenantId}~1entitlement-overrides
+  /api/v1/platform/tenants/{tenantId}/entitlement-overrides/{overrideId}:revoke:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1tenants~1{tenantId}~1entitlement-overrides~1{overrideId}:revoke
+  /api/v1/platform/tenants/{tenantId}/entitlements:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1tenants~1{tenantId}~1entitlements
+  /api/v1/platform/tenants/{tenantId}/subscription:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1tenants~1{tenantId}~1subscription
+  /api/v1/platform/tenants/{tenantId}/subscription:cancel:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1tenants~1{tenantId}~1subscription:cancel
+  /api/v1/platform/tenants/{tenantId}/support-access-grants:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1tenants~1{tenantId}~1support-access-grants
+  /api/v1/pricing:quote:
+    $ref: ./paths/prc.yaml#/~1api~1v1~1pricing:quote
+  /api/v1/pricing/branches/{branchId}/tax-profiles:
+    $ref: ./paths/prc.yaml#/~1api~1v1~1pricing~1branches~1{branchId}~1tax-profiles
+  /api/v1/pricing/charge-rules:
+    $ref: ./paths/prc.yaml#/~1api~1v1~1pricing~1charge-rules
+  /api/v1/pricing/charge-rules/{chargeRuleId}:
+    $ref: ./paths/prc.yaml#/~1api~1v1~1pricing~1charge-rules~1{chargeRuleId}
+  /api/v1/pricing/charge-rules/{chargeRuleId}:archive:
+    $ref: ./paths/prc.yaml#/~1api~1v1~1pricing~1charge-rules~1{chargeRuleId}:archive
+  /api/v1/pricing/price-lists:
+    $ref: ./paths/prc.yaml#/~1api~1v1~1pricing~1price-lists
+  /api/v1/pricing/price-lists/{priceListId}:
+    $ref: ./paths/prc.yaml#/~1api~1v1~1pricing~1price-lists~1{priceListId}
+  /api/v1/pricing/price-lists/{priceListId}:archive:
+    $ref: ./paths/prc.yaml#/~1api~1v1~1pricing~1price-lists~1{priceListId}:archive
+  /api/v1/pricing/price-lists/{priceListId}/entries:
+    $ref: ./paths/prc.yaml#/~1api~1v1~1pricing~1price-lists~1{priceListId}~1entries
+  /api/v1/pricing/price-lists/{priceListId}/entries:batch:
+    $ref: ./paths/prc.yaml#/~1api~1v1~1pricing~1price-lists~1{priceListId}~1entries:batch
+  /api/v1/pricing/price-mode:
+    $ref: ./paths/prc.yaml#/~1api~1v1~1pricing~1price-mode
+  /api/v1/pricing/price-mode-periods:
+    $ref: ./paths/prc.yaml#/~1api~1v1~1pricing~1price-mode-periods
+  /api/v1/pricing/snapshots:
+    $ref: ./paths/prc.yaml#/~1api~1v1~1pricing~1snapshots
+  /api/v1/pricing/tax-categories:
+    $ref: ./paths/prc.yaml#/~1api~1v1~1pricing~1tax-categories
+  /api/v1/pricing/tax-categories/{taxCategoryId}:
+    $ref: ./paths/prc.yaml#/~1api~1v1~1pricing~1tax-categories~1{taxCategoryId}
+  /api/v1/pricing/tax-categories/{taxCategoryId}:archive:
+    $ref: ./paths/prc.yaml#/~1api~1v1~1pricing~1tax-categories~1{taxCategoryId}:archive
+  /api/v1/pricing/tax-profile-templates:
+    $ref: ./paths/prc.yaml#/~1api~1v1~1pricing~1tax-profile-templates
+  /api/v1/pricing/tax-profiles:
+    $ref: ./paths/prc.yaml#/~1api~1v1~1pricing~1tax-profiles
+  /api/v1/pricing/tax-profiles/{taxProfileId}:
+    $ref: ./paths/prc.yaml#/~1api~1v1~1pricing~1tax-profiles~1{taxProfileId}
+  /api/v1/pricing/tax-profiles/{taxProfileId}/rules:
+    $ref: ./paths/prc.yaml#/~1api~1v1~1pricing~1tax-profiles~1{taxProfileId}~1rules
+  /api/v1/pricing/tax-profiles/{taxProfileId}/rules/{taxRuleId}:
+    $ref: ./paths/prc.yaml#/~1api~1v1~1pricing~1tax-profiles~1{taxProfileId}~1rules~1{taxRuleId}
+  /api/v1/printers/{printerId}:
+    $ref: ./paths/org.yaml#/~1api~1v1~1printers~1{printerId}
+  /api/v1/printers/{printerId}:archive:
+    $ref: ./paths/org.yaml#/~1api~1v1~1printers~1{printerId}:archive
+  /api/v1/printers/{printerId}:testDrawerKick:
+    $ref: ./paths/intg.yaml#/~1api~1v1~1printers~1{printerId}:testDrawerKick
+  /api/v1/printers/{printerId}:testPrint:
+    $ref: ./paths/intg.yaml#/~1api~1v1~1printers~1{printerId}:testPrint
+  /api/v1/qr-codes:print:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1qr-codes:print
+  /api/v1/reason-codes:
+    $ref: ./paths/aud.yaml#/~1api~1v1~1reason-codes
+  /api/v1/reason-codes/{reasonCodeId}:
+    $ref: ./paths/aud.yaml#/~1api~1v1~1reason-codes~1{reasonCodeId}
+  /api/v1/reason-codes/{reasonCodeId}:archive:
+    $ref: ./paths/aud.yaml#/~1api~1v1~1reason-codes~1{reasonCodeId}:archive
+  /api/v1/refunds:
+    $ref: ./paths/pay.yaml#/~1api~1v1~1refunds
+  /api/v1/refunds/{refundId}:
+    $ref: ./paths/pay.yaml#/~1api~1v1~1refunds~1{refundId}
+  /api/v1/refunds/{refundId}:approve:
+    $ref: ./paths/pay.yaml#/~1api~1v1~1refunds~1{refundId}:approve
+  /api/v1/refunds/{refundId}:complete:
+    $ref: ./paths/pay.yaml#/~1api~1v1~1refunds~1{refundId}:complete
+  /api/v1/refunds/{refundId}:reject:
+    $ref: ./paths/pay.yaml#/~1api~1v1~1refunds~1{refundId}:reject
+  /api/v1/registers:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1registers
+  /api/v1/registers/{registerId}:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1registers~1{registerId}
+  /api/v1/registers/{registerId}:archive:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1registers~1{registerId}:archive
+  /api/v1/registers/{registerId}:bind:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1registers~1{registerId}:bind
+  /api/v1/registers/{registerId}:unbind:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1registers~1{registerId}:unbind
+  /api/v1/report-exports:
+    $ref: ./paths/rpt.yaml#/~1api~1v1~1report-exports
+  /api/v1/report-exports/{exportId}:
+    $ref: ./paths/rpt.yaml#/~1api~1v1~1report-exports~1{exportId}
+  /api/v1/reports/dashboard:
+    $ref: ./paths/rpt.yaml#/~1api~1v1~1reports~1dashboard
+  /api/v1/reports/metric-definitions:
+    $ref: ./paths/rpt.yaml#/~1api~1v1~1reports~1metric-definitions
+  /api/v1/reports/payments:
+    $ref: ./paths/rpt.yaml#/~1api~1v1~1reports~1payments
+  /api/v1/reports/product-sales:
+    $ref: ./paths/rpt.yaml#/~1api~1v1~1reports~1product-sales
+  /api/v1/reports/sales-by-channel:
+    $ref: ./paths/rpt.yaml#/~1api~1v1~1reports~1sales-by-channel
+  /api/v1/reports/sales-summary:
+    $ref: ./paths/rpt.yaml#/~1api~1v1~1reports~1sales-summary
+  /api/v1/reports/self-approval-exceptions:
+    $ref: ./paths/rpt.yaml#/~1api~1v1~1reports~1self-approval-exceptions
+  /api/v1/reports/shifts:
+    $ref: ./paths/rpt.yaml#/~1api~1v1~1reports~1shifts
+  /api/v1/reports/tax-documents:
+    $ref: ./paths/rpt.yaml#/~1api~1v1~1reports~1tax-documents
+  /api/v1/reports/value-reductions:
+    $ref: ./paths/rpt.yaml#/~1api~1v1~1reports~1value-reductions
+  /api/v1/reports/vat:
+    $ref: ./paths/rpt.yaml#/~1api~1v1~1reports~1vat
+  /api/v1/role-assignments/{assignmentId}:revoke:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1role-assignments~1{assignmentId}:revoke
+  /api/v1/role-assignments/{assignmentId}/branches:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1role-assignments~1{assignmentId}~1branches
+  /api/v1/role-templates:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1role-templates
+  /api/v1/roles:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1roles
+  /api/v1/roles/{roleId}:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1roles~1{roleId}
+  /api/v1/roles/{roleId}:archive:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1roles~1{roleId}:archive
+  /api/v1/roles/{roleId}/permissions:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1roles~1{roleId}~1permissions
+  /api/v1/service-requests:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1service-requests
+  /api/v1/service-requests/{requestId}:acknowledge:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1service-requests~1{requestId}:acknowledge
+  /api/v1/service-requests/{requestId}:cancel:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1service-requests~1{requestId}:cancel
+  /api/v1/service-requests/{requestId}:resolve:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1service-requests~1{requestId}:resolve
+  /api/v1/shifts:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1shifts
+  /api/v1/shifts/{shiftId}:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1shifts~1{shiftId}
+  /api/v1/shifts/{shiftId}:approveVariance:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1shifts~1{shiftId}:approveVariance
+  /api/v1/shifts/{shiftId}:cancelClose:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1shifts~1{shiftId}:cancelClose
+  /api/v1/shifts/{shiftId}:close:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1shifts~1{shiftId}:close
+  /api/v1/shifts/{shiftId}:startClose:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1shifts~1{shiftId}:startClose
+  /api/v1/shifts/{shiftId}/cash-movements:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1shifts~1{shiftId}~1cash-movements
+  /api/v1/shifts/{shiftId}/cash-movements:correct:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1shifts~1{shiftId}~1cash-movements:correct
+  /api/v1/shifts/{shiftId}/cash-movements:noSale:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1shifts~1{shiftId}~1cash-movements:noSale
+  /api/v1/shifts/{shiftId}/cash-movements:paidIn:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1shifts~1{shiftId}~1cash-movements:paidIn
+  /api/v1/shifts/{shiftId}/cash-movements:paidOut:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1shifts~1{shiftId}~1cash-movements:paidOut
+  /api/v1/shifts/{shiftId}/close-readiness:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1shifts~1{shiftId}~1close-readiness
+  /api/v1/shifts/{shiftId}/x-report:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1shifts~1{shiftId}~1x-report
+  /api/v1/shifts/{shiftId}/z-report:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1shifts~1{shiftId}~1z-report
+  /api/v1/shifts/{shiftId}/z-report:reprint:
+    $ref: ./paths/csh.yaml#/~1api~1v1~1shifts~1{shiftId}~1z-report:reprint
+  /api/v1/station-types:
+    $ref: ./paths/org.yaml#/~1api~1v1~1station-types
+  /api/v1/stations/{stationId}:
+    $ref: ./paths/org.yaml#/~1api~1v1~1stations~1{stationId}
+  /api/v1/stations/{stationId}:archive:
+    $ref: ./paths/org.yaml#/~1api~1v1~1stations~1{stationId}:archive
+  /api/v1/stations/{stationId}/devices:
+    $ref: ./paths/org.yaml#/~1api~1v1~1stations~1{stationId}~1devices
+  /api/v1/support-access-grants:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1support-access-grants
+  /api/v1/support-access-grants/{grantId}:approve:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1support-access-grants~1{grantId}:approve
+  /api/v1/support-access-grants/{grantId}:reject:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1support-access-grants~1{grantId}:reject
+  /api/v1/support-access-grants/{grantId}:revoke:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1support-access-grants~1{grantId}:revoke
+  /api/v1/sync/agent/certificate:
+    $ref: ./paths/syn.yaml#/~1api~1v1~1sync~1agent~1certificate
+  /api/v1/sync/agent/certificate:request:
+    $ref: ./paths/syn.yaml#/~1api~1v1~1sync~1agent~1certificate:request
+  /api/v1/sync/agent/telemetry:
+    $ref: ./paths/syn.yaml#/~1api~1v1~1sync~1agent~1telemetry
+  /api/v1/sync/agent/update:
+    $ref: ./paths/syn.yaml#/~1api~1v1~1sync~1agent~1update
+  /api/v1/sync/agent/updates/{agentUpdateId}:report:
+    $ref: ./paths/syn.yaml#/~1api~1v1~1sync~1agent~1updates~1{agentUpdateId}:report
+  /api/v1/sync/agents/{edgeAgentId}/updates:
+    $ref: ./paths/syn.yaml#/~1api~1v1~1sync~1agents~1{edgeAgentId}~1updates
+  /api/v1/sync/branches/{branchId}/status:
+    $ref: ./paths/syn.yaml#/~1api~1v1~1sync~1branches~1{branchId}~1status
+  /api/v1/sync/commands:upload:
+    $ref: ./paths/syn.yaml#/~1api~1v1~1sync~1commands:upload
+  /api/v1/sync/conflicts:
+    $ref: ./paths/syn.yaml#/~1api~1v1~1sync~1conflicts
+  /api/v1/sync/conflicts:acknowledge:
+    $ref: ./paths/syn.yaml#/~1api~1v1~1sync~1conflicts:acknowledge
+  /api/v1/sync/conflicts/{conflictCaseId}:
+    $ref: ./paths/syn.yaml#/~1api~1v1~1sync~1conflicts~1{conflictCaseId}
+  /api/v1/sync/conflicts/{conflictCaseId}:resolve:
+    $ref: ./paths/syn.yaml#/~1api~1v1~1sync~1conflicts~1{conflictCaseId}:resolve
+  /api/v1/sync/invoice-counters:report:
+    $ref: ./paths/syn.yaml#/~1api~1v1~1sync~1invoice-counters:report
+  /api/v1/sync/number-leases:
+    $ref: ./paths/syn.yaml#/~1api~1v1~1sync~1number-leases
+  /api/v1/sync/number-leases/{leaseId}:release:
+    $ref: ./paths/syn.yaml#/~1api~1v1~1sync~1number-leases~1{leaseId}:release
+  /api/v1/sync/offline-extensions:
+    $ref: ./paths/syn.yaml#/~1api~1v1~1sync~1offline-extensions
+  /api/v1/sync/registers/{registerId}/invoice-counter:
+    $ref: ./paths/syn.yaml#/~1api~1v1~1sync~1registers~1{registerId}~1invoice-counter
+  /api/v1/sync/status:report:
+    $ref: ./paths/syn.yaml#/~1api~1v1~1sync~1status:report
+  /api/v1/sync/streams/{stream}/changes:
+    $ref: ./paths/syn.yaml#/~1api~1v1~1sync~1streams~1{stream}~1changes
+  /api/v1/sync/streams/{stream}/snapshot:
+    $ref: ./paths/syn.yaml#/~1api~1v1~1sync~1streams~1{stream}~1snapshot
+  /api/v1/tables/{tableId}:
+    $ref: ./paths/org.yaml#/~1api~1v1~1tables~1{tableId}
+  /api/v1/tables/{tableId}:archive:
+    $ref: ./paths/org.yaml#/~1api~1v1~1tables~1{tableId}:archive
+  /api/v1/tables/{tableId}:set-state:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1tables~1{tableId}:set-state
+  /api/v1/tables/{tableId}/qr-code:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1tables~1{tableId}~1qr-code
+  /api/v1/tables/{tableId}/qr-code:regenerate:
+    $ref: ./paths/ord.yaml#/~1api~1v1~1tables~1{tableId}~1qr-code:regenerate
+  /api/v1/users:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1users
+  /api/v1/users/{userId}:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1users~1{userId}
+  /api/v1/users/{userId}:deactivate:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1users~1{userId}:deactivate
+  /api/v1/users/{userId}:reactivate:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1users~1{userId}:reactivate
+  /api/v1/users/{userId}/branches:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1users~1{userId}~1branches
+  /api/v1/users/{userId}/invitations:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1users~1{userId}~1invitations
+  /api/v1/users/{userId}/pin:reset:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1users~1{userId}~1pin:reset
+  /api/v1/users/{userId}/role-assignments:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1users~1{userId}~1role-assignments
+  /api/v1/users/{userId}/sessions:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1users~1{userId}~1sessions
+  /api/v1/users/{userId}/sessions:revokeAll:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1users~1{userId}~1sessions:revokeAll
+  /api/v1/zones/{zoneId}:
+    $ref: ./paths/org.yaml#/~1api~1v1~1zones~1{zoneId}
+  /api/v1/zones/{zoneId}:archive:
+    $ref: ./paths/org.yaml#/~1api~1v1~1zones~1{zoneId}:archive

@@ -1,0 +1,688 @@
+# SYN — Offline & sync endpoints (D-03 / D-05). Keys are full paths; build-openapi.mjs wires them into openapi.yaml.
+# Protocol: ../../sync/offline-sync-protocol.md · Components: ../components/syn.yaml · DDL: ../../data-model/sql/070_syn.sql
+# Device/agent endpoints use the deviceToken scheme; the edge agent serves the ones marked x-offline: lan on the LAN too
+# (server https://{agentId}.edge.{platformDomain}), with the same contract.
+
+/api/v1/sync/commands:upload:
+  post:
+    tags: [Sync]
+    operationId: syn_uploadCommands
+    summary: Upload a batch of queued commands (device outbox or edge-agent upstream queue) for ordered, deduplicated replay
+    description: |
+      Replays up to 100 command envelopes (sync/command-envelope.schema.json). The server processes each device's commands in seq order,
+      dedupes by commandId (= Idempotency-Key of the original operation), runs the operation named in `type` with `replayed=true`
+      (authorization as of `createdAt`, device price snapshot wins) and records every command in syn.device_command_log.
+      A batch is never rejected as a whole for business reasons: each command gets its own outcome (offline-sync-protocol §4).
+      In LAN_ONLY the edge agent accepts the same call from devices that return from DEVICE_ONLY.
+    security: [ { deviceToken: [] } ]
+    x-fr-ids: [FR-SYN-003, FR-SYN-004, FR-SYN-008, FR-SYN-009, FR-ORD-002]
+    x-permission: device
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: "../components/common.yaml#/components/parameters/IdempotencyKey"
+      - $ref: "../components/common.yaml#/components/parameters/AppVersion"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../components/syn.yaml#/components/schemas/UploadCommandsRequest" }
+    responses:
+      "200":
+        description: Per-command outcomes (APPLIED, DUPLICATE, APPLIED_WITH_CONFLICT, REJECTED, DEFERRED) and the highest gap-free seq per device.
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "../components/common.yaml#/components/schemas/SuccessEnvelope"
+                - type: object
+                  properties:
+                    data: { $ref: "../components/syn.yaml#/components/schemas/UploadCommandsResult" }
+      "400": { $ref: "../components/errors.yaml#/components/responses/BadRequest" }
+      "401": { $ref: "../components/errors.yaml#/components/responses/Unauthorized" }
+      "403": { $ref: "../components/errors.yaml#/components/responses/Forbidden" }
+      "409": { $ref: "../components/errors.yaml#/components/responses/Conflict" }
+      "426": { $ref: "../components/errors.yaml#/components/responses/UpgradeRequired" }
+      "429": { $ref: "../components/errors.yaml#/components/responses/TooManyRequests" }
+
+/api/v1/sync/streams/{stream}/changes:
+  get:
+    tags: [Sync]
+    operationId: syn_pullChanges
+    summary: Pull the changes of one sync stream since the device's cursor (catch-up and periodic delta sync)
+    description: |
+      Returns changes after `since`, oldest first, in pages (`hasMore`). When `since` is older than the retained history the response is
+      410 SYNC_SNAPSHOT_REQUIRED and the device fetches the snapshot. Called on reconnect, on catalog.version.published /
+      config.settings.changed hints and every 5 min (FR-SYN-010). Served by the edge agent from its cache in LAN_ONLY.
+    security: [ { deviceToken: [] } ]
+    x-fr-ids: [FR-SYN-001, FR-SYN-010]
+    x-permission: device
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: "../components/syn.yaml#/components/parameters/Stream"
+      - $ref: "../components/syn.yaml#/components/parameters/SinceVersion"
+      - $ref: "../components/common.yaml#/components/parameters/Limit"
+      - $ref: "../components/common.yaml#/components/parameters/AppVersion"
+    responses:
+      "200":
+        description: One page of changes.
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "../components/common.yaml#/components/schemas/SuccessEnvelope"
+                - type: object
+                  properties:
+                    data: { $ref: "../components/syn.yaml#/components/schemas/ChangesPage" }
+      "401": { $ref: "../components/errors.yaml#/components/responses/Unauthorized" }
+      "403": { $ref: "../components/errors.yaml#/components/responses/Forbidden" }
+      "404": { $ref: "../components/errors.yaml#/components/responses/NotFound" }
+      "410": { $ref: "../components/errors.yaml#/components/responses/Gone" }
+      "429": { $ref: "../components/errors.yaml#/components/responses/TooManyRequests" }
+
+/api/v1/sync/streams/{stream}/snapshot:
+  get:
+    tags: [Sync]
+    operationId: syn_getSnapshot
+    summary: Full snapshot of one sync stream for the device's branch (first sync, re-pair, or after SYNC_SNAPSHOT_REQUIRED)
+    security: [ { deviceToken: [] } ]
+    x-fr-ids: [FR-SYN-001, FR-SYN-010, FR-SYN-012]
+    x-permission: device
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: "../components/syn.yaml#/components/parameters/Stream"
+      - $ref: "../components/common.yaml#/components/parameters/AppVersion"
+    responses:
+      "200":
+        description: Snapshot with its version and digest.
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "../components/common.yaml#/components/schemas/SuccessEnvelope"
+                - type: object
+                  properties:
+                    data: { $ref: "../components/syn.yaml#/components/schemas/Snapshot" }
+      "401": { $ref: "../components/errors.yaml#/components/responses/Unauthorized" }
+      "403": { $ref: "../components/errors.yaml#/components/responses/Forbidden" }
+      "404": { $ref: "../components/errors.yaml#/components/responses/NotFound" }
+      "429": { $ref: "../components/errors.yaml#/components/responses/TooManyRequests" }
+
+/api/v1/sync/status:report:
+  post:
+    tags: [Sync]
+    operationId: syn_reportSyncStatus
+    summary: Report the device's connectivity mode, outbox backlog, applied stream versions and offline episodes
+    description: |
+      Sent every 60 s while ONLINE, immediately after every mode change, and first thing after reconnect. Updates syn.sync_cursor
+      (forward only), syn.connectivity_episode and the sync dashboard. The edge agent collects reports in LAN_ONLY and forwards them.
+      Liveness itself is the GET /api/v1/health probe; device heartbeat (org.device_status) is owned by ORG.
+    security: [ { deviceToken: [] } ]
+    x-fr-ids: [FR-SYN-002, FR-SYN-010, FR-SYN-011]
+    x-permission: device
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: "../components/common.yaml#/components/parameters/IdempotencyKey"
+      - $ref: "../components/common.yaml#/components/parameters/AppVersion"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../components/syn.yaml#/components/schemas/ReportSyncStatusRequest" }
+    responses:
+      "200":
+        description: Acknowledged; tells the device which streams are stale and whether an update is required.
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "../components/common.yaml#/components/schemas/SuccessEnvelope"
+                - type: object
+                  properties:
+                    data: { $ref: "../components/syn.yaml#/components/schemas/SyncStatusAck" }
+      "400": { $ref: "../components/errors.yaml#/components/responses/BadRequest" }
+      "401": { $ref: "../components/errors.yaml#/components/responses/Unauthorized" }
+      "403": { $ref: "../components/errors.yaml#/components/responses/Forbidden" }
+      "409": { $ref: "../components/errors.yaml#/components/responses/Conflict" }
+      "429": { $ref: "../components/errors.yaml#/components/responses/TooManyRequests" }
+
+/api/v1/sync/invoice-counters:report:
+  post:
+    tags: [Sync]
+    operationId: syn_reportInvoiceCounters
+    summary: Report the last issued invoice sequence per register series (POS device after every issue; edge agent mirror)
+    description: |
+      Maintains syn.invoice_counter_mirror (forward only). The POS sends it after every invoice it issues while ONLINE or LAN_ONLY (the agent
+      keeps the mirror and forwards it); queued in the outbox in DEVICE_ONLY. Any overlap with numbers already held by the cloud opens a
+      NUMBER_COLLISION conflict case (offline-sync-protocol §5.2).
+    security: [ { deviceToken: [] } ]
+    x-fr-ids: [FR-SYN-006, FR-BIL-005]
+    x-permission: device
+    x-idempotent: true
+    x-audited: false
+    x-offline: device
+    parameters:
+      - $ref: "../components/common.yaml#/components/parameters/IdempotencyKey"
+      - $ref: "../components/common.yaml#/components/parameters/AppVersion"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../components/syn.yaml#/components/schemas/ReportInvoiceCountersRequest" }
+    responses:
+      "204": { description: Mirrored. }
+      "400": { $ref: "../components/errors.yaml#/components/responses/BadRequest" }
+      "401": { $ref: "../components/errors.yaml#/components/responses/Unauthorized" }
+      "403": { $ref: "../components/errors.yaml#/components/responses/Forbidden" }
+      "409": { $ref: "../components/errors.yaml#/components/responses/Conflict" }
+
+/api/v1/sync/registers/{registerId}/invoice-counter:
+  get:
+    tags: [Sync]
+    operationId: syn_getInvoiceCounterState
+    summary: Where a register's invoice numbering resumes after re-pair or reset — max(cloud, agent, device) + 1
+    description: FR-SYN-006 AC-5/AC-6. Served by the edge agent from its mirror in LAN_ONLY (agent and device values only).
+    security: [ { deviceToken: [] } ]
+    x-fr-ids: [FR-SYN-006]
+    x-permission: device
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: "../components/syn.yaml#/components/parameters/RegisterId"
+      - $ref: "../components/common.yaml#/components/parameters/AppVersion"
+    responses:
+      "200":
+        description: Counter state of the register's active series.
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "../components/common.yaml#/components/schemas/SuccessEnvelope"
+                - type: object
+                  properties:
+                    data: { $ref: "../components/syn.yaml#/components/schemas/InvoiceCounterState" }
+      "401": { $ref: "../components/errors.yaml#/components/responses/Unauthorized" }
+      "403": { $ref: "../components/errors.yaml#/components/responses/Forbidden" }
+      "404": { $ref: "../components/errors.yaml#/components/responses/NotFound" }
+      "409": { $ref: "../components/errors.yaml#/components/responses/Conflict" }
+
+/api/v1/sync/number-leases:
+  post:
+    tags: [Sync]
+    operationId: syn_allocateNumberLease
+    summary: Lease a block of offline order numbers for a business day (cloud → agent or POS reserve; agent → device sub-lease)
+    description: |
+      The cloud allocates blocks to the edge agent (default 1000) and a DEVICE_ONLY reserve to each POS (default 200) at business-day open
+      and when a block runs below 20 %. In LAN_ONLY the agent allocates sub-leases (default 50) inside its own block and replays them.
+      Order numbers are display/kitchen numbers only, never invoice numbers (BR-ORD-024).
+    security: [ { deviceToken: [] } ]
+    x-fr-ids: [FR-SYN-006, FR-ORD-016]
+    x-permission: device
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: "../components/common.yaml#/components/parameters/IdempotencyKey"
+      - $ref: "../components/common.yaml#/components/parameters/AppVersion"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../components/syn.yaml#/components/schemas/AllocateNumberLeaseRequest" }
+    responses:
+      "201":
+        description: Lease created.
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "../components/common.yaml#/components/schemas/SuccessEnvelope"
+                - type: object
+                  properties:
+                    data: { $ref: "../components/syn.yaml#/components/schemas/NumberLease" }
+      "400": { $ref: "../components/errors.yaml#/components/responses/BadRequest" }
+      "401": { $ref: "../components/errors.yaml#/components/responses/Unauthorized" }
+      "403": { $ref: "../components/errors.yaml#/components/responses/Forbidden" }
+      "409": { $ref: "../components/errors.yaml#/components/responses/Conflict" }
+      "422": { $ref: "../components/errors.yaml#/components/responses/UnprocessableEntity" }
+
+/api/v1/sync/number-leases/{leaseId}:release:
+  post:
+    tags: [Sync]
+    operationId: syn_releaseNumberLease
+    summary: Release (or mark exhausted) an order-number lease; unused numbers are simply never issued (gaps allowed)
+    security: [ { deviceToken: [] } ]
+    x-fr-ids: [FR-SYN-006]
+    x-permission: device
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: "../components/syn.yaml#/components/parameters/LeaseId"
+      - $ref: "../components/common.yaml#/components/parameters/IdempotencyKey"
+      - $ref: "../components/common.yaml#/components/parameters/AppVersion"
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema: { $ref: "../components/syn.yaml#/components/schemas/ReleaseNumberLeaseRequest" }
+    responses:
+      "200":
+        description: Lease released or exhausted.
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "../components/common.yaml#/components/schemas/SuccessEnvelope"
+                - type: object
+                  properties:
+                    data: { $ref: "../components/syn.yaml#/components/schemas/NumberLease" }
+      "401": { $ref: "../components/errors.yaml#/components/responses/Unauthorized" }
+      "403": { $ref: "../components/errors.yaml#/components/responses/Forbidden" }
+      "404": { $ref: "../components/errors.yaml#/components/responses/NotFound" }
+      "409": { $ref: "../components/errors.yaml#/components/responses/Conflict" }
+
+/api/v1/sync/offline-extensions:
+  post:
+    tags: [Sync]
+    operationId: syn_extendOfflineWindow
+    summary: Extend a device's maximum offline duration by up to 24 h with a manager PIN (usually taken offline and replayed)
+    description: |
+      BR-SYN-011. The manager PIN is verified against the cached verifier on the device (or by the agent), producing an approval that travels
+      with the command. Replays are idempotent by extensionId (uq_offline_extension_command), so one extension never applies twice.
+    security: [ { deviceToken: [] } ]
+    x-fr-ids: [FR-SYN-007]
+    x-permission: sync.offline.extend
+    x-idempotent: true
+    x-audited: true
+    x-offline: device
+    parameters:
+      - $ref: "../components/common.yaml#/components/parameters/IdempotencyKey"
+      - $ref: "../components/common.yaml#/components/parameters/AppVersion"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../components/syn.yaml#/components/schemas/ExtendOfflineWindowRequest" }
+    responses:
+      "201":
+        description: Extension recorded.
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "../components/common.yaml#/components/schemas/SuccessEnvelope"
+                - type: object
+                  properties:
+                    data: { $ref: "../components/syn.yaml#/components/schemas/OfflineExtension" }
+      "400": { $ref: "../components/errors.yaml#/components/responses/BadRequest" }
+      "401": { $ref: "../components/errors.yaml#/components/responses/Unauthorized" }
+      "403": { $ref: "../components/errors.yaml#/components/responses/Forbidden" }
+      "422": { $ref: "../components/errors.yaml#/components/responses/UnprocessableEntity" }
+
+/api/v1/sync/conflicts:
+  get:
+    tags: [Sync]
+    operationId: syn_listConflictCases
+    summary: List conflict cases of the review queue (filter by branch, business day, status, kind, severity)
+    security: [ { staffSession: [] }, { deviceToken: [] } ]
+    x-fr-ids: [FR-SYN-009, FR-CSH-008]
+    x-permission: sync.conflict.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - { name: branchId, in: query, required: false, schema: { $ref: "../components/common.yaml#/components/schemas/Uuid" } }
+      - { name: businessDayId, in: query, required: false, schema: { $ref: "../components/common.yaml#/components/schemas/Uuid" } }
+      - { name: status, in: query, required: false, schema: { type: string, enum: [OPEN, RESOLVED] } }
+      - { name: kind, in: query, required: false, schema: { $ref: "../components/syn.yaml#/components/schemas/ConflictKind" } }
+      - { name: severity, in: query, required: false, schema: { type: string, enum: [INFO, REVIEW] } }
+      - $ref: "../components/common.yaml#/components/parameters/Limit"
+      - $ref: "../components/common.yaml#/components/parameters/Cursor"
+    responses:
+      "200":
+        description: A page of conflict cases, newest first.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success, data, meta]
+              properties:
+                success: { type: boolean, const: true }
+                data:
+                  type: array
+                  items: { $ref: "../components/syn.yaml#/components/schemas/ConflictCase" }
+                meta: { $ref: "../components/common.yaml#/components/schemas/PageMeta" }
+      "400": { $ref: "../components/errors.yaml#/components/responses/BadRequest" }
+      "401": { $ref: "../components/errors.yaml#/components/responses/Unauthorized" }
+      "403": { $ref: "../components/errors.yaml#/components/responses/Forbidden" }
+
+/api/v1/sync/conflicts/{conflictCaseId}:
+  get:
+    tags: [Sync]
+    operationId: syn_getConflictCase
+    summary: One conflict case with both versions and the suggested action
+    security: [ { staffSession: [] }, { deviceToken: [] } ]
+    x-fr-ids: [FR-SYN-009]
+    x-permission: sync.conflict.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: "../components/syn.yaml#/components/parameters/ConflictCaseId"
+    responses:
+      "200":
+        description: The conflict case.
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "../components/common.yaml#/components/schemas/SuccessEnvelope"
+                - type: object
+                  properties:
+                    data: { $ref: "../components/syn.yaml#/components/schemas/ConflictCase" }
+      "401": { $ref: "../components/errors.yaml#/components/responses/Unauthorized" }
+      "403": { $ref: "../components/errors.yaml#/components/responses/Forbidden" }
+      "404": { $ref: "../components/errors.yaml#/components/responses/NotFound" }
+
+/api/v1/sync/conflicts/{conflictCaseId}:resolve:
+  post:
+    tags: [Sync]
+    operationId: syn_resolveConflictCase
+    summary: Resolve a conflict case (accept, correct, merge, escalate; INFO cases may be acknowledged) with a note
+    description: |
+      Corrections themselves are normal commands of the owning context (e.g. a void, a payment verification, a session merge); their
+      Idempotency-Key is linked as resolutionCommandId. Resolution is audited (FR-SYN-009 AC-3). Open cases block business-day close (BR-SYN-019).
+    security: [ { staffSession: [] }, { deviceToken: [] } ]
+    x-fr-ids: [FR-SYN-009, FR-AUD-001]
+    x-permission: sync.conflict.resolve
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: "../components/syn.yaml#/components/parameters/ConflictCaseId"
+      - $ref: "../components/common.yaml#/components/parameters/IdempotencyKey"
+      - $ref: "../components/common.yaml#/components/parameters/IfMatch"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../components/syn.yaml#/components/schemas/ResolveConflictCaseRequest" }
+    responses:
+      "200":
+        description: Resolved case.
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "../components/common.yaml#/components/schemas/SuccessEnvelope"
+                - type: object
+                  properties:
+                    data: { $ref: "../components/syn.yaml#/components/schemas/ConflictCase" }
+      "400": { $ref: "../components/errors.yaml#/components/responses/BadRequest" }
+      "401": { $ref: "../components/errors.yaml#/components/responses/Unauthorized" }
+      "403": { $ref: "../components/errors.yaml#/components/responses/Forbidden" }
+      "404": { $ref: "../components/errors.yaml#/components/responses/NotFound" }
+      "409": { $ref: "../components/errors.yaml#/components/responses/Conflict" }
+      "422": { $ref: "../components/errors.yaml#/components/responses/UnprocessableEntity" }
+
+/api/v1/sync/conflicts:acknowledge:
+  post:
+    tags: [Sync]
+    operationId: syn_acknowledgeConflictCases
+    summary: Bulk-acknowledge informational (INFO) conflict cases, e.g. AVAILABILITY_MISMATCH
+    security: [ { staffSession: [] }, { deviceToken: [] } ]
+    x-fr-ids: [FR-SYN-009]
+    x-permission: sync.conflict.resolve
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: "../components/common.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../components/syn.yaml#/components/schemas/AcknowledgeConflictCasesRequest" }
+    responses:
+      "200":
+        description: Count acknowledged and the cases skipped with reasons.
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "../components/common.yaml#/components/schemas/SuccessEnvelope"
+                - type: object
+                  properties:
+                    data: { $ref: "../components/syn.yaml#/components/schemas/AcknowledgeConflictCasesResult" }
+      "400": { $ref: "../components/errors.yaml#/components/responses/BadRequest" }
+      "401": { $ref: "../components/errors.yaml#/components/responses/Unauthorized" }
+      "403": { $ref: "../components/errors.yaml#/components/responses/Forbidden" }
+
+/api/v1/sync/branches/{branchId}/status:
+  get:
+    tags: [Sync]
+    operationId: syn_getBranchSyncStatus
+    summary: Sync dashboard of a branch — agent state, every device's mode, backlog and versions, open conflicts
+    security: [ { staffSession: [] } ]
+    x-fr-ids: [FR-SYN-011]
+    x-permission: sync.status.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: "../components/syn.yaml#/components/parameters/BranchId"
+    responses:
+      "200":
+        description: Branch sync status.
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "../components/common.yaml#/components/schemas/SuccessEnvelope"
+                - type: object
+                  properties:
+                    data: { $ref: "../components/syn.yaml#/components/schemas/BranchSyncStatus" }
+      "401": { $ref: "../components/errors.yaml#/components/responses/Unauthorized" }
+      "403": { $ref: "../components/errors.yaml#/components/responses/Forbidden" }
+      "404": { $ref: "../components/errors.yaml#/components/responses/NotFound" }
+
+/api/v1/sync/agent/telemetry:
+  post:
+    tags: [Sync]
+    operationId: syn_reportAgentTelemetry
+    summary: Edge-agent telemetry every 30 s — mode, upstream queue, replay state, printers, disk, LAN IP, version
+    description: Upserts syn.edge_agent_sync_state; a mode change emits sync.agent.mode_changed; a LAN IP change updates the agent's DNS record.
+    security: [ { deviceToken: [] } ]
+    x-fr-ids: [FR-SYN-004, FR-SYN-011, FR-SYN-012]
+    x-permission: device
+    x-idempotent: true
+    x-audited: false
+    x-offline: online-only
+    parameters:
+      - $ref: "../components/common.yaml#/components/parameters/IdempotencyKey"
+      - $ref: "../components/common.yaml#/components/parameters/AppVersion"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../components/syn.yaml#/components/schemas/AgentTelemetryRequest" }
+    responses:
+      "200":
+        description: Acknowledged, with update and certificate hints.
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "../components/common.yaml#/components/schemas/SuccessEnvelope"
+                - type: object
+                  properties:
+                    data: { $ref: "../components/syn.yaml#/components/schemas/AgentTelemetryAck" }
+      "400": { $ref: "../components/errors.yaml#/components/responses/BadRequest" }
+      "401": { $ref: "../components/errors.yaml#/components/responses/Unauthorized" }
+      "403": { $ref: "../components/errors.yaml#/components/responses/Forbidden" }
+
+/api/v1/sync/agent/certificate:request:
+  post:
+    tags: [Sync]
+    operationId: syn_requestAgentCertificate
+    summary: Submit a CSR; the cloud obtains a publicly trusted certificate for the agent's LAN host via ACME DNS-01
+    description: |
+      The agent generates its key pair locally; only the CSR leaves the agent. The cloud answers the DNS-01 challenge on
+      `_acme-challenge.<agent-id>.edge.<platform-domain>` and stores the issued chain (org.edge_agent certificate fields). NFR-SEC-007, Q-357.
+    security: [ { deviceToken: [] } ]
+    x-fr-ids: [FR-SYN-012, NFR-SEC-007]
+    x-permission: device
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: "../components/common.yaml#/components/parameters/IdempotencyKey"
+      - $ref: "../components/common.yaml#/components/parameters/AppVersion"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../components/syn.yaml#/components/schemas/RequestAgentCertificateRequest" }
+    responses:
+      "202":
+        description: Order accepted; poll GET /api/v1/sync/agent/certificate.
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "../components/common.yaml#/components/schemas/SuccessEnvelope"
+                - type: object
+                  properties:
+                    data: { $ref: "../components/syn.yaml#/components/schemas/AgentCertificate" }
+      "400": { $ref: "../components/errors.yaml#/components/responses/BadRequest" }
+      "401": { $ref: "../components/errors.yaml#/components/responses/Unauthorized" }
+      "403": { $ref: "../components/errors.yaml#/components/responses/Forbidden" }
+      "422": { $ref: "../components/errors.yaml#/components/responses/UnprocessableEntity" }
+
+/api/v1/sync/agent/certificate:
+  get:
+    tags: [Sync]
+    operationId: syn_getAgentCertificate
+    summary: The agent's current certificate chain (PENDING while the ACME order runs)
+    security: [ { deviceToken: [] } ]
+    x-fr-ids: [FR-SYN-012, NFR-SEC-007]
+    x-permission: device
+    x-idempotent: false
+    x-audited: false
+    responses:
+      "200":
+        description: Certificate status and chain.
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "../components/common.yaml#/components/schemas/SuccessEnvelope"
+                - type: object
+                  properties:
+                    data: { $ref: "../components/syn.yaml#/components/schemas/AgentCertificate" }
+      "401": { $ref: "../components/errors.yaml#/components/responses/Unauthorized" }
+      "403": { $ref: "../components/errors.yaml#/components/responses/Forbidden" }
+      "404": { $ref: "../components/errors.yaml#/components/responses/NotFound" }
+
+/api/v1/sync/agent/update:
+  get:
+    tags: [Sync]
+    operationId: syn_getAgentUpdateOffer
+    summary: The signed release this agent should install next, if any (null when up to date)
+    security: [ { deviceToken: [] } ]
+    x-fr-ids: [FR-SYN-012]
+    x-permission: device
+    x-idempotent: false
+    x-audited: false
+    responses:
+      "200":
+        description: Update offer or null.
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "../components/common.yaml#/components/schemas/SuccessEnvelope"
+                - type: object
+                  properties:
+                    data:
+                      oneOf:
+                        - $ref: "../components/syn.yaml#/components/schemas/AgentUpdateOffer"
+                        - type: "null"
+      "401": { $ref: "../components/errors.yaml#/components/responses/Unauthorized" }
+      "403": { $ref: "../components/errors.yaml#/components/responses/Forbidden" }
+
+/api/v1/sync/agent/updates/{agentUpdateId}:report:
+  post:
+    tags: [Sync]
+    operationId: syn_reportAgentUpdateStatus
+    summary: Report progress of an update attempt (DOWNLOADING, APPLYING, SUCCEEDED, ROLLED_BACK, REFUSED)
+    security: [ { deviceToken: [] } ]
+    x-fr-ids: [FR-SYN-012]
+    x-permission: device
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: "../components/syn.yaml#/components/parameters/AgentUpdateId"
+      - $ref: "../components/common.yaml#/components/parameters/IdempotencyKey"
+      - $ref: "../components/common.yaml#/components/parameters/AppVersion"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../components/syn.yaml#/components/schemas/ReportAgentUpdateStatusRequest" }
+    responses:
+      "200":
+        description: Updated attempt.
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "../components/common.yaml#/components/schemas/SuccessEnvelope"
+                - type: object
+                  properties:
+                    data: { $ref: "../components/syn.yaml#/components/schemas/AgentUpdate" }
+      "400": { $ref: "../components/errors.yaml#/components/responses/BadRequest" }
+      "401": { $ref: "../components/errors.yaml#/components/responses/Unauthorized" }
+      "403": { $ref: "../components/errors.yaml#/components/responses/Forbidden" }
+      "404": { $ref: "../components/errors.yaml#/components/responses/NotFound" }
+      "409": { $ref: "../components/errors.yaml#/components/responses/Conflict" }
+
+/api/v1/sync/agents/{edgeAgentId}/updates:
+  post:
+    tags: [Sync]
+    operationId: syn_scheduleAgentUpdate
+    summary: Schedule an edge-agent update to a released version (staged rollout normally schedules automatically)
+    security: [ { staffSession: [] } ]
+    x-fr-ids: [FR-SYN-012]
+    x-permission: sync.edge_agent.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: "../components/syn.yaml#/components/parameters/EdgeAgentId"
+      - $ref: "../components/common.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../components/syn.yaml#/components/schemas/ScheduleAgentUpdateRequest" }
+    responses:
+      "201":
+        description: Update attempt created (PENDING).
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "../components/common.yaml#/components/schemas/SuccessEnvelope"
+                - type: object
+                  properties:
+                    data: { $ref: "../components/syn.yaml#/components/schemas/AgentUpdate" }
+      "400": { $ref: "../components/errors.yaml#/components/responses/BadRequest" }
+      "401": { $ref: "../components/errors.yaml#/components/responses/Unauthorized" }
+      "403": { $ref: "../components/errors.yaml#/components/responses/Forbidden" }
+      "404": { $ref: "../components/errors.yaml#/components/responses/NotFound" }
+      "409": { $ref: "../components/errors.yaml#/components/responses/Conflict" }

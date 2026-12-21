@@ -1,0 +1,695 @@
+# Kitchen (KIT) and takeaway handover (TKW) endpoints — KDS tickets, expo, KDS config, print jobs, pickup tasks (FR-KIT, FR-TKW).
+# Keys are full paths; tools/doc-qa/build-openapi.mjs wires them into openapi.yaml. Components: ../components/kit.yaml.
+/api/v1/kitchen/tickets:
+  get:
+    tags:
+      - Kitchen
+    operationId: kit_listTickets
+    summary: List tickets for a station or the branch (KDS queue)
+    description: |
+      Open tickets by default, oldest first. KDS devices see their bound station(s); expo devices and staff see the branch. Live updates arrive on realtime room t:b:st; changedSince gives a delta after reconnect. Tickets are created only by events (ordering.items.fired / course fired), never through the API (FR-KIT-001, FR-KIT-007, FR-KIT-011).
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-KIT-001
+      - FR-KIT-002
+      - FR-KIT-007
+      - FR-KIT-010
+      - FR-KIT-015
+    x-permission: kitchen.ticket.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/kit.yaml#/components/parameters/BranchIdQuery
+      - $ref: ../components/kit.yaml#/components/parameters/StationIdQuery
+      - $ref: ../components/kit.yaml#/components/parameters/TicketStatusQuery
+      - $ref: ../components/kit.yaml#/components/parameters/ChangedSince
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        $ref: ../components/kit.yaml#/components/responses/TicketListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/kitchen/tickets/{ticketId}:
+  get:
+    tags:
+      - Kitchen
+    operationId: kit_getTicket
+    summary: Get a ticket with its items
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-KIT-002
+    x-permission: kitchen.ticket.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/kit.yaml#/components/parameters/TicketId
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        $ref: ../components/kit.yaml#/components/responses/TicketResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/kitchen/tickets/{ticketId}:bump:
+  post:
+    tags:
+      - Kitchen
+    operationId: kit_bumpTicket
+    summary: Start or bump (done) a whole ticket
+    description: |
+      DONE sets every non-voided item READY and the ticket DONE. A second bump of a DONE ticket returns 200 with the current state and publishes nothing (FR-KIT-003 AC-3). Blocked while a change line awaits acknowledgement (KITCHEN_CHANGE_NOT_ACKNOWLEDGED). Works in LAN_ONLY mode through the branch edge agent (offline-and-sync §3, FR-KIT-015); the command id (Idempotency-Key) dedupes the replay to the cloud (FR-KIT-011).
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-KIT-003
+      - FR-KIT-005
+      - FR-KIT-015
+    x-permission: kitchen.ticket.bump
+    x-idempotent: true
+    x-audited: false
+    x-offline: device
+    parameters:
+      - $ref: ../components/kit.yaml#/components/parameters/TicketId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/kit.yaml#/components/schemas/BumpTicketRequest
+    responses:
+      "200":
+        $ref: ../components/kit.yaml#/components/responses/TicketResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/kitchen/tickets/{ticketId}/items/{ticketItemId}:bump:
+  post:
+    tags:
+      - Kitchen
+    operationId: kit_bumpTicketItem
+    summary: Move one ticket item to PREPARING or READY (or back)
+    description: |
+      FIRED → PREPARING → READY; READY → PREPARING (UNREADY). The ticket becomes IN_PROGRESS with the first started item and DONE when all non-voided items are READY. Repeating the same action is a no-op (FR-KIT-003 AC-3). Works in LAN_ONLY mode through the branch edge agent (offline-and-sync §3, FR-KIT-015); the command id (Idempotency-Key) dedupes the replay to the cloud (FR-KIT-011).
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-KIT-003
+      - FR-KIT-012
+      - FR-KIT-015
+    x-permission: kitchen.ticket.bump
+    x-idempotent: true
+    x-audited: false
+    x-offline: device
+    parameters:
+      - $ref: ../components/kit.yaml#/components/parameters/TicketId
+      - $ref: ../components/kit.yaml#/components/parameters/TicketItemId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/kit.yaml#/components/schemas/BumpTicketItemRequest
+    responses:
+      "200":
+        $ref: ../components/kit.yaml#/components/responses/TicketResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/kitchen/tickets/{ticketId}:recall:
+  post:
+    tags:
+      - Kitchen
+    operationId: kit_recallTicket
+    summary: Recall a bumped ticket
+    description: |
+      DONE → RECALLED → IN_PROGRESS within the recall window (default 30 min); items revert to PREPARING except SERVED ones; the original elapsed time is kept (FR-KIT-004). Works in LAN_ONLY mode through the branch edge agent (offline-and-sync §3, FR-KIT-015); the command id (Idempotency-Key) dedupes the replay to the cloud (FR-KIT-011).
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-KIT-004
+      - FR-KIT-015
+    x-permission: kitchen.ticket.recall
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/kit.yaml#/components/parameters/TicketId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/kit.yaml#/components/schemas/RecallTicketRequest
+    responses:
+      "200":
+        $ref: ../components/kit.yaml#/components/responses/TicketResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/kitchen/tickets/{ticketId}:acknowledge-changes:
+  post:
+    tags:
+      - Kitchen
+    operationId: kit_acknowledgeChanges
+    summary: Acknowledge void/change lines on a ticket
+    description: |
+      Clears the acknowledgement prompt shown for VOID/CHANGE lines (FR-KIT-005 AC-1, BR-KIT-007). Works in LAN_ONLY mode through the branch edge agent (offline-and-sync §3, FR-KIT-015); the command id (Idempotency-Key) dedupes the replay to the cloud (FR-KIT-011).
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-KIT-005
+      - FR-KIT-015
+    x-permission: kitchen.ticket.bump
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/kit.yaml#/components/parameters/TicketId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/kit.yaml#/components/schemas/AcknowledgeChangeRequest
+    responses:
+      "200":
+        $ref: ../components/kit.yaml#/components/responses/TicketResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/kitchen/tickets/{ticketId}:reprint:
+  post:
+    tags:
+      - Kitchen
+    operationId: kit_reprintTicket
+    summary: Reprint the KOT of a ticket
+    description: |
+      Queues a KOT print job with isReprint = true and label REPRINT, with a reason code; audited (FR-KIT-006 AC-3). Through the edge agent in LAN mode.
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-KIT-006
+    x-permission: kitchen.ticket.reprint
+    x-idempotent: true
+    x-audited: true
+    x-offline: lan
+    parameters:
+      - $ref: ../components/kit.yaml#/components/parameters/TicketId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/kit.yaml#/components/schemas/ReprintTicketRequest
+    responses:
+      "202":
+        $ref: ../components/kit.yaml#/components/responses/PrintJobResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/kitchen/expo:
+  get:
+    tags:
+      - Kitchen
+    operationId: kit_getExpoView
+    summary: "Expo view: open orders with per-station progress"
+    description: |
+      An order is ready only when all non-voided items of all stations are READY (FR-KIT-009). Stations without an active KDS or printer are flagged unmonitored (FR-KIT-001 AC-4). Marking items served is ordering's ord_markItemsServed (kitchen.item.mark_served).
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-KIT-009
+      - FR-KIT-001
+      - FR-KIT-010
+      - FR-TKW-001
+    x-permission: kitchen.ticket.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/kit.yaml#/components/parameters/BranchIdQuery
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        $ref: ../components/kit.yaml#/components/responses/ExpoResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/devices/kds-config:
+  get:
+    tags:
+      - Kitchen
+    operationId: kit_getKdsConfig
+    summary: Configuration of the calling KDS/expo device
+    description: |
+      Bound stations, station mode, aging thresholds (kitchen.ticket_aging_thresholds_min), recall window, display language and the edge agent's LAN address. Re-read on config.changed without restart (FR-KIT-010 AC-2).
+    security:
+      - deviceToken: []
+    x-fr-ids:
+      - FR-KIT-010
+      - FR-KIT-002
+      - FR-KIT-004
+      - FR-KIT-006
+      - FR-KIT-007
+      - FR-KIT-015
+    x-permission: device
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    responses:
+      "200":
+        $ref: ../components/kit.yaml#/components/responses/KdsConfigResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/devices/print-jobs:
+  get:
+    tags:
+      - Kitchen
+    operationId: kit_pullPrintJobs
+    summary: "Edge agent: pull queued print jobs with documents"
+    description: |
+      Used by the edge agent spooler (FR-SYN-005) when it is online; in LAN-only mode the agent creates jobs locally from its own queue. Jobs are returned once per dedupeKey unless isReprint (FR-KIT-006).
+    security:
+      - deviceToken: []
+    x-fr-ids:
+      - FR-KIT-006
+      - FR-KIT-005
+    x-permission: device
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/kit.yaml#/components/parameters/PrinterIdQuery
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    responses:
+      "200":
+        $ref: ../components/kit.yaml#/components/responses/DevicePrintJobListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/devices/print-jobs/{printJobId}:report:
+  post:
+    tags:
+      - Kitchen
+    operationId: kit_reportPrintJob
+    summary: "Edge agent: report a print job as SENT, PRINTED or FAILED"
+    description: |
+      FAILED publishes kitchen.print_job.failed (printer alert on POS/KDS, FR-KIT-006 AC-2); the agent retries automatically. Reports are queued by the agent while offline and replayed in order.
+    security:
+      - deviceToken: []
+    x-fr-ids:
+      - FR-KIT-006
+    x-permission: device
+    x-idempotent: true
+    x-audited: false
+    x-offline: device
+    parameters:
+      - $ref: ../components/kit.yaml#/components/parameters/PrintJobId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/kit.yaml#/components/schemas/ReportPrintJobRequest
+    responses:
+      "200":
+        $ref: ../components/kit.yaml#/components/responses/PrintJobResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/kitchen/print-jobs:
+  get:
+    tags:
+      - Kitchen
+    operationId: kit_listPrintJobs
+    summary: List print jobs of a branch (printer alerts)
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-KIT-006
+    x-permission: kitchen.ticket.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/kit.yaml#/components/parameters/BranchIdQuery
+      - $ref: ../components/kit.yaml#/components/parameters/PrinterIdQuery
+      - $ref: ../components/kit.yaml#/components/parameters/PrintJobStatusQuery
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    responses:
+      "200":
+        $ref: ../components/kit.yaml#/components/responses/PrintJobListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/kitchen/print-jobs/{printJobId}:retry:
+  post:
+    tags:
+      - Kitchen
+    operationId: kit_retryPrintJob
+    summary: Re-queue a FAILED print job (optionally to another printer later)
+    description: |
+      Same dedupeKey; not a reprint (FR-KIT-006 AC-2).
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-KIT-006
+    x-permission: kitchen.ticket.reprint
+    x-idempotent: true
+    x-audited: true
+    x-offline: lan
+    parameters:
+      - $ref: ../components/kit.yaml#/components/parameters/PrintJobId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    responses:
+      "200":
+        $ref: ../components/kit.yaml#/components/responses/PrintJobResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/kitchen/print-jobs/{printJobId}:cancel:
+  post:
+    tags:
+      - Kitchen
+    operationId: kit_cancelPrintJob
+    summary: Cancel a queued or failed print job
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-KIT-006
+    x-permission: kitchen.ticket.reprint
+    x-idempotent: true
+    x-audited: true
+    x-offline: lan
+    parameters:
+      - $ref: ../components/kit.yaml#/components/parameters/PrintJobId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    responses:
+      "200":
+        $ref: ../components/kit.yaml#/components/responses/PrintJobResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/pickups:
+  get:
+    tags:
+      - Kitchen
+    operationId: kit_listPickups
+    summary: Pickup queue (all takeaway channels)
+    description: |
+      One queue for POS and expo, ordered by promised time, with channel badge, token and readiness (FR-TKW-001 AC-1, FR-TKW-003 AC-2). Search by token, phone or order number (FR-TKW-006).
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-TKW-001
+      - FR-TKW-002
+      - FR-TKW-003
+      - FR-TKW-006
+    x-permission: fulfillment.pickup.collect
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/kit.yaml#/components/parameters/BranchIdQuery
+      - $ref: ../components/kit.yaml#/components/parameters/PickupStatusQuery
+      - $ref: ../components/kit.yaml#/components/parameters/PickupSearch
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    responses:
+      "200":
+        $ref: ../components/kit.yaml#/components/responses/PickupListResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/pickups/{pickupId}:
+  get:
+    tags:
+      - Kitchen
+    operationId: kit_getPickup
+    summary: Get a pickup task
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-TKW-002
+      - FR-TKW-004
+      - FR-TKW-006
+    x-permission: fulfillment.pickup.collect
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/kit.yaml#/components/parameters/PickupId
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    responses:
+      "200":
+        $ref: ../components/kit.yaml#/components/responses/PickupResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/pickups/{pickupId}:collect:
+  post:
+    tags:
+      - Kitchen
+    operationId: kit_collectPickup
+    summary: Verify and mark an order collected
+    description: |
+      Requires READY (else PICKUP_NOT_READY → use early handover) and balance due 0 (PICKUP_PAYMENT_REQUIRED: the POS opens checkout first, FR-TKW-006 AC-1, FR-TKW-008). A second collect returns PICKUP_ALREADY_COLLECTED with who and when (AC-3). Sets the order's fulfillment status COLLECTED. Works in LAN_ONLY mode through the branch edge agent (offline-and-sync §3, FR-KIT-015); the command id (Idempotency-Key) dedupes the replay to the cloud (FR-KIT-011).
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-TKW-006
+      - FR-TKW-008
+      - FR-TKW-001
+      - FR-KIT-015
+    x-permission: fulfillment.pickup.collect
+    x-idempotent: true
+    x-audited: false
+    x-offline: lan
+    parameters:
+      - $ref: ../components/kit.yaml#/components/parameters/PickupId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/kit.yaml#/components/schemas/CollectPickupRequest
+    responses:
+      "200":
+        $ref: ../components/kit.yaml#/components/responses/PickupResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/pickups/{pickupId}:hand-over-early:
+  post:
+    tags:
+      - Kitchen
+    operationId: kit_handOverEarly
+    summary: Hand over an order before it is READY (audited)
+    description: |
+      Confirmation "hand over early?" with a reason code; audited (FR-TKW-006 AC-2, BR-TKW-003). Payment rules as for collect. Works in LAN_ONLY mode through the branch edge agent (offline-and-sync §3, FR-KIT-015); the command id (Idempotency-Key) dedupes the replay to the cloud (FR-KIT-011).
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-TKW-006
+    x-permission: fulfillment.pickup.early_handover
+    x-idempotent: true
+    x-audited: true
+    x-offline: lan
+    parameters:
+      - $ref: ../components/kit.yaml#/components/parameters/PickupId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/kit.yaml#/components/schemas/EarlyHandoverRequest
+    responses:
+      "200":
+        $ref: ../components/kit.yaml#/components/responses/PickupResponse
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired

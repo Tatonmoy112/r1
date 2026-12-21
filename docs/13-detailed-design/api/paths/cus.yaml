@@ -1,0 +1,681 @@
+# Paths of CUS (D-03, Phase 2 Wave A). Conventions: ../../design-conventions.md §2, ../api-guide.md.
+# Keys are full paths; tools/doc-qa/build-openapi.mjs wires them into openapi.yaml.
+/api/v1/customers:
+  get:
+    tags:
+      - Customers
+    operationId: cus_searchCustomers
+    summary: Find customers by phone or name
+    description: |-
+      Any BD phone format resolves to the same profile (FR-CUS-001 AC-1, FR-POS-008). PII is masked without `customers.profile.view_pii`.
+
+      Context errors: `CUSTOMER_PHONE_INVALID` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-CUS-001
+      - FR-POS-008
+    x-permission: customers.profile.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: phone
+        in: query
+        required: false
+        description: Exact match after E.164 normalization.
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: false
+        description: Name prefix.
+        schema:
+          type: string
+          minLength: 2
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/cus.yaml#/components/schemas/Customer
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+  post:
+    tags:
+      - Customers
+    operationId: cus_createCustomer
+    summary: Create a customer profile (phone is the key)
+    description: |-
+      Creates a minimal profile with optional consent capture (FR-POS-008). A duplicate phone in the tenant is rejected and the existing profile id is returned in the error details (FR-CUS-001 AC-2).
+
+      Context errors: `CUSTOMER_PHONE_INVALID`, `CUSTOMER_PHONE_EXISTS` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-CUS-001
+      - FR-POS-008
+      - FR-CUS-008
+    x-permission: customers.profile.edit
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cus.yaml#/components/schemas/CreateCustomerRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cus.yaml#/components/schemas/Customer
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/customers/{customerId}:
+  get:
+    tags:
+      - Customers
+    operationId: cus_getCustomer
+    summary: Get a customer profile
+    description: Get a customer profile
+    x-fr-ids:
+      - FR-CUS-001
+    x-permission: customers.profile.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/cus.yaml#/components/parameters/CustomerId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cus.yaml#/components/schemas/Customer
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+  patch:
+    tags:
+      - Customers
+    operationId: cus_updateCustomer
+    summary: Update a customer profile
+    description: |-
+      Update a customer profile
+
+      Context errors: `CUSTOMER_PHONE_INVALID`, `CUSTOMER_PHONE_EXISTS`, `CUSTOMER_ANONYMIZED` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-CUS-001
+    x-permission: customers.profile.edit
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/cus.yaml#/components/parameters/CustomerId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cus.yaml#/components/schemas/UpdateCustomerRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cus.yaml#/components/schemas/Customer
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/customers/{customerId}/orders:
+  get:
+    tags:
+      - Customers
+    operationId: cus_listCustomerOrders
+    summary: Customer order history
+    description: Date, branch, channel, total and status with a link to the order (FR-CUS-002).
+    x-fr-ids:
+      - FR-CUS-002
+    x-permission: customers.profile.view_history
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/cus.yaml#/components/parameters/CustomerId
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/cus.yaml#/components/schemas/CustomerOrderSummary
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/customers/{customerId}/consents:
+  get:
+    tags:
+      - Customers
+    operationId: cus_listConsents
+    summary: Consent history of a customer
+    description: Consent history of a customer
+    x-fr-ids:
+      - FR-CUS-008
+    x-permission: customers.profile.view
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/cus.yaml#/components/parameters/CustomerId
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/cus.yaml#/components/schemas/Consent
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+  post:
+    tags:
+      - Customers
+    operationId: cus_recordConsent
+    summary: Record a consent grant or withdrawal
+    description: |-
+      Appends a consent row; audited (FR-CUS-008 AC-3). Customers without a granted marketing consent are excluded from campaigns (AC-1).
+
+      Context errors: `CUSTOMER_ANONYMIZED` ([api-guide §4.2](../api-guide.md)).
+    x-fr-ids:
+      - FR-CUS-008
+    x-permission: customers.profile.edit
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/cus.yaml#/components/parameters/CustomerId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cus.yaml#/components/schemas/ConsentInput
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cus.yaml#/components/schemas/Consent
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/data-subject-requests:
+  get:
+    tags:
+      - Customers
+    operationId: cus_listDataSubjectRequests
+    summary: List personal-data requests
+    description: List personal-data requests
+    security: &a1
+      - staffSession: []
+    x-fr-ids:
+      - FR-CUS-008
+    x-permission: customers.data.erase
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - RECEIVED
+            - VERIFIED
+            - IN_PROGRESS
+            - COMPLETED
+            - REJECTED
+      - name: requestType
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - ERASURE
+            - EXPORT
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/cus.yaml#/components/schemas/DataSubjectRequest
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/data-subject-requests:erasure:
+  post:
+    tags:
+      - Customers
+    operationId: cus_createErasureRequest
+    summary: Record an erasure (deletion) request
+    description: Record an erasure (deletion) request
+    security: *a1
+    x-fr-ids:
+      - FR-CUS-008
+    x-permission: customers.data.erase
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cus.yaml#/components/schemas/CreateDataSubjectRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cus.yaml#/components/schemas/DataSubjectRequest
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/data-subject-requests:export:
+  post:
+    tags:
+      - Customers
+    operationId: cus_createExportRequest
+    summary: Record a personal-data export request
+    description: Record a personal-data export request
+    security: *a1
+    x-fr-ids:
+      - FR-CUS-008
+    x-permission: customers.data.export
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cus.yaml#/components/schemas/CreateDataSubjectRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cus.yaml#/components/schemas/DataSubjectRequest
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/data-subject-requests/{requestId}:
+  get:
+    tags:
+      - Customers
+    operationId: cus_getDataSubjectRequest
+    summary: Get a personal-data request
+    description: Get a personal-data request
+    security: *a1
+    x-fr-ids:
+      - FR-CUS-008
+    x-permission: customers.data.erase
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - $ref: ../components/cus.yaml#/components/parameters/RequestId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cus.yaml#/components/schemas/DataSubjectRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/data-subject-requests/{requestId}:verify:
+  post:
+    tags:
+      - Customers
+    operationId: cus_verifyDataSubjectRequest
+    summary: Confirm the requester's identity
+    description: |-
+      Confirm the requester's identity
+
+      Context errors: `CUSTOMER_REQUEST_INVALID_TRANSITION` ([api-guide §4.2](../api-guide.md)).
+    security: *a1
+    x-fr-ids:
+      - FR-CUS-008
+    x-permission: customers.data.erase
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/cus.yaml#/components/parameters/RequestId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cus.yaml#/components/schemas/VerifyDataSubjectRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cus.yaml#/components/schemas/DataSubjectRequest
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/data-subject-requests/{requestId}:reject:
+  post:
+    tags:
+      - Customers
+    operationId: cus_rejectDataSubjectRequest
+    summary: Reject a personal-data request
+    description: |-
+      Reject a personal-data request
+
+      Context errors: `CUSTOMER_REQUEST_INVALID_TRANSITION` ([api-guide §4.2](../api-guide.md)).
+    security: *a1
+    x-fr-ids:
+      - FR-CUS-008
+    x-permission: customers.data.erase
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/cus.yaml#/components/parameters/RequestId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cus.yaml#/components/schemas/RejectDataSubjectRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cus.yaml#/components/schemas/DataSubjectRequest
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/data-subject-requests/{requestId}:executeErasure:
+  post:
+    tags:
+      - Customers
+    operationId: cus_executeErasure
+    summary: Anonymize the customer everywhere
+    description: |-
+      Anonymizes name, phone, e-mail and notes in place and asks ordering and notifications to anonymize their copies (event customers.profile.anonymized); orders keep the reference (FR-CUS-008 AC-2, NFR-PRIV-002). Legally required invoice buyer fields are kept. Runs asynchronously.
+
+      Context errors: `CUSTOMER_REQUEST_INVALID_TRANSITION`, `CUSTOMER_REQUEST_TYPE_MISMATCH` ([api-guide §4.2](../api-guide.md)).
+    security: *a1
+    x-fr-ids:
+      - FR-CUS-008
+    x-permission: customers.data.erase
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/cus.yaml#/components/parameters/RequestId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "202":
+        description: Accepted
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/common.yaml#/components/schemas/AcceptedCommand
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/data-subject-requests/{requestId}:executeExport:
+  post:
+    tags:
+      - Customers
+    operationId: cus_executeExport
+    summary: Produce the personal-data export
+    description: |-
+      Produce the personal-data export
+
+      Context errors: `CUSTOMER_REQUEST_INVALID_TRANSITION`, `CUSTOMER_REQUEST_TYPE_MISMATCH` ([api-guide §4.2](../api-guide.md)).
+    security: *a1
+    x-fr-ids:
+      - FR-CUS-008
+    x-permission: customers.data.export
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/cus.yaml#/components/parameters/RequestId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "202":
+        description: Accepted
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/common.yaml#/components/schemas/AcceptedCommand
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity

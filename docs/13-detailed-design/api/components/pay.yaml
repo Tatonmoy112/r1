@@ -1,0 +1,985 @@
+# Components of PAY (D-03, Phase 2 Wave A). Conventions: ../../design-conventions.md §2, ../api-guide.md.
+# x-error-codes feeds api-guide §4.2 (generated).
+x-error-codes:
+  - code: PAYMENT_METHOD_NOT_ENABLED
+    http: 422
+    meaning: The method is inactive, not enabled for this branch/channel, or not entitled
+    fr:
+      - FR-PAY-001
+  - code: PAYMENT_METHOD_NOT_ALLOWED_OFFLINE
+    http: 422
+    meaning: The method is not on the offline allow-list (gateway never; card/MFS per setting)
+    fr:
+      - FR-PAY-003
+      - FR-PAY-007
+  - code: PAYMENT_NO_REGISTER
+    http: 422
+    meaning: Cash needs a device bound to a register
+    fr:
+      - FR-CSH-001
+  - code: PAYMENT_NO_OPEN_SHIFT
+    http: 422
+    meaning: Cash needs an OPEN shift on the device's register ('open a shift first')
+    fr:
+      - FR-PAY-002
+  - code: PAYMENT_CHECK_NOT_PAYABLE
+    http: 409
+    meaning: The check is PAID or VOIDED
+    fr:
+      - FR-PAY-004
+      - FR-PAY-005
+  - code: PAYMENT_EXCEEDS_BALANCE
+    http: 422
+    meaning: The applied amount exceeds the check balance (no cash-back, no overpayment)
+    fr:
+      - FR-PAY-003
+      - FR-PAY-005
+  - code: PAYMENT_TENDERED_TOO_LOW
+    http: 422
+    meaning: Tendered cash is below the applied amount
+    fr:
+      - FR-PAY-002
+  - code: PAYMENT_REFERENCE_REQUIRED
+    http: 422
+    meaning: The method requires an approval code / transaction ID
+    fr:
+      - FR-PAY-003
+      - FR-PAY-007
+  - code: PAYMENT_CARD_DATA_REJECTED
+    http: 422
+    meaning: Input looks like a card number; only the last 4 digits and the approval code are accepted
+    fr:
+      - FR-PAY-003
+  - code: PAYMENT_TXN_ID_INVALID
+    http: 422
+    meaning: The MFS transaction ID does not match the provider pattern ([Verify])
+    fr:
+      - FR-PAY-007
+  - code: PAYMENT_TXN_ID_DUPLICATE
+    http: 409
+    meaning: The MFS transaction ID is already recorded; details carry the original payment id
+    fr:
+      - FR-PAY-007
+  - code: PAYMENT_VOID_NOT_ALLOWED
+    http: 409
+    meaning: The invoice is issued or the shift is CLOSED; use the refund flow
+    fr:
+      - FR-PAY-011
+  - code: PAYMENT_VOID_APPROVAL_REQUIRED
+    http: 403
+    meaning: The void exceeds the role limit; retry with an X-Approval-Token
+    fr:
+      - FR-PAY-011
+  - code: PAYMENT_NOT_CAPTURED
+    http: 409
+    meaning: Only a CAPTURED payment can be voided or verified
+    fr:
+      - FR-PAY-011
+  - code: PAYMENT_VERIFICATION_NOT_REQUIRED
+    http: 409
+    meaning: The payment does not need verification
+    fr:
+      - FR-PAY-003
+      - FR-PAY-007
+  - code: PAYMENT_ALREADY_VERIFIED
+    http: 409
+    meaning: The payment is already VERIFIED
+    fr:
+      - FR-PAY-003
+      - FR-PAY-007
+  - code: PAYMENT_INVOICE_FACT_INVALID
+    http: 422
+    meaning: issuedInvoice is accepted only from an offline replay that makes the check PAID, with a series of the paying register
+    fr:
+      - FR-BIL-005
+  - code: REFUND_INVOICE_REQUIRED
+    http: 422
+    meaning: Refunds need an issued invoice; before issue, void the payment
+    fr:
+      - FR-PAY-010
+  - code: REFUND_EXCEEDS_PAID
+    http: 422
+    meaning: Total refunded would exceed the amount paid (per payment and per invoice)
+    fr:
+      - FR-PAY-010
+  - code: REFUND_SELF_APPROVAL_NOT_ALLOWED
+    http: 403
+    meaning: The requester cannot approve their own refund
+    fr:
+      - FR-PAY-010
+  - code: REFUND_APPROVER_LIMIT_EXCEEDED
+    http: 403
+    meaning: "The amount is above the approver's refund limit (pilot: BRANCH_MANAGER ≤ ৳5,000)"
+    fr:
+      - FR-PAY-010
+  - code: REFUND_INVALID_TRANSITION
+    http: 409
+    meaning: The refund is not in a state that allows this action
+    fr:
+      - FR-PAY-010
+  - code: REFUND_NO_OPEN_SHIFT
+    http: 422
+    meaning: A cash refund needs an OPEN shift on the device's register
+    fr:
+      - FR-PAY-010
+components:
+  parameters:
+    PaymentId:
+      name: paymentId
+      in: path
+      required: true
+      description: Payment id.
+      schema:
+        type: string
+        format: uuid
+    PaymentMethodId:
+      name: paymentMethodId
+      in: path
+      required: true
+      description: Payment method id.
+      schema:
+        type: string
+        format: uuid
+    RefundId:
+      name: refundId
+      in: path
+      required: true
+      description: Refund id.
+      schema:
+        type: string
+        format: uuid
+    BranchId:
+      name: branchId
+      in: path
+      required: true
+      description: Branch id.
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    PaymentMethod:
+      type: object
+      description: Tenant payment method (pay.payment_method, FR-PAY-001).
+      required:
+        - id
+        - code
+        - methodType
+        - displayName
+        - enabledChannels
+        - isReferenceRequired
+        - isAllowedOffline
+        - opensDrawer
+        - isActive
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        code:
+          type: string
+          pattern: ^[A-Z0-9][A-Z0-9_]{0,23}$
+        methodType: &a2
+          type: string
+          enum:
+            - CASH
+            - CARD_EXTERNAL
+            - MFS_MANUAL
+            - GATEWAY
+            - OTHER
+          description: GATEWAY is R2 (hosted checkout).
+        provider:
+          oneOf:
+            - type: string
+              description: e.g. BKASH, NAGAD; required for MFS_MANUAL.
+              pattern: ^[A-Z0-9_]{2,24}$
+            - type: "null"
+        displayName: &a3
+          $ref: ./common.yaml#/components/schemas/I18nText
+        enabledChannels:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Channel
+        isReferenceRequired:
+          type: boolean
+        isAllowedOffline:
+          type: boolean
+        opensDrawer:
+          type: boolean
+        sortOrder:
+          type: integer
+        isActive:
+          type: boolean
+        archivedAt:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        branches:
+          type: array
+          items:
+            $ref: "#/components/schemas/BranchPaymentMethod"
+          description: Per-branch enablement (present when requested for a branch).
+        version: &a1
+          $ref: ./common.yaml#/components/schemas/Version
+    BranchPaymentMethod:
+      type: object
+      required:
+        - branchId
+        - isEnabled
+      properties:
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        isEnabled:
+          type: boolean
+        enabledChannels:
+          oneOf:
+            - type: array
+              items:
+                $ref: ./common.yaml#/components/schemas/Channel
+              description: Narrows the tenant-level channels for this branch.
+            - type: "null"
+        version: *a1
+    CreatePaymentMethodRequest:
+      type: object
+      required:
+        - paymentMethodId
+        - code
+        - methodType
+        - displayName
+        - enabledChannels
+      properties:
+        paymentMethodId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7.
+        code:
+          type: string
+          pattern: ^[A-Z0-9][A-Z0-9_]{0,23}$
+        methodType: *a2
+        provider:
+          type: string
+          pattern: ^[A-Z0-9_]{2,24}$
+        displayName: *a3
+        enabledChannels:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Channel
+          minItems: 1
+        isReferenceRequired:
+          type: boolean
+        isAllowedOffline:
+          type: boolean
+          description: Never true for GATEWAY.
+        opensDrawer:
+          type: boolean
+        sortOrder:
+          type: integer
+    UpdatePaymentMethodRequest:
+      type: object
+      required: []
+      properties:
+        displayName: *a3
+        enabledChannels:
+          type: array
+          items:
+            $ref: ./common.yaml#/components/schemas/Channel
+        isReferenceRequired:
+          type: boolean
+        isAllowedOffline:
+          type: boolean
+        opensDrawer:
+          type: boolean
+        sortOrder:
+          type: integer
+        isActive:
+          type: boolean
+      minProperties: 1
+    SetBranchPaymentMethodRequest:
+      type: object
+      required:
+        - isEnabled
+      properties:
+        isEnabled:
+          type: boolean
+        enabledChannels:
+          oneOf:
+            - type: array
+              items:
+                $ref: ./common.yaml#/components/schemas/Channel
+            - type: "null"
+    CardDetails:
+      type: object
+      required:
+        - approvalCode
+      properties:
+        cardType:
+          type: string
+          enum:
+            - VISA
+            - MASTERCARD
+            - AMEX
+            - UNIONPAY
+            - JCB
+            - DINERS
+            - OTHER
+        last4:
+          type: string
+          description: Exactly 4 digits; a full card number is never accepted (BR-PAY-004).
+          pattern: ^[0-9]{4}$
+        approvalCode:
+          type: string
+          description: Terminal approval code; runs of 12+ digits are rejected.
+          pattern: ^[A-Za-z0-9-]{1,16}$
+        terminalRef:
+          type: string
+          maxLength: 64
+    MfsDetails:
+      type: object
+      required:
+        - provider
+        - providerTxnId
+      properties:
+        provider:
+          type: string
+          description: BKASH, NAGAD, …
+          pattern: ^[A-Z0-9_]{2,24}$
+        providerTxnId:
+          type: string
+          description: TrxID; unique per provider within the tenant (BR-PAY-008).
+          pattern: ^[A-Za-z0-9-]{4,40}$
+        payerHint:
+          type: string
+          description: Last 2–4 digits of the payer's wallet number.
+          pattern: ^[0-9]{2,4}$
+    RecordPaymentRequest:
+      type: object
+      required:
+        - paymentId
+        - paymentMethodId
+        - amount
+        - connectivityMode
+        - occurredAt
+      properties:
+        paymentId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7 of the payment; the Idempotency-Key is the command id (pay.payment.command_id).
+        paymentMethodId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        amount:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+          description: "Applied amount (for cash: tendered − change). ≤ the check balance."
+        tendered:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+          description: "CASH only: amount handed over; change = tendered − amount."
+        cashRounding:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+          description: "CASH only: rounding adjustment the device applied to settle the balance (may be negative); stored as a ROUNDING_ADJUSTMENT charge."
+        tip:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+          description: Recorded separately from sales (R2 distribution).
+        splitPortion:
+          type: object
+          description: Equal split portion this payment settles (FR-BIL-002 AC-1).
+          required:
+            - no
+            - count
+          properties:
+            no:
+              type: integer
+              minimum: 1
+            count:
+              type: integer
+              minimum: 2
+        card:
+          $ref: "#/components/schemas/CardDetails"
+        mfs:
+          $ref: "#/components/schemas/MfsDetails"
+        connectivityMode: &a4
+          type: string
+          enum:
+            - ONLINE
+            - LAN_ONLY
+            - DEVICE_ONLY
+          description: Connectivity mode of the device when the action happened (offline-and-sync §2).
+        occurredAt: &a6
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+          description: When it happened on the device (differs from server time for offline replays, FR-SYN-008).
+        issuedInvoice:
+          $ref: ./bil.yaml#/components/schemas/IssuedInvoiceFact
+    PaymentStatusEvent:
+      type: object
+      required:
+        - seq
+        - toStatus
+        - source
+        - occurredAt
+      properties:
+        seq:
+          type: integer
+          minimum: 1
+        fromStatus:
+          oneOf:
+            - type: string
+            - type: "null"
+        toStatus:
+          type: string
+          enum:
+            - INITIATED
+            - PENDING
+            - CAPTURED
+            - FAILED
+            - CANCELLED
+            - VOIDED
+        source:
+          type: string
+          enum:
+            - DEVICE
+            - SERVER
+            - GATEWAY_CALLBACK
+            - RECONCILIATION
+            - SYSTEM
+        reasonCode:
+          oneOf:
+            - type: string
+            - type: "null"
+        note:
+          oneOf:
+            - type: string
+            - type: "null"
+        approvalId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        actorUserId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        connectivityMode: *a4
+        occurredAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    PaymentVerification:
+      type: object
+      required:
+        - id
+        - outcome
+        - evidence
+        - verifiedByUserId
+        - occurredAt
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        outcome:
+          type: string
+          enum:
+            - VERIFIED
+            - DISPUTED
+        evidence:
+          type: string
+          enum:
+            - TERMINAL_SLIP
+            - MFS_STATEMENT
+            - MERCHANT_APP
+            - OTHER
+        note:
+          oneOf:
+            - type: string
+            - type: "null"
+        verifiedByUserId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        conflictCaseId:
+          oneOf:
+            - allOf:
+                - $ref: ./common.yaml#/components/schemas/Uuid
+              description: Sync conflict case raised by a dispute (FR-SYN-009).
+            - type: "null"
+        occurredAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    Payment:
+      type: object
+      description: Immutable payment fact with status events (pay.payment, pay.payment_status_event).
+      required:
+        - id
+        - checkId
+        - branchId
+        - businessDayId
+        - paymentMethodId
+        - methodType
+        - amount
+        - status
+        - capturedByUserId
+        - deviceId
+        - channel
+        - connectivityMode
+        - verificationStatus
+        - occurredAt
+        - isTraining
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        checkId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        branchId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        businessDayId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        paymentMethodId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        methodType: *a2
+        provider:
+          oneOf:
+            - type: string
+            - type: "null"
+        amount:
+          $ref: ./common.yaml#/components/schemas/Money
+        tendered:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+            - type: "null"
+        change:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+            - type: "null"
+        rounding:
+          $ref: ./common.yaml#/components/schemas/Money
+        tip:
+          $ref: ./common.yaml#/components/schemas/Money
+        splitPortion:
+          oneOf:
+            - type: object
+              required:
+                - no
+                - count
+              properties:
+                no:
+                  type: integer
+                count:
+                  type: integer
+            - type: "null"
+        card:
+          oneOf:
+            - $ref: "#/components/schemas/CardDetails"
+            - type: "null"
+        mfs:
+          oneOf:
+            - $ref: "#/components/schemas/MfsDetails"
+            - type: "null"
+        status:
+          type: string
+          enum:
+            - INITIATED
+            - PENDING
+            - CAPTURED
+            - FAILED
+            - CANCELLED
+            - VOIDED
+          description: Latest status event.
+        statusHistory:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaymentStatusEvent"
+        shiftId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        registerId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        deviceId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        capturedByUserId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        channel:
+          $ref: ./common.yaml#/components/schemas/Channel
+        connectivityMode: *a4
+        verificationStatus:
+          type: string
+          enum:
+            - NOT_REQUIRED
+            - PENDING
+            - VERIFIED
+            - DISPUTED
+          description: PENDING = on the 'Payments to verify' list (offline card/MFS) or the reconciliation report (unverified MFS).
+        verifications:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaymentVerification"
+        occurredAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        isTraining:
+          type: boolean
+    RecordPaymentResult:
+      type: object
+      required:
+        - payment
+        - check
+        - openDrawer
+      properties:
+        payment:
+          $ref: "#/components/schemas/Payment"
+        check:
+          type: object
+          required:
+            - id
+            - status
+            - totals
+            - version
+          properties:
+            id:
+              $ref: ./common.yaml#/components/schemas/Uuid
+            status:
+              type: string
+              enum:
+                - OPEN
+                - PARTIALLY_PAID
+                - PAID
+                - VOIDED
+            totals:
+              $ref: ./bil.yaml#/components/schemas/CheckTotals
+            version: *a1
+        invoice:
+          oneOf:
+            - $ref: ./bil.yaml#/components/schemas/InvoiceSummary
+            - type: "null"
+        openDrawer:
+          type: boolean
+          description: Kick the cash drawer (method opens the drawer).
+    VoidPaymentRequest:
+      type: object
+      required:
+        - reasonCode
+      properties:
+        reasonCode: &a5
+          type: string
+          description: Code from the single reason list aud.reason_code for this action type (snapshot); OTHER requires a note.
+          pattern: ^[A-Z][A-Z0-9_]{1,31}$
+        note:
+          type: string
+          maxLength: 500
+        cashMovementId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: "CASH only: client UUIDv7 of the CASH_SALE_VOID movement."
+    VerifyPaymentRequest:
+      type: object
+      required:
+        - verificationId
+        - outcome
+        - evidence
+      properties:
+        verificationId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7.
+        outcome:
+          type: string
+          enum:
+            - VERIFIED
+            - DISPUTED
+        evidence:
+          type: string
+          enum:
+            - TERMINAL_SLIP
+            - MFS_STATEMENT
+            - MERCHANT_APP
+            - OTHER
+        note:
+          type: string
+          description: Required for DISPUTED.
+          maxLength: 1000
+        conflictCaseId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: "DISPUTED only: client UUIDv7 of the sync conflict case to open."
+    RefundItemInput:
+      type: object
+      required:
+        - lineNo
+        - invoiceLineId
+        - quantity
+        - amount
+      properties:
+        lineNo:
+          type: integer
+          minimum: 1
+        invoiceLineId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        quantity:
+          type: integer
+          minimum: 1
+        amount:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+          description: Incl. proportional VAT/SD.
+    RefundAllocationInput:
+      type: object
+      required:
+        - paymentId
+        - amount
+      properties:
+        paymentId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        amount:
+          $ref: ./common.yaml#/components/schemas/Money
+    RequestRefundRequest:
+      type: object
+      required:
+        - refundId
+        - refundKind
+        - destination
+        - amount
+        - reasonCode
+        - connectivityMode
+        - occurredAt
+      properties:
+        refundId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7.
+        refundKind:
+          type: string
+          enum:
+            - FULL
+            - PARTIAL
+            - ITEM
+        destination:
+          type: string
+          enum:
+            - ORIGINAL_METHOD
+            - CASH
+        amount:
+          $ref: ./common.yaml#/components/schemas/Money
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RefundItemInput"
+          description: "ITEM refunds: Σ amounts = amount."
+        allocations:
+          type: array
+          items:
+            $ref: "#/components/schemas/RefundAllocationInput"
+          description: Optional; default allocates to payments newest first. Σ = amount.
+        reasonCode: *a5
+        reasonText:
+          type: string
+          maxLength: 500
+        connectivityMode: *a4
+        occurredAt: *a6
+    RefundStatusEvent:
+      type: object
+      required:
+        - seq
+        - toStatus
+        - occurredAt
+      properties:
+        seq:
+          type: integer
+          minimum: 1
+        fromStatus:
+          oneOf:
+            - type: string
+            - type: "null"
+        toStatus:
+          type: string
+          enum:
+            - REQUESTED
+            - APPROVED
+            - REJECTED
+            - COMPLETED
+            - FAILED
+        isAutoApproved:
+          type: boolean
+        approvalId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        actorUserId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        reasonCode:
+          oneOf:
+            - type: string
+            - type: "null"
+        completionMethod:
+          oneOf:
+            - type: string
+              enum:
+                - CASH_FROM_DRAWER
+                - MANUAL_REFERENCE
+                - GATEWAY_API
+            - type: "null"
+        completionRef:
+          oneOf:
+            - type: string
+            - type: "null"
+        creditNoteId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        cashMovementId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        occurredAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    Refund:
+      type: object
+      description: Refund with append-only status events (pay.refund). Executed online only (Q-160).
+      required:
+        - id
+        - checkId
+        - invoiceId
+        - businessDayId
+        - refundKind
+        - destination
+        - amount
+        - reasonCode
+        - requestedByUserId
+        - connectivityMode
+        - status
+        - allocations
+        - statusHistory
+        - occurredAt
+        - isTraining
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        checkId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        invoiceId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        businessDayId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        refundKind:
+          type: string
+          enum:
+            - FULL
+            - PARTIAL
+            - ITEM
+        destination:
+          type: string
+          enum:
+            - ORIGINAL_METHOD
+            - CASH
+        amount:
+          $ref: ./common.yaml#/components/schemas/Money
+        reasonCode:
+          type: string
+        reasonText:
+          oneOf:
+            - type: string
+            - type: "null"
+        requestedByUserId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        connectivityMode: *a4
+        status:
+          type: string
+          enum:
+            - REQUESTED
+            - APPROVED
+            - REJECTED
+            - COMPLETED
+            - FAILED
+        allocations:
+          type: array
+          items:
+            type: object
+            required:
+              - paymentId
+              - amount
+            properties:
+              paymentId:
+                $ref: ./common.yaml#/components/schemas/Uuid
+              amount:
+                $ref: ./common.yaml#/components/schemas/Money
+        items:
+          type: array
+          items:
+            type: object
+            required:
+              - lineNo
+              - invoiceLineId
+              - quantity
+              - amount
+            properties:
+              lineNo:
+                type: integer
+              invoiceLineId:
+                $ref: ./common.yaml#/components/schemas/Uuid
+              orderItemId:
+                oneOf:
+                  - $ref: ./common.yaml#/components/schemas/Uuid
+                  - type: "null"
+              quantity:
+                type: integer
+              amount:
+                $ref: ./common.yaml#/components/schemas/Money
+        statusHistory:
+          type: array
+          items:
+            $ref: "#/components/schemas/RefundStatusEvent"
+        creditNoteId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        occurredAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        isTraining:
+          type: boolean
+    ApproveRefundRequest:
+      type: object
+      required: []
+      properties:
+        note:
+          type: string
+          maxLength: 500
+    RejectRefundRequest:
+      type: object
+      required:
+        - reasonCode
+      properties:
+        reasonCode: *a5
+        note:
+          type: string
+          maxLength: 500
+    CompleteRefundRequest:
+      type: object
+      required:
+        - completionMethod
+        - creditNoteId
+        - occurredAt
+      properties:
+        completionMethod:
+          type: string
+          enum:
+            - CASH_FROM_DRAWER
+            - MANUAL_REFERENCE
+          description: GATEWAY_API is R2.
+        completionRef:
+          type: string
+          description: "MANUAL_REFERENCE: reference of the refund done outside the system (MFS/card)."
+          maxLength: 64
+        creditNoteId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7 of the Mushak 6.7 credit note issued in the same transaction (BR-PAY-013).
+        cashMovementId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: "CASH_FROM_DRAWER: client UUIDv7 of the CASH_REFUND movement on the device's OPEN shift."
+        occurredAt: *a6
+    CompleteRefundResult:
+      type: object
+      required:
+        - refund
+        - creditNote
+      properties:
+        refund:
+          $ref: "#/components/schemas/Refund"
+        creditNote:
+          $ref: ./bil.yaml#/components/schemas/CreditNote

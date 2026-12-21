@@ -1,0 +1,164 @@
+# NTF — staff in-app notifications (D-03, fork A1). SMS, email and templates are R2.
+x-error-codes:
+  - code: NOTIFICATION_EXPIRED
+    http: 410
+    meaning: The notification expired before it was acknowledged.
+    fr:
+      - FR-NTF-001
+  - code: NOTIFICATION_NOT_ACKNOWLEDGEABLE
+    http: 409
+    meaning: The notification does not require acknowledgement or is already dismissed.
+    fr:
+      - FR-NTF-001
+components:
+  schemas:
+    Notification:
+      type: object
+      required:
+        - id
+        - recipientId
+        - typeCode
+        - priority
+        - title
+        - body
+        - requiresAck
+        - state
+        - escalationLevel
+        - createdAt
+        - expiresAt
+        - inboxVersion
+        - isTraining
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        recipientId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        branchId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        typeCode:
+          type: string
+          examples:
+            - QR_ORDER_TO_ACCEPT
+            - ITEM_READY
+        priority:
+          type: string
+          enum:
+            - LOW
+            - NORMAL
+            - HIGH
+            - CRITICAL
+        title:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        body:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        subjectType:
+          type:
+            - string
+            - "null"
+        subjectId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        data:
+          type: object
+          additionalProperties: true
+          description: Deep-link data for the app (e.g. tableId).
+        requiresAck:
+          type: boolean
+        state:
+          type: string
+          enum:
+            - PENDING
+            - DELIVERED
+            - ACKNOWLEDGED
+            - DISMISSED
+            - EXPIRED
+        escalationLevel:
+          type: integer
+          minimum: 0
+          maximum: 3
+        createdAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        deliveredAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        acknowledgedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        acknowledgedOnDeviceId:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        expiresAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        inboxVersion:
+          type: integer
+          description: Monotonic per recipient; resync with sinceVersion (FR-NTF-001 AC-3).
+        isTraining:
+          type: boolean
+    NotificationInbox:
+      type: object
+      required:
+        - items
+        - inboxVersion
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Notification"
+        inboxVersion:
+          type: integer
+          description: Highest version returned; pass as sinceVersion next time.
+    AckNotificationRequest:
+      type: object
+      required:
+        - acknowledgedAt
+      properties:
+        acknowledgedAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    NotificationType:
+      type: object
+      required:
+        - code
+        - producerContext
+        - defaultPriority
+        - defaultTargetKind
+        - title
+        - requiresAck
+        - isLanCapable
+        - ttlMinutes
+      properties:
+        code:
+          type: string
+        producerContext:
+          type: string
+        defaultPriority:
+          type: string
+          enum:
+            - LOW
+            - NORMAL
+            - HIGH
+            - CRITICAL
+        defaultTargetKind:
+          type: string
+          enum:
+            - USER
+            - ROLE_IN_BRANCH
+            - DEVICE
+            - STATION
+        title:
+          $ref: ./common.yaml#/components/schemas/I18nText
+        requiresAck:
+          type: boolean
+        escalationSettingKey:
+          type:
+            - string
+            - "null"
+        isLanCapable:
+          type: boolean
+        ttlMinutes:
+          type: integer

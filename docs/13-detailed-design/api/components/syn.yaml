@@ -1,0 +1,527 @@
+# SYN — Offline & sync components (D-03 / D-05). Paths: ../paths/syn.yaml. Protocol: ../../sync/offline-sync-protocol.md
+# DDL: ../../data-model/sql/070_syn.sql. Context error codes below are collected into api-guide §4.2 by build-openapi.mjs.
+x-error-codes:
+  - { code: SYNC_BATCH_TOO_LARGE, http: 400, meaning: "An upload batch holds more than 100 commands or more than one device's commands out of seq order", fr: [FR-SYN-008] }
+  - { code: SYNC_DEVICE_MISMATCH, http: 403, meaning: "A command's deviceId/branchId does not match the authenticated device (or, via the agent, a device of the agent's branch)", fr: [FR-SYN-004, BR-SYN-006] }
+  - { code: SYNC_DEVICE_REVOKED, http: 403, meaning: "The device was revoked before the command was created; only the final outbox upload and wipe acknowledgement are accepted until wiped", fr: [FR-SYN-001, FR-ORG-009] }
+  - { code: SYNC_SEQUENCE_GAP, http: 409, meaning: "Earlier commands of this device are missing; later commands are DEFERRED until the gap is filled or declared lost", fr: [FR-SYN-003, BR-SYN-005] }
+  - { code: SYNC_COMMAND_TOO_OLD, http: 422, meaning: "The command was created after the device's offline deadline (offline.max_hours plus extensions) or is older than the command age limit", fr: [FR-SYN-007, BR-SYN-011] }
+  - { code: SYNC_STREAM_UNKNOWN, http: 404, meaning: "No such sync stream", fr: [FR-SYN-010] }
+  - { code: SYNC_SNAPSHOT_REQUIRED, http: 410, meaning: "The requested version is older than the retained change history; fetch the stream snapshot and reset the cursor", fr: [FR-SYN-010] }
+  - { code: SYNC_CURSOR_BACKWARDS, http: 409, meaning: "A reported cursor is lower than the stored one without a new full snapshot", fr: [BR-SYN-015] }
+  - { code: SYNC_INVOICE_COUNTER_BACKWARDS, http: 409, meaning: "A reported invoice counter is lower than the value already mirrored for this reporter", fr: [FR-SYN-006, BR-BIL-012] }
+  - { code: SYNC_INVOICE_COUNTER_UNRECOVERABLE, http: 409, meaning: "No counter can be recovered from cloud, agent or device; issuing stays blocked until a manager starts a new sub-series", fr: [FR-SYN-006] }
+  - { code: LEASE_BUSINESS_DAY_NOT_OPEN, http: 409, meaning: "Order-number leases are allocated only for an open business day of the branch", fr: [FR-SYN-006] }
+  - { code: LEASE_RANGE_UNAVAILABLE, http: 409, meaning: "No free order-number block of the requested size remains for this branch and business day", fr: [FR-SYN-006, FR-ORD-016] }
+  - { code: LEASE_NOT_WITHIN_PARENT, http: 422, meaning: "A sub-lease must lie inside the holder agent's active parent lease", fr: [FR-SYN-006, BR-SYN-009] }
+  - { code: LEASE_NOT_ACTIVE, http: 409, meaning: "The lease is already EXHAUSTED or RELEASED", fr: [FR-SYN-006] }
+  - { code: SYNC_OFFLINE_EXTENSION_INVALID, http: 422, meaning: "An offline extension must move the deadline forward by at most 24 hours from the previous deadline", fr: [FR-SYN-007, BR-SYN-011] }
+  - { code: CONFLICT_ALREADY_RESOLVED, http: 409, meaning: "The conflict case is already RESOLVED", fr: [FR-SYN-009] }
+  - { code: CONFLICT_ACK_NOT_ALLOWED, http: 422, meaning: "Only INFO conflict cases can be acknowledged; REVIEW cases need a resolution with a note", fr: [FR-SYN-009, BR-SYN-019] }
+  - { code: CONFLICT_NOTE_REQUIRED, http: 422, meaning: "A resolution other than ACKNOWLEDGED needs a note", fr: [FR-SYN-009] }
+  - { code: AGENT_NOT_PAIRED, http: 403, meaning: "The caller is not an active EDGE_AGENT device of this branch", fr: [FR-SYN-012] }
+  - { code: AGENT_CSR_INVALID, http: 422, meaning: "The certificate signing request is malformed or names a host other than the agent's <agent-id>.edge.<platform-domain>", fr: [FR-SYN-012, NFR-SEC-007] }
+  - { code: AGENT_CERTIFICATE_PENDING, http: 409, meaning: "The ACME DNS-01 order for the agent certificate is still in progress; retry after Retry-After", fr: [FR-SYN-012] }
+  - { code: AGENT_UPDATE_NOT_ALLOWED, http: 409, meaning: "An update cannot be scheduled now: another update is live, or the release is withdrawn or not offered to this agent", fr: [FR-SYN-012, BR-SYN-017] }
+  - { code: AGENT_UPDATE_STATUS_INVALID, http: 409, meaning: "The reported update status is not a valid next state (PENDING → DOWNLOADING → APPLYING → SUCCEEDED | ROLLED_BACK, or REFUSED)", fr: [FR-SYN-012] }
+
+components:
+  schemas:
+    ConnectivityMode:
+      type: string
+      enum: [ONLINE, LAN_ONLY, DEVICE_ONLY]
+      description: Connectivity mode of a device or the edge agent (FR-SYN-002, offline-sync-protocol §1).
+    SyncStream:
+      type: string
+      enum: [CATALOG, CONFIG, AVAILABILITY, STAFF, OPEN_ORDERS, NOTIFICATIONS]
+      description: |
+        Data stream a device keeps locally (syn.sync_cursor.stream). CATALOG = published catalog version (cat), CONFIG = cfg.config_version,
+        AVAILABILITY = sold-out toggles, STAFF = staff allowed on the device incl. PIN verifiers, OPEN_ORDERS = open orders/sessions/checks/tickets
+        of the branch, NOTIFICATIONS = staff notifications. COMMAND_SEQ is internal (highest applied command seq) and not pullable.
+    CommandEnvelope:
+      $ref: "../../sync/command-envelope.schema.json"
+    CommandOutcome:
+      type: string
+      enum: [APPLIED, DUPLICATE, APPLIED_WITH_CONFLICT, REJECTED, DEFERRED]
+      description: |
+        APPLIED = new effect; DUPLICATE = commandId already applied, the stored result is returned unchanged (FR-SYN-008 AC-3);
+        APPLIED_WITH_CONFLICT = accepted as a fact and ≥ 1 conflict case opened (BR-SYN-012); REJECTED = not applied, a REJECTED_COMMAND
+        conflict case is opened (never silently dropped); DEFERRED = not processed yet because an earlier seq of the same device is missing.
+    UploadCommandsRequest:
+      type: object
+      required: [batchId, source, commands]
+      properties:
+        batchId:
+          $ref: "./common.yaml#/components/schemas/Uuid"
+        source:
+          type: string
+          enum: [DEVICE, AGENT]
+          description: DEVICE = a device flushing its own outbox; AGENT = the edge agent uploading commands it accepted in LAN_ONLY (path VIA_AGENT).
+        commands:
+          type: array
+          minItems: 1
+          maxItems: 100
+          description: Ordered by (deviceId, seq). Commands of one device must be in ascending seq order.
+          items:
+            $ref: "#/components/schemas/CommandEnvelope"
+    CommandResult:
+      type: object
+      required: [commandId, deviceId, seq, outcome]
+      properties:
+        commandId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        deviceId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        seq: { type: integer, minimum: 1 }
+        outcome: { $ref: "#/components/schemas/CommandOutcome" }
+        resultCode:
+          type: [string, "null"]
+          description: Platform or context error code for REJECTED, or the code of the main conflict for APPLIED_WITH_CONFLICT.
+        responseStatus:
+          type: [integer, "null"]
+          description: HTTP status the same request would have returned online (stored with the command, ADR-008).
+        response:
+          description: The stored response body (data part) of the operation named in the command's `type`, so the device can update its local store.
+        conflictCaseIds:
+          type: array
+          items: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        receivedAt: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+    DeviceSeqState:
+      type: object
+      required: [deviceId, highestAppliedSeq]
+      properties:
+        deviceId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        highestAppliedSeq: { type: integer, minimum: 0, description: "Highest seq applied with no gap below it (the device may drop every command up to it)." }
+        missingFrom: { type: [integer, "null"], description: "First missing seq when later commands were DEFERRED." }
+    UploadCommandsResult:
+      type: object
+      required: [batchId, results, devices]
+      properties:
+        batchId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        results:
+          type: array
+          items: { $ref: "#/components/schemas/CommandResult" }
+        devices:
+          type: array
+          items: { $ref: "#/components/schemas/DeviceSeqState" }
+    Change:
+      type: object
+      required: [entityType, entityId, op, version]
+      properties:
+        entityType: { type: string, description: "e.g. product, variant, modifier, setting, staff, order, dining_session, check, kitchen_ticket, availability" }
+        entityId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        op: { type: string, enum: [UPSERT, DELETE] }
+        version: { type: integer, minimum: 1 }
+        data: { type: [object, "null"], description: "Device projection of the entity (null for DELETE). STAFF entries carry PIN verifiers (salted slow hash), never PINs." }
+    ChangesPage:
+      type: object
+      required: [stream, fromVersion, toVersion, changes, hasMore]
+      properties:
+        stream: { $ref: "#/components/schemas/SyncStream" }
+        fromVersion: { type: integer, minimum: 0 }
+        toVersion: { type: integer, minimum: 0 }
+        changes:
+          type: array
+          items: { $ref: "#/components/schemas/Change" }
+        hasMore: { type: boolean }
+    Snapshot:
+      type: object
+      required: [stream, version, generatedAt, sha256, data]
+      properties:
+        stream: { $ref: "#/components/schemas/SyncStream" }
+        version: { type: integer, minimum: 0, description: "Stream version the snapshot represents; the device sets its cursor to it." }
+        generatedAt: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+        sha256: { type: string, pattern: "^[0-9a-f]{64}$", description: "Digest of the canonical data, checked by the device before replacing its store." }
+        data: { type: object }
+    CursorReport:
+      type: object
+      required: [stream, appliedVersion]
+      properties:
+        stream: { $ref: "#/components/schemas/SyncStream" }
+        appliedVersion: { type: integer, minimum: 0 }
+        appliedAt: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+        isFullSnapshot: { type: boolean, default: false }
+    EpisodeReport:
+      type: object
+      required: [episodeId, mode, startedAt, maxUntil]
+      properties:
+        episodeId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        mode: { type: string, enum: [LAN_ONLY, DEVICE_ONLY] }
+        startedAt: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+        endedAt: { oneOf: [ { $ref: "./common.yaml#/components/schemas/Timestamp" }, { type: "null" } ] }
+        lastCloudSyncAt: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+        maxUntil: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+        commandsQueued: { type: integer, minimum: 0 }
+    ReportSyncStatusRequest:
+      type: object
+      required: [deviceId, mode, outboxDepth, cursors]
+      properties:
+        deviceId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        mode: { $ref: "#/components/schemas/ConnectivityMode" }
+        outboxDepth: { type: integer, minimum: 0 }
+        outboxOldestAt: { oneOf: [ { $ref: "./common.yaml#/components/schemas/Timestamp" }, { type: "null" } ] }
+        lastCloudSyncAt: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+        cursors:
+          type: array
+          items: { $ref: "#/components/schemas/CursorReport" }
+        episodes:
+          type: array
+          description: Connectivity episodes (LAN_ONLY / DEVICE_ONLY periods) not yet reported, oldest first.
+          items: { $ref: "#/components/schemas/EpisodeReport" }
+        clockOffsetMs: { type: integer, description: "Device clock minus server/agent clock at the last probe (EC-058); large skew raises a device warning." }
+    SyncStatusAck:
+      type: object
+      required: [serverTime, updateRequired]
+      properties:
+        serverTime: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+        updateRequired: { type: boolean, description: "Device app older than N-1 (BR-SYN-016, NFR-UPG-002)." }
+        staleStreams:
+          type: array
+          description: Streams for which a newer version exists; the device pulls them next.
+          items: { $ref: "#/components/schemas/SyncStream" }
+        snapshotRequired:
+          type: array
+          items: { $ref: "#/components/schemas/SyncStream" }
+        offlineMaxUntil: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+    InvoiceCounter:
+      type: object
+      required: [invoiceSeriesId, registerId, lastIssuedSeq]
+      properties:
+        invoiceSeriesId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        registerId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        lastIssuedSeq: { type: integer, minimum: 0 }
+        lastIssuedAt: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+    ReportInvoiceCountersRequest:
+      type: object
+      required: [reporterKind, reporterDeviceId, counters]
+      properties:
+        reporterKind: { type: string, enum: [DEVICE, AGENT] }
+        reporterDeviceId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        counters:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/InvoiceCounter" }
+    InvoiceCounterState:
+      type: object
+      required: [registerId, invoiceSeriesId, prefix, subSeries, cloudSeq, nextSeq, status]
+      description: FR-SYN-006 AC-5/AC-6. nextSeq = max(cloudSeq, agentSeq, deviceSeq) + 1.
+      properties:
+        registerId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        invoiceSeriesId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        prefix: { type: string, examples: ["DHK1-R2"] }
+        subSeries: { type: integer, minimum: 1 }
+        cloudSeq: { type: integer, minimum: 0, description: "bil.invoice_series.last_issued_seq" }
+        agentSeq: { type: [integer, "null"], minimum: 0, description: "Highest value mirrored by the branch edge agent" }
+        deviceSeq: { type: [integer, "null"], minimum: 0, description: "Highest value reported by any device for this series" }
+        nextSeq: { type: integer, minimum: 1 }
+        status:
+          type: string
+          enum: [ISSUABLE, COUNTER_LOST_BLOCKED]
+          description: COUNTER_LOST_BLOCKED = the series was closed COUNTER_LOST and no new sub-series is active yet; issuing is blocked (AC-6).
+    AllocateNumberLeaseRequest:
+      type: object
+      required: [leaseId, businessDayId, holderDeviceId, size]
+      properties:
+        leaseId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        businessDayId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        holderDeviceId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        parentLeaseId:
+          oneOf: [ { $ref: "./common.yaml#/components/schemas/Uuid" }, { type: "null" } ]
+          description: Set by the edge agent when it sub-leases a block of its own lease to a device (agent-local allocation, replayed to the cloud).
+        size: { type: integer, minimum: 10, maximum: 1000, description: "Default 1000 for the agent, 50 for a device sub-lease, 200 for a POS DEVICE_ONLY reserve." }
+        rangeStart: { type: [integer, "null"], minimum: 1, description: "Required for sub-leases (chosen by the agent inside its parent); omitted for cloud allocation." }
+        displayPrefix: { type: string, pattern: "^[A-Z0-9]{1,3}$", default: "A" }
+    NumberLease:
+      type: object
+      required: [id, businessDayId, holderDeviceId, rangeStart, rangeEnd, displayPrefix, status, version]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        businessDayId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        holderDeviceId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        parentLeaseId: { oneOf: [ { $ref: "./common.yaml#/components/schemas/Uuid" }, { type: "null" } ] }
+        rangeStart: { type: integer, minimum: 1 }
+        rangeEnd: { type: integer, minimum: 1 }
+        displayPrefix: { type: string }
+        status: { type: string, enum: [ACTIVE, EXHAUSTED, RELEASED] }
+        lastUsedNumber: { type: [integer, "null"] }
+        allocatedAt: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+        version: { $ref: "./common.yaml#/components/schemas/Version" }
+    ReleaseNumberLeaseRequest:
+      type: object
+      properties:
+        lastUsedNumber: { type: [integer, "null"], description: "Highest number actually used; the rest returns to the pool (gaps are allowed, BR-ORD-023)." }
+        exhausted: { type: boolean, default: false, description: "true = every number was used (status EXHAUSTED instead of RELEASED)." }
+    ExtendOfflineWindowRequest:
+      type: object
+      required: [extensionId, deviceId, previousMaxUntil, newMaxUntil, reasonCode, occurredAt]
+      properties:
+        extensionId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        deviceId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        connectivityEpisodeId: { oneOf: [ { $ref: "./common.yaml#/components/schemas/Uuid" }, { type: "null" } ] }
+        previousMaxUntil: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+        newMaxUntil: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+        reasonCode: { type: string, description: "aud.reason_code with action_type OFFLINE_EXTENSION" }
+        note: { type: [string, "null"], maxLength: 500 }
+        approvalId:
+          oneOf: [ { $ref: "./common.yaml#/components/schemas/Uuid" }, { type: "null" } ]
+          description: iam.approval of the manager PIN (verified locally against the cached verifier when offline).
+        occurredAt: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+    OfflineExtension:
+      type: object
+      required: [id, deviceId, previousMaxUntil, newMaxUntil, extendedByUserId, occurredAt]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        deviceId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        previousMaxUntil: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+        newMaxUntil: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+        extendedByUserId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        isOffline: { type: boolean }
+        occurredAt: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+    ConflictKind:
+      type: string
+      enum: [AVAILABILITY_MISMATCH, PRICE_MISMATCH, CONCURRENT_EDIT, LIMIT_EXCEEDED, UNVERIFIED_PAYMENT, DUPLICATE_SUSPECT, REJECTED_COMMAND, REVOKED_ACTOR, SESSION_CONFLICT, NUMBER_COLLISION, SHIFT_RECONCILIATION]
+      description: FR-SYN-009 classes plus REVOKED_ACTOR, SESSION_CONFLICT, NUMBER_COLLISION, SHIFT_RECONCILIATION (CR-C14). Matrix in offline-sync-protocol §6.
+    ConflictResolution:
+      type: string
+      enum: [ACCEPTED, ACKNOWLEDGED, CORRECTED, MERGED, ESCALATED]
+    ConflictCase:
+      type: object
+      required: [id, branchId, kind, severity, isMoneyInvolved, status, details, version, createdAt]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        branchId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        businessDayId: { oneOf: [ { $ref: "./common.yaml#/components/schemas/Uuid" }, { type: "null" } ] }
+        kind: { $ref: "#/components/schemas/ConflictKind" }
+        severity: { type: string, enum: [INFO, REVIEW] }
+        isMoneyInvolved: { type: boolean }
+        status: { type: string, enum: [OPEN, RESOLVED] }
+        commandId: { oneOf: [ { $ref: "./common.yaml#/components/schemas/Uuid" }, { type: "null" } ] }
+        deviceId: { oneOf: [ { $ref: "./common.yaml#/components/schemas/Uuid" }, { type: "null" } ] }
+        actorUserId: { oneOf: [ { $ref: "./common.yaml#/components/schemas/Uuid" }, { type: "null" } ] }
+        aggregate:
+          type: [object, "null"]
+          properties:
+            type: { type: string }
+            id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        details: { type: object, description: "Both versions and facts needed to decide (e.g. devicePrice and serverPrice, revoked user name, colliding invoice numbers)." }
+        variance:
+          oneOf: [ { $ref: "./common.yaml#/components/schemas/Money" }, { type: "null" } ]
+          description: Money difference (device minus server), e.g. -3000 for the CAND-04 example; REVIEW whenever set.
+        suggestedAction: { type: [string, "null"] }
+        resolution: { oneOf: [ { $ref: "#/components/schemas/ConflictResolution" }, { type: "null" } ] }
+        resolutionNote: { type: [string, "null"] }
+        resolvedByUserId: { oneOf: [ { $ref: "./common.yaml#/components/schemas/Uuid" }, { type: "null" } ] }
+        resolvedAt: { oneOf: [ { $ref: "./common.yaml#/components/schemas/Timestamp" }, { type: "null" } ] }
+        version: { $ref: "./common.yaml#/components/schemas/Version" }
+        createdAt: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+    ResolveConflictCaseRequest:
+      type: object
+      required: [resolution]
+      properties:
+        resolution: { $ref: "#/components/schemas/ConflictResolution" }
+        note: { type: [string, "null"], maxLength: 1000, description: "Required unless the resolution is ACKNOWLEDGED." }
+        resolutionCommandId:
+          oneOf: [ { $ref: "./common.yaml#/components/schemas/Uuid" }, { type: "null" } ]
+          description: Idempotency-Key of the corrective command the manager issued (e.g. a void, a payment verification, a session merge), when the resolution is CORRECTED or MERGED.
+    AcknowledgeConflictCasesRequest:
+      type: object
+      required: [conflictCaseIds]
+      properties:
+        conflictCaseIds:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        note: { type: [string, "null"], maxLength: 1000 }
+    AcknowledgeConflictCasesResult:
+      type: object
+      required: [acknowledged, skipped]
+      properties:
+        acknowledged: { type: integer, minimum: 0 }
+        skipped:
+          type: array
+          description: Cases not acknowledged (already resolved, or REVIEW severity) with the reason code.
+          items:
+            type: object
+            required: [conflictCaseId, code]
+            properties:
+              conflictCaseId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+              code: { type: string, enum: [CONFLICT_ALREADY_RESOLVED, CONFLICT_ACK_NOT_ALLOWED] }
+    DeviceSyncStatus:
+      type: object
+      required: [deviceId, name, roleMode, mode]
+      properties:
+        deviceId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        name: { type: string }
+        roleMode: { type: string, description: "org.device.role_mode, e.g. POS, WAITER, KDS, EDGE_AGENT" }
+        mode: { $ref: "#/components/schemas/ConnectivityMode" }
+        lastHeartbeatAt: { oneOf: [ { $ref: "./common.yaml#/components/schemas/Timestamp" }, { type: "null" } ] }
+        lastCloudSyncAt: { oneOf: [ { $ref: "./common.yaml#/components/schemas/Timestamp" }, { type: "null" } ] }
+        outboxDepth: { type: integer, minimum: 0 }
+        outboxOldestAt: { oneOf: [ { $ref: "./common.yaml#/components/schemas/Timestamp" }, { type: "null" } ] }
+        catalogVersion: { type: [integer, "null"] }
+        configVersion: { type: [integer, "null"] }
+        appVersion: { type: [string, "null"] }
+        updateRequired: { type: boolean }
+    AgentSyncStatus:
+      type: object
+      required: [edgeAgentId, mode, upstreamQueueDepth, replayStatus]
+      properties:
+        edgeAgentId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        mode: { $ref: "#/components/schemas/ConnectivityMode" }
+        lastContactAt: { oneOf: [ { $ref: "./common.yaml#/components/schemas/Timestamp" }, { type: "null" } ] }
+        upstreamQueueDepth: { type: integer, minimum: 0 }
+        upstreamOldestAt: { oneOf: [ { $ref: "./common.yaml#/components/schemas/Timestamp" }, { type: "null" } ] }
+        replayStatus: { type: string, enum: [IDLE, REPLAYING, STUCK] }
+        catalogVersion: { type: [integer, "null"] }
+        configVersion: { type: [integer, "null"] }
+        printQueueDepth: { type: integer, minimum: 0 }
+        diskFreePercent: { type: [integer, "null"], minimum: 0, maximum: 100 }
+        agentVersion: { type: [string, "null"] }
+        certificateNotAfter: { oneOf: [ { $ref: "./common.yaml#/components/schemas/Timestamp" }, { type: "null" } ] }
+    BranchSyncStatus:
+      type: object
+      required: [branchId, devices, openConflicts]
+      properties:
+        branchId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        agent: { oneOf: [ { $ref: "#/components/schemas/AgentSyncStatus" }, { type: "null" } ] }
+        devices:
+          type: array
+          items: { $ref: "#/components/schemas/DeviceSyncStatus" }
+        openConflicts:
+          type: object
+          required: [total, review, info, moneyInvolved]
+          properties:
+            total: { type: integer, minimum: 0 }
+            review: { type: integer, minimum: 0 }
+            info: { type: integer, minimum: 0 }
+            moneyInvolved: { type: integer, minimum: 0 }
+    PrinterHealth:
+      type: object
+      required: [printerId, status]
+      properties:
+        printerId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        status: { type: string, enum: [OK, PAPER_OUT, COVER_OPEN, OFFLINE, ERROR] }
+        queued: { type: integer, minimum: 0 }
+    AgentTelemetryRequest:
+      type: object
+      required: [mode, upstreamQueueDepth, replayStatus, printQueueDepth, agentVersion, reportedAt]
+      properties:
+        mode: { $ref: "#/components/schemas/ConnectivityMode" }
+        lanIp: { type: [string, "null"], format: ipv4, description: "Current LAN IP; a change updates the public DNS record <agent-id>.edge.<platform-domain> (org.edge_agent.lan_ip)." }
+        upstreamQueueDepth: { type: integer, minimum: 0 }
+        upstreamOldestAt: { oneOf: [ { $ref: "./common.yaml#/components/schemas/Timestamp" }, { type: "null" } ] }
+        replayStatus: { type: string, enum: [IDLE, REPLAYING, STUCK] }
+        catalogVersionApplied: { type: [integer, "null"] }
+        configVersionApplied: { type: [integer, "null"] }
+        printQueueDepth: { type: integer, minimum: 0 }
+        printers:
+          type: array
+          items: { $ref: "#/components/schemas/PrinterHealth" }
+        diskFreePercent: { type: [integer, "null"], minimum: 0, maximum: 100 }
+        agentVersion: { type: string }
+        reportedAt: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+    AgentTelemetryAck:
+      type: object
+      required: [serverTime]
+      properties:
+        serverTime: { $ref: "./common.yaml#/components/schemas/Timestamp" }
+        updateOffered: { type: boolean, description: "true = fetch GET /api/v1/sync/agent/update." }
+        certificateRenewalDue: { type: boolean, description: "true = submit a new CSR (certificate expires within 30 days)." }
+    RequestAgentCertificateRequest:
+      type: object
+      required: [csrPem]
+      properties:
+        csrPem: { type: string, description: "PKCS#10 CSR for <agent-id>.edge.<platform-domain>, from a key pair generated on the agent; the private key never leaves the agent." }
+    AgentCertificate:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [PENDING, ISSUED, FAILED] }
+        hostname: { type: string, examples: ["k3m9x2p7.edge.platform.example"] }
+        certificateChainPem: { type: [string, "null"] }
+        serial: { type: [string, "null"] }
+        notBefore: { oneOf: [ { $ref: "./common.yaml#/components/schemas/Timestamp" }, { type: "null" } ] }
+        notAfter: { oneOf: [ { $ref: "./common.yaml#/components/schemas/Timestamp" }, { type: "null" } ] }
+        failureReason: { type: [string, "null"] }
+    AgentUpdateOffer:
+      type: object
+      required: [agentUpdateId, releaseId, version, artifactUrl, artifactSha256, signature, signingKeyId]
+      properties:
+        agentUpdateId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        releaseId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        version: { type: string, pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$" }
+        channel: { type: string, enum: [CANARY, PILOT, STABLE] }
+        artifactUrl: { type: string, format: uri, description: "Short-lived download URL." }
+        artifactSha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+        signature: { type: string, contentEncoding: base64 }
+        signingKeyId: { type: string, description: "Must match a platform key pinned in the agent image; otherwise the agent REFUSES the update (FR-SYN-012 AC-2)." }
+        scheduledAfter: { oneOf: [ { $ref: "./common.yaml#/components/schemas/Timestamp" }, { type: "null" } ] }
+        minDeviceAppVersion: { type: [string, "null"] }
+    ReportAgentUpdateStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [DOWNLOADING, APPLYING, SUCCEEDED, ROLLED_BACK, REFUSED] }
+        fromVersion: { type: [string, "null"] }
+        failureReason: { type: [string, "null"], maxLength: 1000, description: "Required for ROLLED_BACK and REFUSED." }
+    AgentUpdate:
+      type: object
+      required: [id, edgeAgentId, releaseId, status, version]
+      properties:
+        id: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        edgeAgentId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        releaseId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        status: { type: string, enum: [PENDING, DOWNLOADING, APPLYING, SUCCEEDED, ROLLED_BACK, REFUSED] }
+        failureReason: { type: [string, "null"] }
+        scheduledAfter: { oneOf: [ { $ref: "./common.yaml#/components/schemas/Timestamp" }, { type: "null" } ] }
+        version: { $ref: "./common.yaml#/components/schemas/Version" }
+    ScheduleAgentUpdateRequest:
+      type: object
+      required: [agentUpdateId, releaseId]
+      properties:
+        agentUpdateId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        releaseId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        scheduledAfter:
+          oneOf: [ { $ref: "./common.yaml#/components/schemas/Timestamp" }, { type: "null" } ]
+          description: Earliest time; the agent still waits for an empty upstream queue and an off-peak window (BR-SYN-017).
+  parameters:
+    Stream:
+      name: stream
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/SyncStream" }
+    SinceVersion:
+      name: since
+      in: query
+      required: true
+      description: Last applied version of the stream (the device's cursor).
+      schema: { type: integer, minimum: 0 }
+    ConflictCaseId:
+      name: conflictCaseId
+      in: path
+      required: true
+      schema: { $ref: "./common.yaml#/components/schemas/Uuid" }
+    LeaseId:
+      name: leaseId
+      in: path
+      required: true
+      schema: { $ref: "./common.yaml#/components/schemas/Uuid" }
+    RegisterId:
+      name: registerId
+      in: path
+      required: true
+      schema: { $ref: "./common.yaml#/components/schemas/Uuid" }
+    BranchId:
+      name: branchId
+      in: path
+      required: true
+      schema: { $ref: "./common.yaml#/components/schemas/Uuid" }
+    EdgeAgentId:
+      name: edgeAgentId
+      in: path
+      required: true
+      schema: { $ref: "./common.yaml#/components/schemas/Uuid" }
+    AgentUpdateId:
+      name: agentUpdateId
+      in: path
+      required: true
+      schema: { $ref: "./common.yaml#/components/schemas/Uuid" }

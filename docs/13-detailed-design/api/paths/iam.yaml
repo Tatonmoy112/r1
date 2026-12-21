@@ -1,0 +1,1700 @@
+# IAM/EMP — identity, sessions, users, roles, approvals (D-03, fork A1). Keys are full paths.
+/api/v1/auth/login:
+  post:
+    tags:
+      - Identity
+    operationId: iam_login
+    summary: Staff sign-in to the admin web with email/phone + password
+    description: |-
+      Sets the HttpOnly, Secure, SameSite session cookie. Wrong password, unknown or deactivated user all return 401 UNAUTHENTICATED with the same message and similar timing (FR-IAM-001 AC-2/3). Suspended tenant: succeeds with readOnly = true. Platform users cannot log in here (FR-IAM-012).
+
+      Error codes: AUTH_ACCOUNT_LOCKED.
+    security: []
+    x-fr-ids:
+      - FR-IAM-001
+      - FR-IAM-007
+    x-permission: public
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/iam.yaml#/components/schemas/LoginRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/iam.yaml#/components/schemas/StaffSessionInfo
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "423":
+        description: Locked (see context error codes).
+        content:
+          application/json:
+            schema:
+              $ref: ../components/errors.yaml#/components/schemas/ErrorResponse
+      "429":
+        $ref: ../components/errors.yaml#/components/responses/TooManyRequests
+/api/v1/auth/logout:
+  post:
+    tags:
+      - Identity
+    operationId: iam_logout
+    summary: End the admin-web session
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-008
+    x-permission: authenticated
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    responses:
+      "200":
+        description: Done
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/common.yaml#/components/schemas/AcceptedCommand
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/auth/session:
+  get:
+    tags:
+      - Identity
+    operationId: iam_getSession
+    summary: Current staff session with effective permissions and scopes
+    description: UI uses it to hide actions; the server enforces every permission on every command and query regardless (FR-IAM-005).
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-IAM-005
+      - FR-IAM-004
+      - FR-IAM-008
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/iam.yaml#/components/schemas/StaffSessionInfo
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/auth/password-resets:
+  post:
+    tags:
+      - Identity
+    operationId: iam_requestPasswordReset
+    summary: Request a password reset link
+    description: "Always 202, whether or not the login exists. R1 delivery: email, or a manual link created by an admin (SMS is R2)."
+    security: []
+    x-fr-ids:
+      - FR-IAM-007
+    x-permission: public
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/iam.yaml#/components/schemas/PasswordResetRequest
+    responses:
+      "202":
+        description: Done
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/common.yaml#/components/schemas/AcceptedCommand
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "429":
+        $ref: ../components/errors.yaml#/components/responses/TooManyRequests
+/api/v1/auth/password-resets:complete:
+  post:
+    tags:
+      - Identity
+    operationId: iam_completePasswordReset
+    summary: Set a new password with a reset token
+    description: |-
+      All existing sessions of the user are invalidated (FR-IAM-007 AC-2).
+
+      Error codes: AUTH_TOKEN_INVALID, PASSWORD_TOO_WEAK.
+
+      Emits: iam.session.revoked.
+    security: []
+    x-fr-ids:
+      - FR-IAM-007
+    x-permission: public
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/iam.yaml#/components/schemas/CompletePasswordResetRequest
+    responses:
+      "200":
+        description: Done
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/common.yaml#/components/schemas/AcceptedCommand
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "410":
+        $ref: ../components/errors.yaml#/components/responses/Gone
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "429":
+        $ref: ../components/errors.yaml#/components/responses/TooManyRequests
+/api/v1/auth/invitations:accept:
+  post:
+    tags:
+      - Identity
+    operationId: iam_acceptInvitation
+    summary: "Accept an invitation: set password (and optionally PIN)"
+    description: |-
+      Error codes: AUTH_TOKEN_INVALID, PASSWORD_TOO_WEAK.
+
+      Emits: iam.user.changed.
+    security: []
+    x-fr-ids:
+      - FR-IAM-001
+      - FR-IAM-013
+    x-permission: public
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/iam.yaml#/components/schemas/AcceptInvitationRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/iam.yaml#/components/schemas/StaffSessionInfo
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "410":
+        $ref: ../components/errors.yaml#/components/responses/Gone
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "429":
+        $ref: ../components/errors.yaml#/components/responses/TooManyRequests
+/api/v1/auth/password:change:
+  post:
+    tags:
+      - Identity
+    operationId: iam_changePassword
+    summary: Change own password
+    description: |-
+      Other sessions of the user are revoked.
+
+      Error codes: PASSWORD_TOO_WEAK.
+
+      Emits: iam.session.revoked.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-007
+    x-permission: authenticated
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/iam.yaml#/components/schemas/ChangePasswordRequest
+    responses:
+      "200":
+        description: Done
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/common.yaml#/components/schemas/AcceptedCommand
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/auth/sessions:
+  get:
+    tags:
+      - Identity
+    operationId: iam_listMySessions
+    summary: Own active sessions (admin web and devices)
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-008
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/iam.yaml#/components/schemas/SessionEntry
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/auth/sessions:revokeAll:
+  post:
+    tags:
+      - Identity
+    operationId: iam_signOutEverywhere
+    summary: Sign out everywhere (all admin and device sessions)
+    description: "Emits: iam.session.revoked."
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-008
+    x-permission: authenticated
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/iam.yaml#/components/schemas/RevokeSessionsResult
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/auth/pin:
+  put:
+    tags:
+      - Identity
+    operationId: iam_setOwnPin
+    summary: Set or change own device PIN
+    description: "Emits: iam.user.pin_changed."
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-002
+    x-permission: authenticated
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/iam.yaml#/components/schemas/SetOwnPinRequest
+    responses:
+      "200":
+        description: Done
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/common.yaml#/components/schemas/AcceptedCommand
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/devices/user-sessions:
+  post:
+    tags:
+      - Identity
+    operationId: iam_startDeviceUserSession
+    summary: Sign in / switch user on a shared device with a PIN
+    description: |-
+      Offline the device verifies the PIN against the cached verifier (FR-IAM-002 AC-3) and queues this command; the server re-checks on replay. 5 wrong PINs lock the user on the device and notify the manager.
+
+      Error codes: PIN_LOCKED, PIN_NOT_ALLOWED_ON_BRANCH.
+
+      Emits: iam.device_pin.locked_out.
+    security:
+      - deviceToken: []
+    x-fr-ids:
+      - FR-IAM-002
+      - FR-IAM-004
+      - FR-POS-015
+    x-permission: device
+    x-idempotent: true
+    x-audited: true
+    x-offline: device
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/iam.yaml#/components/schemas/StartDeviceUserSessionRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/iam.yaml#/components/schemas/DeviceUserSession
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "423":
+        description: Locked (see context error codes).
+        content:
+          application/json:
+            schema:
+              $ref: ../components/errors.yaml#/components/schemas/ErrorResponse
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/devices/user-sessions/{sessionId}:end:
+  post:
+    tags:
+      - Identity
+    operationId: iam_endDeviceUserSession
+    summary: Lock the device / end the PIN session
+    security:
+      - deviceToken: []
+    x-fr-ids:
+      - FR-IAM-002
+      - FR-IAM-008
+      - FR-POS-015
+    x-permission: device
+    x-idempotent: true
+    x-audited: false
+    x-offline: device
+    parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/iam.yaml#/components/schemas/EndDeviceUserSessionRequest
+    responses:
+      "200":
+        description: Done
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/common.yaml#/components/schemas/AcceptedCommand
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/devices/staff:
+  get:
+    tags:
+      - Identity
+    operationId: iam_listDeviceStaff
+    summary: Staff allowed on this device, with PIN verifiers for offline sign-in
+    description: Only active users with a role covering the device's branch. Part of the device snapshot (offline-sync-protocol); refreshed on iam.user.* / iam.role.* events.
+    security:
+      - deviceToken: []
+    x-fr-ids:
+      - FR-IAM-002
+      - FR-IAM-004
+    x-permission: device
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/iam.yaml#/components/schemas/DeviceStaffEntry
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/users:
+  get:
+    tags:
+      - Identity
+    operationId: iam_listUsers
+    summary: List staff users
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-013
+    x-permission: iam.user.manage
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - name: branchId
+        in: query
+        required: false
+        description: Staff assigned to this branch
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - name: status
+        in: query
+        required: false
+        description: Filter by status
+        schema:
+          type: string
+          enum:
+            - INVITED
+            - ACTIVE
+            - DEACTIVATED
+      - name: q
+        in: query
+        required: false
+        description: Search name, code, email, phone
+        schema:
+          type: string
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/iam.yaml#/components/schemas/User
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+  post:
+    tags:
+      - Identity
+    operationId: iam_createUser
+    summary: Create a staff user (optionally invite, set PIN, assign roles)
+    description: |-
+      Error codes: USER_LOGIN_TAKEN, LIMIT_REACHED, CANNOT_GRANT_UNHELD_PERMISSION.
+
+      Emits: iam.user.created, iam.role_assignment.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-013
+      - FR-IAM-004
+      - FR-PLT-006
+    x-permission: iam.user.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/iam.yaml#/components/schemas/CreateUserRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/iam.yaml#/components/schemas/User
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/users/{userId}:
+  get:
+    tags:
+      - Identity
+    operationId: iam_getUser
+    summary: Get a staff user
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-013
+    x-permission: iam.user.manage
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/iam.yaml#/components/schemas/User
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+  patch:
+    tags:
+      - Identity
+    operationId: iam_updateUser
+    summary: Update contact data and staff profile
+    description: |-
+      Error codes: USER_LOGIN_TAKEN.
+
+      Emits: iam.user.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-013
+    x-permission: iam.user.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/iam.yaml#/components/schemas/UpdateUserRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/iam.yaml#/components/schemas/User
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/users/{userId}/branches:
+  put:
+    tags:
+      - Identity
+    operationId: iam_setUserBranches
+    summary: Set the branches a staff member works in
+    description: "Emits: iam.user.changed."
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-013
+    x-permission: iam.user.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/iam.yaml#/components/schemas/SetUserBranchesRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/iam.yaml#/components/schemas/User
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/users/{userId}:deactivate:
+  post:
+    tags:
+      - Identity
+    operationId: iam_deactivateUser
+    summary: Deactivate a staff user (ends all sessions)
+    description: |-
+      Active device sessions end within 60 s online, or at the next sync offline (FR-IAM-008 AC-2). Historic orders keep the name (FR-IAM-013 AC-2).
+
+      Error codes: USER_OWNER_PROTECTED.
+
+      Emits: iam.user.deactivated, iam.session.revoked.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-013
+      - FR-IAM-008
+    x-permission: iam.user.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/iam.yaml#/components/schemas/DeactivateUserRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/iam.yaml#/components/schemas/User
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/users/{userId}:reactivate:
+  post:
+    tags:
+      - Identity
+    operationId: iam_reactivateUser
+    summary: Reactivate a deactivated user
+    description: |-
+      Error codes: LIMIT_REACHED.
+
+      Emits: iam.user.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-013
+    x-permission: iam.user.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/iam.yaml#/components/schemas/User
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/users/{userId}/invitations:
+  post:
+    tags:
+      - Identity
+    operationId: iam_sendInvitation
+    summary: Send or re-send an admin-web invitation
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-013
+      - FR-IAM-001
+    x-permission: iam.user.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - channel
+            properties:
+              channel:
+                type: string
+                enum:
+                  - EMAIL
+                  - MANUAL_LINK
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/iam.yaml#/components/schemas/Invitation
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/users/{userId}/pin:reset:
+  post:
+    tags:
+      - Identity
+    operationId: iam_resetPin
+    summary: Reset a staff member's PIN
+    description: |-
+      Clears the device PIN lockouts of the user.
+
+      Emits: iam.user.pin_changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-002
+      - FR-IAM-013
+    x-permission: iam.user.reset_pin
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/iam.yaml#/components/schemas/ResetPinRequest
+    responses:
+      "200":
+        description: Done
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/common.yaml#/components/schemas/AcceptedCommand
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/users/{userId}/sessions:
+  get:
+    tags:
+      - Identity
+    operationId: iam_listUserSessions
+    summary: Active sessions of a user
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-008
+    x-permission: iam.session.revoke
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/iam.yaml#/components/schemas/SessionEntry
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/users/{userId}/sessions:revokeAll:
+  post:
+    tags:
+      - Identity
+    operationId: iam_revokeUserSessions
+    summary: Revoke all sessions of a user (admin web and devices)
+    description: "Emits: iam.session.revoked."
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-008
+    x-permission: iam.session.revoke
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/iam.yaml#/components/schemas/DeactivateUserRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/iam.yaml#/components/schemas/RevokeSessionsResult
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/permissions:
+  get:
+    tags:
+      - Identity
+    operationId: iam_listPermissions
+    summary: Permission catalog (tenant realm)
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-003
+      - FR-IAM-005
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/iam.yaml#/components/schemas/Permission
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/role-templates:
+  get:
+    tags:
+      - Identity
+    operationId: iam_listRoleTemplates
+    summary: Platform role templates with default permissions
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-003
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/iam.yaml#/components/schemas/RoleTemplate
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/roles:
+  get:
+    tags:
+      - Identity
+    operationId: iam_listRoles
+    summary: Tenant roles
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-003
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/iam.yaml#/components/schemas/Role
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+  post:
+    tags:
+      - Identity
+    operationId: iam_createRole
+    summary: Create a custom role
+    description: |-
+      Error codes: ROLE_CODE_TAKEN, CANNOT_GRANT_UNHELD_PERMISSION, PERMISSION_REALM_INVALID.
+
+      Emits: iam.role.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-003
+    x-permission: iam.role.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/iam.yaml#/components/schemas/CreateRoleRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/iam.yaml#/components/schemas/Role
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/roles/{roleId}:
+  get:
+    tags:
+      - Identity
+    operationId: iam_getRole
+    summary: Get a role
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-003
+    x-permission: authenticated
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - name: roleId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/iam.yaml#/components/schemas/Role
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+  patch:
+    tags:
+      - Identity
+    operationId: iam_updateRole
+    summary: Rename a role
+    description: "Emits: iam.role.changed."
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-003
+    x-permission: iam.role.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: roleId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/iam.yaml#/components/schemas/UpdateRoleRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/iam.yaml#/components/schemas/Role
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/roles/{roleId}/permissions:
+  put:
+    tags:
+      - Identity
+    operationId: iam_setRolePermissions
+    summary: Replace the permissions of a role
+    description: |-
+      Error codes: CANNOT_GRANT_UNHELD_PERMISSION, PERMISSION_REALM_INVALID, USER_OWNER_PROTECTED.
+
+      Emits: iam.role.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-003
+      - FR-IAM-005
+    x-permission: iam.role.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: roleId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/iam.yaml#/components/schemas/SetRolePermissionsRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/iam.yaml#/components/schemas/Role
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/roles/{roleId}:archive:
+  post:
+    tags:
+      - Identity
+    operationId: iam_archiveRole
+    summary: Archive a role
+    description: |-
+      Error codes: ROLE_IN_USE, USER_OWNER_PROTECTED.
+
+      Emits: iam.role.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-003
+    x-permission: iam.role.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: roleId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/iam.yaml#/components/schemas/Role
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/users/{userId}/role-assignments:
+  get:
+    tags:
+      - Identity
+    operationId: iam_listRoleAssignments
+    summary: Role assignments of a user
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-004
+    x-permission: iam.role.assign
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/iam.yaml#/components/schemas/RoleAssignment
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+  post:
+    tags:
+      - Identity
+    operationId: iam_assignRole
+    summary: Assign a role scoped to tenant, brand or branches
+    description: |-
+      Error codes: CANNOT_GRANT_UNHELD_PERMISSION.
+
+      Emits: iam.role_assignment.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-004
+    x-permission: iam.role.assign
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/iam.yaml#/components/schemas/CreateRoleAssignmentRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/iam.yaml#/components/schemas/RoleAssignment
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/role-assignments/{assignmentId}/branches:
+  put:
+    tags:
+      - Identity
+    operationId: iam_setAssignmentBranches
+    summary: Change the branch scope of an assignment
+    description: "Emits: iam.role_assignment.changed."
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-004
+    x-permission: iam.role.assign
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: assignmentId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/iam.yaml#/components/schemas/SetAssignmentBranchesRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/iam.yaml#/components/schemas/RoleAssignment
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+/api/v1/role-assignments/{assignmentId}:revoke:
+  post:
+    tags:
+      - Identity
+    operationId: iam_revokeRoleAssignment
+    summary: Revoke a role assignment
+    description: |-
+      Error codes: USER_OWNER_PROTECTED.
+
+      Emits: iam.role_assignment.changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-004
+    x-permission: iam.role.assign
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: assignmentId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/iam.yaml#/components/schemas/RevokeAssignmentRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/iam.yaml#/components/schemas/RoleAssignment
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/approvals:
+  post:
+    tags:
+      - Identity
+    operationId: iam_createApproval
+    summary: "Manager override: approve one specific command with PIN/password and reason"
+    description: |-
+      The caller is the requester; authorization is the approver's: they must hold the target permission (or iam.override.grant) in scope. The token is single use, valid 60 s and bound to the command hash. Offline the device verifies the approver's PIN locally and the approval is re-verified on sync (FR-IAM-006 AC-4).
+
+      Error codes: APPROVER_NOT_AUTHORIZED, SELF_APPROVAL_NOT_ALLOWED, PIN_LOCKED, REASON_REQUIRED.
+
+      Emits: iam.approval.recorded.
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-IAM-006
+      - FR-AUD-003
+    x-permission: authenticated
+    x-idempotent: true
+    x-audited: true
+    x-offline: device
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/iam.yaml#/components/schemas/CreateApprovalRequest
+    responses:
+      "201":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/iam.yaml#/components/schemas/Approval
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired

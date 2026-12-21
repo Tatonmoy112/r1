@@ -56,9 +56,10 @@ components:
       scheme: bearer
       description: Device credential of a paired device (POS, WAITER, KDS, EXPO, ORDER_DISPLAY, KIOSK, EDGE_AGENT). Staff actions on a device add the X-Staff-Session header from PIN login (ADR-012).
     guestSession:
-      type: http
-      scheme: bearer
-      description: Short-lived dining-session guest token for QR ordering, obtained by exchanging the signed table token (FR-QR-005, BR-QR-003).
+      type: apiKey
+      in: cookie
+      name: __Host-guest
+      description: Short-lived dining-session guest token for QR ordering, set as an HttpOnly cookie when the signed table token from the QR is exchanged; never in a URL after that (FR-QR-005 AC-3, BR-QR-003).
     platformSession:
       type: apiKey
       in: cookie

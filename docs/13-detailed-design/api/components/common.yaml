@@ -84,6 +84,21 @@ components:
         id: { $ref: "#/components/schemas/Uuid" }
         version: { $ref: "#/components/schemas/Version" }
   parameters:
+    ApprovalToken:
+      name: X-Approval-Token
+      in: header
+      required: false
+      description: Single-use manager approval from POST /api/v1/approvals, bound to this command's hash, valid 60 s (FR-IAM-006, BR-IAM-010). Without it, an action that needs approval returns 403 APPROVAL_REQUIRED; an invalid or reused token returns APPROVAL_TOKEN_INVALID.
+      schema:
+        type: string
+        minLength: 16
+    StaffSession:
+      name: X-Staff-Session
+      in: header
+      required: false
+      description: PIN session of the staff user acting on a shared paired device (ADR-012, FR-IAM-002). Sent together with the device token; the action is attributed to this user.
+      schema:
+        type: string
     IdempotencyKey:
       name: Idempotency-Key
       in: header

@@ -1,0 +1,118 @@
+# INTG — integrations and hardware (D-03, fork A1). Keys are full paths.
+/api/v1/printers/{printerId}:testPrint:
+  post:
+    tags:
+      - Integrations
+    operationId: intg_testPrint
+    summary: Print a test page (EN + BN) on a registered printer
+    description: |-
+      Queues a TEST print job for the edge agent. The result updates org.printer lastTestPrintAt/lastTestPrintOk. Offline (LAN_ONLY) the POS sends it straight to the edge agent.
+
+      Error codes: EDGE_AGENT_REQUIRED, PRINTER_INACTIVE.
+
+      Emits: org.printer.changed.
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-INT-001
+      - FR-ORG-010
+    x-permission: devices.printer.test
+    x-idempotent: true
+    x-audited: true
+    x-offline: lan
+    parameters:
+      - name: printerId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/intg.yaml#/components/schemas/TestPrintRequest
+    responses:
+      "202":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/intg.yaml#/components/schemas/HardwareTestJob
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/printers/{printerId}:testDrawerKick:
+  post:
+    tags:
+      - Integrations
+    operationId: intg_testDrawerKick
+    summary: Send a test drawer-kick through the printer
+    description: |-
+      Hardware check at installation. Kicks during sales come from cash capture and no-sale (FR-CSH-004); a kick failure is shown and audited (FR-INT-002 AC-2).
+
+      Error codes: EDGE_AGENT_REQUIRED, PRINTER_INACTIVE.
+    security:
+      - staffSession: []
+      - deviceToken: []
+    x-fr-ids:
+      - FR-INT-002
+    x-permission: devices.printer.test
+    x-idempotent: true
+    x-audited: true
+    x-offline: lan
+    parameters:
+      - name: printerId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/intg.yaml#/components/schemas/TestDrawerKickRequest
+    responses:
+      "202":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/intg.yaml#/components/schemas/HardwareTestJob
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
