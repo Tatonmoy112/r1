@@ -1,6 +1,6 @@
 # Requirements Catalog
 
-> Status: Baseline v1.0 · Lifecycle stage: Document · All items are **[Proposed]** until baseline approval unless tagged otherwise.
+> Status: Baseline v1.1 · Lifecycle stage: Document · All items are **[Proposed]** until baseline approval unless tagged otherwise.
 
 **Baseline v1.0 (APR-002, 2026-12-21):** every requirement in this catalog is approved as specified. A **[Proposed]** tag inside an FR file now means *approved as proposed*; **[Confirmed Q-nnn]** marks an explicit stage 3 decision, and **[Confirmed Q-nnn · G-…]** one that must still be signed at a go-live gate ([delivery-lifecycle](../12-project-management/delivery-lifecycle.md), stage 9). Changes from here on follow [change-control](../12-project-management/change-control.md).
 
@@ -544,6 +544,7 @@ Targets and measurement methods: [non-functional](non-functional.md).
 | NFR-SEC-005 | Credential storage |
 | NFR-SEC-006 | Abuse/rate limiting |
 | NFR-SEC-007 | Secure context on the branch LAN (WSS with publicly trusted agent certificate) — CAND-08 |
+| NFR-SEC-008 | Edge-agent key custody (TLS key generated on the agent, never leaves it) — CR-003 |
 | NFR-PRIV-001 | Personal-data minimization and purpose limitation |
 | NFR-PRIV-002 | Data subject requests (access/deletion) |
 | NFR-PRIV-003 | Data-classification tags on every entity — CAND-09 |
@@ -592,3 +593,9 @@ The documentation QA pass (2026-12-21) found these possible additions. They were
 | CAND-18 | Idempotency-key retention ≥ 72 h | Accepted | Extends NFR-REL-002 | [ADR-008](../11-adr/ADR-008-uuidv7-idempotency.md) |
 | CAND-19 | Device app version gate (`X-App-Version` → `426 UPGRADE_REQUIRED`) | Accepted | Extends NFR-UPG-002 | [deployment-and-infrastructure](../07-architecture/deployment-and-infrastructure.md) |
 | CAND-20 | Standard API error codes (`IDEMPOTENCY_KEY_REQUIRED`, `IDEMPOTENCY_KEY_REUSED`, `REQUEST_IN_PROGRESS`, `MODULE_NOT_ENABLED`, `NOT_ENTITLED`, `SESSION_CLOSED`) | Merged | API conventions in [architecture-overview](../07-architecture/architecture-overview.md); OpenAPI in Phase 2 | — |
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C22 NFR-SEC-008 added to the catalog | CR-003 / APR-007 |

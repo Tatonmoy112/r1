@@ -205,8 +205,9 @@ components:
         - NOT_SENT
         - QUEUED
         - PREPARING
+        - PARTIALLY_READY
         - READY
-      description: Derived, never stored (FR-ORD-023, state-machines §Order kitchen status).
+      description: Derived, never stored (FR-ORD-023, state-machines §Order kitchen status). Top-down - READY, PARTIALLY_READY (some items READY or SERVED), PREPARING, QUEUED, NOT_SENT.
     SessionStatus:
       type: string
       enum:

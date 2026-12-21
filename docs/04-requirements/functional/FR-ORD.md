@@ -1,6 +1,6 @@
 # FR-ORD — Central Order Engine
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [bounded-contexts](../../06-domain-model/bounded-contexts.md) · [state-machines](../../06-domain-model/state-machines.md) · [FR-PRC](FR-PRC.md) · [FR-DIN](FR-DIN.md) · [FR-KIT](FR-KIT.md) · [FR-SYN](FR-SYN.md) · [ADR-008](../../11-adr/ADR-008-uuidv7-idempotency.md) · [ADR-009](../../11-adr/ADR-009-money-snapshots-append-only.md) · [ADR-010](../../11-adr/ADR-010-outbox-domain-events.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [bounded-contexts](../../06-domain-model/bounded-contexts.md) · [state-machines](../../06-domain-model/state-machines.md) · [FR-PRC](FR-PRC.md) · [FR-DIN](FR-DIN.md) · [FR-KIT](FR-KIT.md) · [FR-SYN](FR-SYN.md) · [ADR-008](../../11-adr/ADR-008-uuidv7-idempotency.md) · [ADR-009](../../11-adr/ADR-009-money-snapshots-append-only.md) · [ADR-010](../../11-adr/ADR-010-outbox-domain-events.md)
 
 ## 1. Scope
 
@@ -38,7 +38,7 @@
   - AC-1: Given QR ordering is enabled for branch B, when a guest submits a valid order with channel QR and fulfillment DINE_IN, then an order is created with `channel=QR`, `fulfillmentType=DINE_IN`, linked to the dining session, and `OrderSubmitted` is published.
   - AC-2: Given the same product is ordered from POS, WAITER and QR, when the orders are created, then all three line prices come from the same Pricing calculation for the applicable price list.
   - AC-3: Given the channel KIOSK is not enabled for branch B, when a kiosk device submits an order, then the request is rejected with `CHANNEL_DISABLED` and no order is stored.
-  - AC-4: Given an actor without `ordering.order.create` for branch B, when they submit, then the request is rejected with `FORBIDDEN` and an audit entry is written.
+  - AC-4: Given an actor without `ordering.order.create` for branch B, when they submit, then the request is rejected with `PERMISSION_DENIED` and an audit entry is written.
   - AC-5: Given a request without `channel` or `fulfillmentType`, when submitted, then it is rejected with a validation error naming the missing field.
 - **Business rules:** BR-ORD-001, BR-ORD-002, BR-ORD-003
 - **Depends on:** FR-CFG-004, FR-IAM-005, FR-PRC-012, FR-ORD-002, FR-ORD-003, NFR-PERF-002
@@ -50,13 +50,13 @@
   - Every mutating command carries an `Idempotency-Key` (UUIDv7) and client-generated entity IDs.
   - The server stores `(tenantId, idempotencyKey) → request hash, response, status`.
   - Same key + same request hash → return the stored response with HTTP 200 and the header `Idempotent-Replay: true`.
-  - Same key + different hash → `IDEMPOTENCY_KEY_REUSED` (409).
+  - Same key + different hash → `IDEMPOTENCY_KEY_REUSED` (422).
   - If the key is still in flight → `REQUEST_IN_PROGRESS` (409, retry-after).
   - Keys are kept for at least the maximum offline duration + 7 days (BR-ORD-005).
   - A second command with a new key but an existing `orderId` is rejected with `DUPLICATE_ENTITY`, and the client must fetch the existing order.
 - **Acceptance criteria:**
   - AC-1: Given an order submitted with key K that succeeded, when the same request with key K is sent again, then the original response is returned and no new order, event or ticket is created.
-  - AC-2: Given key K was used with payload P1, when payload P2 is sent with key K, then 409 `IDEMPOTENCY_KEY_REUSED` is returned.
+  - AC-2: Given key K was used with payload P1, when payload P2 is sent with key K, then 422 `IDEMPOTENCY_KEY_REUSED` is returned.
   - AC-3: Given two identical requests arrive concurrently, when both are processed, then exactly one order is persisted and both callers receive the same order ID.
   - AC-4: Given an offline device replays 50 commands that were already applied through the edge agent, when they reach the cloud, then all 50 are recognised as duplicates and none is applied twice.
 - **Business rules:** BR-ORD-004, BR-ORD-005
@@ -118,7 +118,7 @@
   - AC-2: Given a WAITER with `ordering.order.accept`, when they accept, then the order becomes ACCEPTED and non-held items are fired.
   - AC-3: Given a reject without a reason, when submitted, then it fails validation.
   - AC-4: Given QR acceptance is AUTO, when a guest submits a valid order, then it becomes ACCEPTED immediately.
-  - AC-5: Given a KITCHEN_STAFF user without the accept permission, when they try to accept, then `FORBIDDEN`.
+  - AC-5: Given a KITCHEN_STAFF user without the accept permission, when they try to accept, then `PERMISSION_DENIED`.
 - **Business rules:** BR-ORD-010, BR-ORD-011
 - **Depends on:** FR-CFG-008, FR-WTR-006, FR-NTF-001
 
@@ -132,7 +132,7 @@
 - **Acceptance criteria:**
   - AC-1: Given an OPEN dining session with one round, when a guest submits again by QR, then a second order is linked to the same session and both appear on the session bill.
   - AC-2: Given a session in BILL_REQUESTED, when a new round is submitted, then it is accepted only if the setting `dining.allow_order_after_bill_request` is true; otherwise `SESSION_BILL_REQUESTED`.
-  - AC-3: Given a CLOSED session, when an order is submitted for it, then `SESSION_CLOSED`.
+  - AC-3: Given a CLOSED session, when an order is submitted for it, then `SESSION_NOT_OPEN`.
   - AC-4: Each round is priced at **its own submission time** (line snapshot), not at session open **[Confirmed Q-405]**. Given Chicken Burger costs ৳450 when round 1 is submitted and the price changes to ৳480 before round 2, then round 1 lines stay at ৳450 and round 2 lines are ৳480 (FR-PRC-014, ADR-009).
 - **Business rules:** BR-ORD-012, BR-ORD-034, BR-DIN-004
 - **Depends on:** FR-DIN-003, FR-KIT-011
@@ -380,12 +380,12 @@
 `Release: R1 · Priority: P0 · Status: [Proposed]`
 - **Story:** As a WAITER, I want an order shown as ready only when every station has finished its items.
 - **Details:**
-  - The order kitchen status is derived, never set directly, over non-voided fired items:
-    - `NOT_SENT` if none are FIRED.
-    - `QUEUED` if all are FIRED.
-    - `PREPARING` if any is PREPARING.
-    - `PARTIALLY_READY` if some are READY.
+  - The order kitchen status is derived on read and never stored or set directly [CR-003]. Over non-voided fired items, evaluated top-down (state-machines §Order kitchen status):
     - `READY` if all are READY or SERVED.
+    - `PARTIALLY_READY` if some are READY or SERVED.
+    - `PREPARING` if any is PREPARING.
+    - `QUEUED` if any is FIRED.
+    - `NOT_SENT` otherwise.
   - It is recomputed on each item event from KIT.
 - **Acceptance criteria:**
   - AC-1: Given an order with grill items READY and bar items PREPARING, then the order shows PARTIALLY_READY, not READY.
@@ -516,3 +516,9 @@
 | Q-150 | Which aggregators matter for pilot clients (Foodpanda, Pathao Food, others), and do they offer order-push APIs to POS vendors? (R3) |
 | Q-151 | Should guests be able to cancel their own QR round before staff accepts it? (Default proposed: no; ask staff via service request.) |
 | Q-152 | **Answered 2026-12-21:** approval is required by default for voiding FIRED-but-not-started items (`ordering.void_fired_requires_approval` = true, Q-227 limits); configurable per branch. [Confirmed Q-152] |
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C08 kitchen status derived (top-down rule); CR-C20 ACs aligned to the error catalog | CR-003 / APR-007 |

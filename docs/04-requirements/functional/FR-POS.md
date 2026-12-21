@@ -1,6 +1,6 @@
 # FR-POS — Cashier POS (Channel)
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-ORD](FR-ORD.md) · [FR-BIL](FR-BIL.md) · [FR-PAY](FR-PAY.md) · [FR-CSH](FR-CSH.md) · [FR-SYN](FR-SYN.md) · [03-pos-dine-in-and-takeaway](../../05-workflows/03-pos-dine-in-and-takeaway.md) · [09-offline-and-resync](../../05-workflows/09-offline-and-resync.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-ORD](FR-ORD.md) · [FR-BIL](FR-BIL.md) · [FR-PAY](FR-PAY.md) · [FR-CSH](FR-CSH.md) · [FR-SYN](FR-SYN.md) · [03-pos-dine-in-and-takeaway](../../05-workflows/03-pos-dine-in-and-takeaway.md) · [09-offline-and-resync](../../05-workflows/09-offline-and-resync.md)
 
 ## 1. Scope
 
@@ -65,6 +65,7 @@
 - **Story:** As a CASHIER, I want one checkout screen that handles split bills, mixed methods and change, so that payment is quick and accurate.
 - **Acceptance criteria:**
   - AC-1: Checkout supports FR-BIL-002 split modes and FR-PAY-002/003/004/005/007.
+  - Note **[Pending G-TAX — CR-003]**: an equal split is a split tender on one check; each portion gets a payment slip and the one invoice is issued when the check is fully paid (FR-BIL-002).
   - AC-2: The remaining balance is always visible. Completion prints the receipt/invoice and kicks the drawer for cash.
   - AC-3: A double tap on "Pay" does not create two payments (FR-PAY-008).
 - **Depends on:** FR-BIL-002, FR-PAY-002, FR-PAY-004, FR-PAY-008
@@ -169,3 +170,9 @@ POS has no permissions of its own. It requires the role's ordering, billing, pay
 ## 6. Open questions and resolved decisions
 - **Q-215 (→ Q-180) — Answered 2026-12-21:** the R1 POS is a Windows 10/11 15.6" touch all-in-one running current Chrome or Edge; Android POS units with built-in printers are not supported in R1 (they need a native bridge). Confirmed at the G-SITE survey.
 - **Q-107 — Answered 2026-12-21:** POS takeaway fires on send; fire on payment is configurable per channel and is the default for kiosk and online (R2).
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C25 accepted, pending G-TAX | CR-003 / APR-007 |

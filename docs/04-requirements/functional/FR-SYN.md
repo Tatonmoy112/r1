@@ -1,6 +1,6 @@
 # FR-SYN — Offline Operation & Synchronization
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [offline-and-sync](../../07-architecture/offline-and-sync.md) · [ADR-007](../../11-adr/ADR-007-offline-edge-agent.md) · [ADR-008](../../11-adr/ADR-008-uuidv7-idempotency.md) · [FR-ORD](FR-ORD.md) · [FR-POS](FR-POS.md) · [FR-KIT](FR-KIT.md) · [workflow](../../05-workflows/09-offline-and-resync.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [offline-and-sync](../../07-architecture/offline-and-sync.md) · [ADR-007](../../11-adr/ADR-007-offline-edge-agent.md) · [ADR-008](../../11-adr/ADR-008-uuidv7-idempotency.md) · [FR-ORD](FR-ORD.md) · [FR-POS](FR-POS.md) · [FR-KIT](FR-KIT.md) · [workflow](../../05-workflows/09-offline-and-resync.md)
 
 ## 1. Scope
 
@@ -46,7 +46,7 @@ The full design is in [offline-and-sync](../../07-architecture/offline-and-sync.
 `Release: R1 · Priority: P0 · Status: [Proposed]`
 - **Story:** As a WAITER, I want to know immediately when we are offline and what that means.
 - **Details:**
-  - Mode is detected by heartbeat to the cloud (every 10 s) and to the agent; one failure triggers a check, three consecutive failures switch the mode.
+  - Mode is detected by heartbeat to the cloud (every 10 s) and to the agent. One failure triggers an immediate re-probe; three consecutive failures **or one 15 s timeout** switch the mode (within 30 s). Returning to ONLINE needs the cloud healthy for **30 s** (hysteresis against flapping) and the start of replay [CR-003].
   - A persistent banner shows the mode (ONLINE / LAN_ONLY / DEVICE_ONLY), time since the last cloud sync, and pending outbox count.
   - Restricted actions are disabled with an explanation (FR-SYN-007).
 - **Acceptance criteria:**
@@ -192,6 +192,10 @@ The full design is in [offline-and-sync](../../07-architecture/offline-and-sync.
   | `UNVERIFIED_PAYMENT` | card/MFS recorded offline | verify against terminal/MFS statement |
   | `DUPLICATE_SUSPECT` | two orders for the same table with identical items within 1 min | manual review |
   | `REJECTED_COMMAND` | command impossible (e.g. session already closed in cloud) | manual |
+  | `REVOKED_ACTOR` | command by a user whose role was revoked during the outage (BR-SYN-021) | accepted as a fact; one review case per command naming the user |
+  | `SESSION_CONFLICT` | the same table opened as two sessions offline | both kept; manager merges or moves one (FR-DIN-005) |
+  | `NUMBER_COLLISION` | an invoice number already held, or an order number used twice (Q-116) | stored unchanged and flagged; invoice cases block Z and day close; order numbers get a suffixed display number |
+  | `SHIFT_RECONCILIATION` | a shift closed offline differs after the server recomputes it | the shift waits for the manager to approve the variance |
 
   - A ConflictCase has states OPEN → RESOLVED (with resolution, user and note).
   - Business-day close is blocked while **any** conflict case is OPEN (BR-SYN-019). Informational classes (`AVAILABILITY_MISMATCH`) can be bulk-acknowledged by the manager.
@@ -272,7 +276,7 @@ The full design is in [offline-and-sync](../../07-architecture/offline-and-sync.
 | BR-SYN-005 | Commands from one device are applied in device sequence order. | [Proposed] | FR-SYN-003 |
 | BR-SYN-006 | Only registered, active devices of the same branch may use the edge agent. | [Proposed] | FR-SYN-004 |
 | BR-SYN-007 | The edge agent uses the same domain library version as the cloud for the rules it applies. | [Proposed] | FR-SYN-004 |
-| BR-SYN-008 | Print jobs are idempotent by job ID; reprints are explicit and counted. | [Proposed] | FR-SYN-005 |
+| BR-SYN-008 | Print jobs are idempotent by job ID; reprints are explicit and counted. An automatic retry after a paper fault or partial output prints a "REPRINT" marker but is not a counted reprint (EC-040) [CR-003]. | [Proposed] | FR-SYN-005 |
 | BR-SYN-009 | Offline order numbers come only from allocated ranges or device-prefixed fallback. | [Proposed] | FR-SYN-006 |
 | BR-SYN-010 | Online/gateway payments and refunds are not available offline. | [Proposed] | FR-SYN-007 |
 | BR-SYN-011 | Offline duration beyond `offline.max_hours` requires an audited manager extension. | [Proposed] | FR-SYN-007 |
@@ -314,3 +318,9 @@ The full design is in [offline-and-sync](../../07-architecture/offline-and-sync.
 | Q-160 | **Answered 2026-12-21:** no offline refunds; they are queued as requests and executed online (FR-SYN-007) [Confirmed Q-160]. |
 | Q-161 | **Answered 2026-12-21:** dedicated fanless mini-PC appliance (Ubuntu Server LTS) supplied and managed by the platform, on UPS (FR-SYN-012) [Confirmed Q-161 · G-SITE]. |
 | Q-162 | Is a standby (second) edge agent per branch needed for the pilot, or acceptable for R2? |
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C14 four conflict kinds; CR-C22 offline timings and reprint marker | CR-003 / APR-007 |

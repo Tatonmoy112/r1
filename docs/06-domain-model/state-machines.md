@@ -1,6 +1,6 @@
 # State Machines
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [conceptual-erd](conceptual-erd.md), [bounded-contexts](bounded-contexts.md), [data-flow](../07-architecture/data-flow.md), [permissions-matrix](../04-requirements/permissions-matrix.md), [workflows](../05-workflows/README.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [conceptual-erd](conceptual-erd.md), [bounded-contexts](bounded-contexts.md), [data-flow](../07-architecture/data-flow.md), [permissions-matrix](../04-requirements/permissions-matrix.md), [workflows](../05-workflows/README.md)
 
 These are the **authoritative** lifecycle definitions. FR files, APIs, UIs and tests must use these state names exactly. **[Proposed]** until baseline approval.
 
@@ -90,9 +90,10 @@ stateDiagram-v2
 Served items cannot be voided. Use a **refund** or a **comp/discount** on the check instead (FR-PAY-010, FR-PRC-008).
 
 ### Order kitchen status (derived, FR-ORD-023)
-Over the order's non-VOIDED items, evaluated top-down:
+Kitchen status is **derived on read and never stored** (FR-ORD-023, CR-003). Over the order's non-VOIDED fired items, evaluated top-down:
 - all READY or SERVED → **READY**
-- any PREPARING or READY → **PREPARING**
+- some READY or SERVED → **PARTIALLY_READY**
+- any PREPARING → **PREPARING**
 - any FIRED → **QUEUED**
 - otherwise → **NOT_SENT**
 
@@ -106,6 +107,8 @@ stateDiagram-v2
   PENDING --> READY : all live items READY
   READY --> SERVED : dine-in served
   READY --> COLLECTED : takeaway/pickup collected
+  READY --> PENDING : item recalled or new item fired (un-ready)
+  PENDING --> COLLECTED : early hand-over (override)
   READY --> OUT_FOR_DELIVERY : rider dispatched
   OUT_FOR_DELIVERY --> DELIVERED
   OUT_FOR_DELIVERY --> DELIVERY_FAILED
@@ -116,9 +119,11 @@ stateDiagram-v2
 |---|---|---|---|---|---|
 | PENDING | READY | derived from items | SYSTEM | all non-VOIDED items READY/SERVED | `kitchen.order.readied` → customer display / SMS (FR-KIT-013, FR-TKW-005) |
 | READY | SERVED | derived when all items SERVED (dine-in) | WAITER | — | `ordering.order.served` |
-| READY | COLLECTED | `MarkCollected` | CASHIER/PACKER (`fulfillment.pickup.collect`) | Token/name verified (FR-TKW-006); payment PAID unless pay-on-collection is allowed and is captured first | `kitchen.pickup.collected` |
-| READY | OUT_FOR_DELIVERY | `DispatchDelivery` | DISPATCHER | Rider assigned (R3) | `kitchen.delivery.dispatched` |
-| OUT_FOR_DELIVERY | DELIVERED / DELIVERY_FAILED | `CompleteDelivery` / `FailDelivery` | RIDER/DISPATCHER | Reason on failure | `kitchen.delivery.completed` / `kitchen.delivery.failed` |
+| READY | COLLECTED | `MarkCollected` | CASHIER/PACKER (`fulfillment.pickup.collect`) | Token/name verified (FR-TKW-006); payment PAID unless pay-on-collection is allowed and is captured first | `fulfillment.pickup.collected` |
+| READY | PENDING | derived | SYSTEM | A live item goes back to PREPARING (KDS recall, FR-KIT-004) or a new item is fired into the order | — (`kitchen.order.readied` is raised again when READY is reached) |
+| PENDING | COLLECTED | `HandOverEarly` | CASHIER/PACKER (`fulfillment.pickup.early_handover`, override) | Reason code; audited | `fulfillment.pickup.collected` |
+| READY | OUT_FOR_DELIVERY | `DispatchDelivery` | DISPATCHER | Rider assigned (R3) | `fulfillment.delivery.dispatched` (R3) |
+| OUT_FOR_DELIVERY | DELIVERED / DELIVERY_FAILED | `CompleteDelivery` / `FailDelivery` | RIDER/DISPATCHER | Reason on failure | `fulfillment.delivery.completed` / `fulfillment.delivery.failed` (R3) |
 
 ## Order payment status (derived)
 
@@ -203,12 +208,12 @@ stateDiagram-v2
 
 | From | To | Trigger | Actor & permission | Guards | Side effects & events |
 |---|---|---|---|---|---|
-| — | INITIATED | `TakePayment` / `CreatePaymentIntent` | CASHIER/WAITER (`payments.payment.capture`), customer (QR/online/kiosk) | Check OPEN or PARTIALLY_PAID; amount ≤ balance (+ tip); idempotency key | `billing.payment.initiated` |
-| INITIATED | CAPTURED | cash or manually recorded card/MFS | CASHIER | Cash requires an OPEN shift on the device's register (FR-CSH-002); a manual reference is mandatory for card/MFS (FR-PAY-003/007) | Cash adds to shift expected cash; `billing.payment.captured` |
-| INITIATED | PENDING | gateway redirect | SYSTEM | Provider enabled | `billing.payment.pending` |
-| PENDING | CAPTURED | verified webhook or reconciliation query | INTEGRATION / SYSTEM | Signature verified; provider txn id not processed before (WebhookInbox); amount matches | `billing.payment.captured` |
-| PENDING | FAILED / CANCELLED | callback / timeout / user | INTEGRATION / SYSTEM | — | `billing.payment.failed` / `billing.payment.cancelled` |
-| CAPTURED | VOIDED | `VoidPayment` | SUPERVISOR (`payments.payment.void`) | Same business day and shift still OPEN; gateway supports void, otherwise use a refund | Cash reversed in the shift; `billing.payment.voided` |
+| — | INITIATED | `TakePayment` / `CreatePaymentIntent` | CASHIER/WAITER (`payments.payment.capture`), customer (QR/online/kiosk) | Check OPEN or PARTIALLY_PAID; amount ≤ balance (+ tip); idempotency key | `payments.payment.initiated` (R2) |
+| INITIATED | CAPTURED | cash or manually recorded card/MFS | CASHIER | Cash requires an OPEN shift on the device's register (FR-CSH-002); a manual reference is mandatory for card/MFS (FR-PAY-003/007) | Cash adds to shift expected cash; `payments.payment.captured` |
+| INITIATED | PENDING | gateway redirect | SYSTEM | Provider enabled | `payments.payment.pending` (R2) |
+| PENDING | CAPTURED | verified webhook or reconciliation query | INTEGRATION / SYSTEM | Signature verified; provider txn id not processed before (WebhookInbox); amount matches | `payments.payment.captured` |
+| PENDING | FAILED / CANCELLED | callback / timeout / user | INTEGRATION / SYSTEM | — | `payments.payment.failed` (R2) / `payments.payment.cancelled` (R2) |
+| CAPTURED | VOIDED | `VoidPayment` | SUPERVISOR (`payments.payment.void`) | Same business day and shift still OPEN; gateway supports void, otherwise use a refund | Cash reversed in the shift; `payments.payment.voided` |
 
 PENDING payments older than the configured timeout go to the reconciliation job (FR-PAY-009). A late callback can still move FAILED to CAPTURED only through a **reconciliation case** that a supervisor reviews, never silently.
 
@@ -228,10 +233,10 @@ stateDiagram-v2
 
 | From | To | Trigger | Actor & permission | Guards | Side effects & events |
 |---|---|---|---|---|---|
-| — | REQUESTED | `RequestRefund` | CASHIER (`payments.refund.request`) | Refund total ≤ captured − already refunded; reason code | `billing.refund.requested` |
-| REQUESTED | APPROVED / REJECTED | `ApproveRefund` / `RejectRefund` | SUPERVISOR/BRANCH_MANAGER (`payments.refund.approve`); auto-approve below a threshold if configured | Approver ≠ requester (unless permitted) | `payments.refund.approved` / `billing.refund.rejected` |
-| APPROVED | COMPLETED | cash paid out / gateway refund confirmed | CASHIER / INTEGRATION | Cash refunds need an OPEN shift | **CreditNote issued** (FR-BIL-006); `billing.refund.completed`, `billing.credit_note.issued` |
-| APPROVED | FAILED | provider error | INTEGRATION | — | `billing.refund.failed` |
+| — | REQUESTED | `RequestRefund` | CASHIER (`payments.refund.request`) | Refund total ≤ captured − already refunded; reason code | `payments.refund.requested` |
+| REQUESTED | APPROVED / REJECTED | `ApproveRefund` / `RejectRefund` | SUPERVISOR/BRANCH_MANAGER (`payments.refund.approve`); auto-approve below a threshold if configured | Approver ≠ requester (unless permitted) | `payments.refund.approved` / `payments.refund.rejected` |
+| APPROVED | COMPLETED | cash paid out / gateway refund confirmed | CASHIER / INTEGRATION | Cash refunds need an OPEN shift | **CreditNote issued** (FR-BIL-006); `payments.refund.completed`, `billing.credit_note.issued` |
+| APPROVED | FAILED | provider error | INTEGRATION | — | `payments.refund.failed` (R2) |
 
 ## Dining session
 
@@ -251,13 +256,13 @@ stateDiagram-v2
 
 | From | To | Trigger | Actor & permission | Guards | Side effects & events |
 |---|---|---|---|---|---|
-| — | OPEN | `OpenSession` | HOST/WAITER/CASHIER (`dining.session.open_close`); QR auto-open if `dining.qr_auto_open_session=true` (default, [Confirmed Q-213]) (FR-QR-004) | Table(s) AVAILABLE, RESERVED for this party, or shared-table allowed | Table(s) → OCCUPIED; QR guest tokens may be issued; `ordering.session.opened` |
-| OPEN | OPEN | `TransferSession`, `CombineTables`, `ReassignWaiter` | WAITER/SUPERVISOR | Target table available / combinable | SessionTable rows changed; old table → CLEANING; `ordering.session.transferred` |
-| OPEN | BILL_REQUESTED | `RequestBill` (QR, waiter) | guest / WAITER | ≥1 live item | Table display BILL_REQUESTED; waiter notified; `ordering.session.bill_requested` |
-| OPEN / BILL_REQUESTED | SETTLED | derived | SYSTEM | Every live item allocated to a check, and all checks PAID | `ordering.session.settled` |
-| SETTLED | OPEN | `SubmitOrder` into the session | guest/staff | — | `ordering.session.reopened` |
-| SETTLED | CLOSED | `CloseSession`, or auto-close after N minutes | WAITER/CASHIER or SYSTEM | No unpaid live items | **All guest tokens revoked** (FR-QR-005); table → CLEANING; `ordering.session.closed` |
-| OPEN | CANCELLED | `CloseSession` | WAITER | No orders, or all orders CANCELLED/REJECTED | Tokens revoked; table → AVAILABLE; `ordering.session.cancelled` |
+| — | OPEN | `OpenSession` | HOST/WAITER/CASHIER (`dining.session.open_close`); QR auto-open if `dining.qr_auto_open_session=true` (default, [Confirmed Q-213]) (FR-QR-004) | Table(s) AVAILABLE, RESERVED for this party, or shared-table allowed | Table(s) → OCCUPIED; QR guest tokens may be issued; `dining.session.opened` |
+| OPEN | OPEN | `TransferSession`, `CombineTables`, `ReassignWaiter` | WAITER/SUPERVISOR | Target table available / combinable | SessionTable rows changed; old table → CLEANING; `dining.session.transferred` |
+| OPEN | BILL_REQUESTED | `RequestBill` (QR, waiter) | guest / WAITER | ≥1 live item | Table display BILL_REQUESTED; waiter notified; `dining.session.bill_requested` |
+| OPEN / BILL_REQUESTED | SETTLED | derived | SYSTEM | Every live item allocated to a check, and all checks PAID | `dining.session.settled` |
+| SETTLED | OPEN | `SubmitOrder` into the session | guest/staff | — | `dining.session.reopened` |
+| SETTLED | CLOSED | `CloseSession`, or auto-close after N minutes | WAITER/CASHIER or SYSTEM | No unpaid live items | **All guest tokens revoked** (FR-QR-005); table → CLEANING; `dining.session.closed` |
+| OPEN | CANCELLED | `CloseSession` | WAITER | No orders, or all orders CANCELLED/REJECTED | Tokens revoked; table → AVAILABLE; `dining.session.cancelled` |
 
 ### Session SETTLED rule
 A session is SETTLED **iff** every non-VOIDED order item of every non-cancelled order in the session is fully allocated to checks **and** every such check is PAID.
@@ -275,7 +280,7 @@ Tables have no stored lifecycle apart from `OUT_OF_SERVICE` and `CLEANING` flags
 | 5 | RESERVED | reservation (R3) starts within the hold window (config, e.g. 30 min) |
 | 6 | AVAILABLE | otherwise |
 
-`MarkTableClean` (WAITER/HOST) emits `organization.table.cleaned`. Each change to the derived state is pushed as `ordering.table.state_changed` for floor views (FR-DIN-001).
+`MarkTableClean` (WAITER/HOST) clears the cleaning flag. Each change to the derived state, cleaning included, is pushed as `dining.table.state_changed` for floor views (FR-DIN-001).
 
 ## Shift
 
@@ -330,10 +335,10 @@ stateDiagram-v2
 
 | From | To | Trigger | Actor & permission | Guards | Side effects & events |
 |---|---|---|---|---|---|
-| — | PENDING_PAIRING | `RegisterDevice` | BRANCH_MANAGER/ORG_ADMIN (`org.device.pair`) | Entitlement device limit (FR-PLT-006) | One-time pairing code (short TTL); `organization.device.registered` |
-| PENDING_PAIRING | ACTIVE | `PairDevice` with code | DEVICE | Code valid, unused, unexpired | Device credential issued; config profile delivered; `organization.device.paired` |
-| ACTIVE | SUSPENDED / ACTIVE | `SuspendDevice` / `ResumeDevice` | BRANCH_MANAGER | — | Sessions blocked; `organization.device.suspended` / `organization.device.resumed` |
-| ACTIVE / SUSPENDED | REVOKED | `RevokeDevice` | BRANCH_MANAGER/ORG_ADMIN | — | Credential revoked; local data wipe instruction on next contact; un-synced commands **still accepted once** if signed before revocation and flagged for review; `organization.device.revoked` |
+| — | PENDING_PAIRING | `RegisterDevice` | BRANCH_MANAGER/ORG_ADMIN (`org.device.pair`) | Entitlement device limit (FR-PLT-006) | One-time pairing code (short TTL); `org.device.changed` |
+| PENDING_PAIRING | ACTIVE | `PairDevice` with code | DEVICE | Code valid, unused, unexpired | Device credential issued; config profile delivered; `org.device.paired` |
+| ACTIVE | SUSPENDED / ACTIVE | `SuspendDevice` / `ResumeDevice` | BRANCH_MANAGER | — | Sessions blocked; `org.device.suspended` / `org.device.changed` |
+| ACTIVE / SUSPENDED | REVOKED | `RevokeDevice` | BRANCH_MANAGER/ORG_ADMIN | — | Credential revoked; local data wipe instruction on next contact; un-synced commands **still accepted once** if signed before revocation and flagged for review; `org.device.revoked` |
 
 ## Service request
 
@@ -342,6 +347,7 @@ stateDiagram-v2
   [*] --> OPEN
   OPEN --> ACKNOWLEDGED : staff acknowledges
   ACKNOWLEDGED --> RESOLVED : done
+  ACKNOWLEDGED --> CANCELLED : session closes
   OPEN --> RESOLVED : done directly
   OPEN --> CANCELLED : guest cancels / session closes
   RESOLVED --> [*]
@@ -350,24 +356,27 @@ stateDiagram-v2
 
 | From | To | Trigger | Actor | Guards | Events |
 |---|---|---|---|---|---|
-| — | OPEN | `RaiseServiceRequest` (call waiter, water, cutlery, bill) | QR guest / WAITER | Session OPEN; per-type rate limit (FR-QR-014) | Routed to assigned waiter, then section, then all (FR-DIN-008); `ordering.service_request.raised` |
-| OPEN | ACKNOWLEDGED | `Acknowledge` | WAITER | — | Guest sees "on the way"; `ordering.service_request.acknowledged` |
-| OPEN / ACKNOWLEDGED | RESOLVED | `Resolve` | WAITER | — | Response time recorded (FR-DIN-009); `ordering.service_request.resolved` |
-| OPEN | CANCELLED | guest / session close | guest / SYSTEM | — | `ordering.service_request.cancelled` |
+| — | OPEN | `RaiseServiceRequest` (call waiter, water, cutlery, bill) | QR guest / WAITER | Session OPEN; per-type rate limit (FR-QR-014) | Routed to assigned waiter, then section, then all (FR-DIN-008); `dining.service_request.raised` |
+| OPEN | ACKNOWLEDGED | `Acknowledge` | WAITER | — | Guest sees "on the way"; `dining.service_request.acknowledged` |
+| OPEN / ACKNOWLEDGED | RESOLVED | `Resolve` | WAITER | — | Response time recorded (FR-DIN-009); `dining.service_request.resolved` |
+| OPEN / ACKNOWLEDGED | CANCELLED | guest cancels (OPEN only) / session close | guest / SYSTEM | — | `dining.service_request.cancelled` |
 
 ## Domain event catalog (summary)
 
 | Context | Events |
 |---|---|
-| ordering | `order.drafted`, `order.submitted`, `order.accepted`, `order.rejected`, `order.started`, `order.fulfilled`, `order.served`, `order.closed`, `order.cancelled`, `item.held`, `item.fired`, `item.served`, `item.removed`, `item.voided`, `session.opened`, `session.transferred`, `session.bill_requested`, `session.settled`, `session.reopened`, `session.closed`, `session.cancelled`, `table.state_changed`, `service_request.raised/acknowledged/resolved/cancelled` |
-| kitchen | `ticket.created`, `ticket.started`, `ticket.bumped`, `ticket.recalled`, `ticket.cancelled`, `item.started`, `item.readied`, `order.readied`, `pickup.collected`, `delivery.dispatched/completed/failed` |
-| billing | `check.opened`, `check.updated`, `check.partially_paid`, `check.paid`, `check.voided`, `invoice.issued`, `credit_note.issued`, `payment.initiated/pending/captured/failed/cancelled/voided`, `refund.requested/approved/rejected/completed/failed` |
+| ordering | `order.drafted`, `order.submitted`, `order.accepted`, `order.rejected`, `order.started`, `order.fulfilled`, `order.served`, `order.closed`, `order.cancelled`, `item.held`, `item.fired`, `item.served`, `item.removed`, `item.voided` |
+| dining | `session.opened`, `session.transferred`, `session.bill_requested`, `session.settled`, `session.reopened`, `session.closed`, `session.cancelled`, `table.state_changed`, `service_request.raised/acknowledged/resolved/cancelled` |
+| kitchen | `ticket.created`, `ticket.started`, `ticket.bumped`, `ticket.recalled`, `ticket.cancelled`, `item.started`, `item.readied`, `order.readied` |
+| fulfillment | `pickup.collected`, `delivery.dispatched/completed/failed` (R3) |
+| billing | `check.opened`, `check.updated`, `check.partially_paid`, `check.paid`, `check.voided`, `invoice.issued`, `credit_note.issued` |
+| payments | `payment.captured/voided`, `payment.initiated/pending/failed/cancelled` (R2), `refund.requested/approved/rejected/completed`, `refund.failed` (R2) |
 | cash | `shift.opened`, `shift.closing`, `shift.closed`, `shift.variance_approved`, `movement.recorded`, `business_day.opened/closing/closed` |
 | catalog | `version.published`, `availability.changed` (sold-out toggle) |
-| organization | `device.registered/paired/suspended/resumed/revoked`, `table.cleaned` |
+| org | `device.paired/changed/suspended/revoked` |
 | sync | `command.replayed`, `conflict.raised`, `conflict.resolved` |
 
-Each event payload carries `event_id` (UUIDv7), `tenant_id`, `branch_id`, `aggregate_id`, `aggregate_version`, `occurred_at`, `actor`, `device_id` and `channel` ([realtime](../07-architecture/realtime.md), [data-flow](../07-architecture/data-flow.md)).
+Every event uses the [event envelope](../13-detailed-design/events/envelope.schema.json): `eventId` (UUIDv7), `type`, `version`, `tenantId`, `branchId`, `aggregate` (type, id, version), `occurredAt`, `publishedAt`, `correlationId`, `causationId`, `actor` (kind, user, device, channel) and `payload`. The full list is the [event catalog](../13-detailed-design/events/event-catalog.md) ([realtime](../07-architecture/realtime.md), [data-flow](../07-architecture/data-flow.md)).
 
 ## Open points
 
@@ -377,3 +386,9 @@ Each event payload carries `event_id` (UUIDv7), `tenant_id`, `branch_id`, `aggre
 | [Confirmed Q-253] | **Answered 2026-12-21:** no recall after SERVED. A quality complaint creates a **remake** item at ৳0 with a reason code and manager approval (FR-ORD-026); the original line is never edited. |
 | [Confirmed Q-254 · G-ACCT] | **Answered 2026-12-21 (primary Q-404):** day close requires every order settled, voided or carried over with a manager reason; dine-in sessions crossing the cutoff (default 04:00) carry over automatically; unpaid takeaway must be resolved or explicitly carried over; unresolved sync conflicts block close. Carried-over revenue falls on the settlement day (Q-221). |
 | [Assumption R-251] | Payment gateways used in R2 support void and/or refund APIs. If not, refunds are executed manually outside the system and recorded with a reference. |
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C08 added transitions; kitchen status derived; CR-C09/C18 event names aligned to the event catalog; CR-C23 envelope fields | CR-003 / APR-007 |

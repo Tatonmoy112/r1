@@ -1,6 +1,6 @@
 # Realtime Communication
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [ADR-011](../11-adr/ADR-011-realtime-websocket.md), [data-flow](data-flow.md), [offline-and-sync](offline-and-sync.md), [security-architecture](security-architecture.md), [FR-KIT](../04-requirements/functional/FR-KIT.md), [FR-NTF](../04-requirements/functional/FR-NTF.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [ADR-011](../11-adr/ADR-011-realtime-websocket.md), [data-flow](data-flow.md), [offline-and-sync](offline-and-sync.md), [security-architecture](security-architecture.md), [FR-KIT](../04-requirements/functional/FR-KIT.md), [FR-NTF](../04-requirements/functional/FR-NTF.md)
 
 All content is **[Proposed]**.
 
@@ -44,18 +44,23 @@ Guests can join only their own `sess:` or `ord:` room, so a guest never receives
 
 ```json
 {
-  "eventId": "0190f6c2-…",          // UUIDv7, unique; client dedupe key
-  "type": "kitchen.item.ready",     // <context>.<aggregate>.<past-verb>
+  "eventId": "0190f6c2-…",            // UUIDv7, unique; client dedupe key
+  "type": "kitchen.item.readied",     // <context>.<aggregate>.<pastTense>
+  "version": 1,                       // schema version of this event type
   "tenantId": "…",
   "branchId": "…",
-  "entity": { "type": "order", "id": "…", "version": 17 },
+  "aggregate": { "type": "order", "id": "…", "version": 17 },
   "occurredAt": "2026-12-21T09:41:12.345Z",
-  "traceId": "…",
-  "data": { "itemId": "…", "status": "READY" }   // minimal, non-sensitive projection
+  "publishedAt": "2026-12-21T09:41:12.401Z",
+  "correlationId": "…",               // replaces the earlier traceId
+  "causationId": "…",                 // command or event that caused it
+  "actor": { "kind": "USER", "userId": "…", "deviceId": "…", "channel": "WAITER" },
+  "payload": { "itemId": "…", "status": "READY" }   // minimal, non-sensitive projection
 }
 ```
 
-- `entity.version` is the aggregate version **after** the change.
+- The envelope is the [event envelope schema](../13-detailed-design/events/envelope.schema.json) (CR-003; earlier drafts used `entity`/`data`/`traceId`).
+- `aggregate.version` is the aggregate version **after** the change.
 - Payloads stay small and contain only what the room is allowed to see. Guest-room payloads exclude staff names, internal notes and costs.
 - The same envelope is used for edge-agent LAN distribution and outbox events (consistency across [data-flow](data-flow.md#6-domain-event-catalog-initial)).
 
@@ -104,3 +109,9 @@ In `LAN_ONLY` mode ([offline-and-sync](offline-and-sync.md#2-connectivity-modes)
 ## 8. Open items
 
 - **Q-304 — Answered 2026-12-21:** waiter devices are Android 12+ phones running the PWA. "Food ready" and approval alerts are in-app, with the Screen Wake Lock API keeping the screen on during shifts; web push is best-effort; a native wrapper is re-evaluated in R3 (Q-009) [Confirmed Q-304].
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C23 realtime envelope = event envelope; CR-C18 event name | CR-003 / APR-007 |

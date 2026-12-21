@@ -1,6 +1,6 @@
 # Scope, MVP & Releases
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [vision](vision.md), [requirements catalog](../04-requirements/README.md), [roadmap-and-releases](../12-project-management/roadmap-and-releases.md), [wbs-and-mvp-backlog](../12-project-management/wbs-and-mvp-backlog.md), [bounded-contexts](../06-domain-model/bounded-contexts.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [vision](vision.md), [requirements catalog](../04-requirements/README.md), [roadmap-and-releases](../12-project-management/roadmap-and-releases.md), [wbs-and-mvp-backlog](../12-project-management/wbs-and-mvp-backlog.md), [bounded-contexts](../06-domain-model/bounded-contexts.md)
 
 ## 1. Product scope (whole vision)
 
@@ -21,7 +21,7 @@ The full functional scope is the **requirements catalog** ([04-requirements/READ
 | Release | Theme | Primary target | Contents (summary) |
 |---|---|---|---|
 | **R1 — Casual-dining pilot** (D4) | Shared core + table service, offline-capable | Pilot casual-dining client, 1–3 branches | **Platform & tenancy:** tenants, plans, entitlements, support access, onboarding template · **Organization:** brands, branches, floors/tables, stations, devices, printers · **IAM:** users, PIN, roles, scoped permissions, manager override · **Configuration:** hierarchy, channel/module enablement, templates, theme, localization EN/BN · **Catalog:** menus, products, variants, modifiers, allergens, availability, sold-out, publish · **Pricing:** price lists, VAT, service charge, packaging, manual discounts, rounding, snapshots · **Ordering:** order engine, dining sessions, service requests · **Kitchen:** routing, KDS, KOT, course firing, expo · **Billing:** checks, splits, VAT invoice, credit notes · **Payments:** cash, external card terminal, manual MFS, refunds/voids · **Cash & shifts:** shifts, X/Z, day close · **Channels:** POS (dine-in, takeaway, phone), Waiter, QR (menu + order; pay via staff) · **Offline:** device outbox + Branch Edge Agent · **Audit**, core reports, in-app notifications, basic customer profile |
-| **R2 — Quick service & online** | Prepaid & remote channels | QSR, cafés, takeaway, cloud kitchens | Kiosk · online storefront (pickup, then delivery) · integrated gateways (SSLCommerz, bKash, Nagad) · QR online payment · order-ready display · customer OTP accounts · SMS · combos · coupons · scheduled orders · tips · simple stock · attendance · multi-branch reports · custom domains · MFA · tenant data export · platform ops dashboard |
+| **R2 — Quick service & online** | Prepaid & remote channels | QSR, cafés, takeaway, cloud kitchens | Kiosk · online storefront (pickup, then delivery) · integrated gateways (SSLCommerz, bKash, Nagad) · QR online payment · order-ready display · customer OTP accounts · SMS · combos · coupons · scheduled orders · tips · simple stock · attendance · multi-branch reports · custom domains · tenant-owner MFA (platform-staff MFA is R1) · tenant data export · platform ops dashboard |
 | **R3 — Operations depth** | Back-of-house and growth | Established restaurants, small chains | Recipe inventory & procurement · reservations & waitlist · loyalty · complaints · delivery dispatch & riders · aggregator integration · accounting export · promotions engine · central chain menus · multi-brand branches · gift cards · integrated card terminal |
 | **R4 — Enterprise & specialised** | Chains, franchises, niche models | Franchises, hotels | Branch groups/regions · membership tiers · marketing campaigns · hotel PMS · public API/webhooks · batch/expiry · production · label printers/scales · curbside, room service |
 
@@ -88,3 +88,9 @@ Pilot discovery in weeks 1–2 after baseline approval validates this profile an
 ## 6. Scope change
 
 Any change to this scope after baseline approval follows [change-control](../12-project-management/change-control.md). Moving an FR between releases, or adding or withdrawing one, is a change request.
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C04 platform-staff MFA in R1 | CR-003 / APR-007 |

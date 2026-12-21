@@ -1,6 +1,6 @@
 # Application & Screen Inventory
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [design-system](design-system.md), [stakeholders-and-roles](../03-business-domain/stakeholders-and-roles.md), [requirements catalog](../04-requirements/README.md), [05-workflows](../05-workflows/README.md), [ADR-005](../11-adr/ADR-005-monorepo-and-app-split.md), [ADR-006](../11-adr/ADR-006-nextjs-frontends-static-pwa.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [design-system](design-system.md), [stakeholders-and-roles](../03-business-domain/stakeholders-and-roles.md), [requirements catalog](../04-requirements/README.md), [05-workflows](../05-workflows/README.md), [ADR-005](../11-adr/ADR-005-monorepo-and-app-split.md), [ADR-006](../11-adr/ADR-006-nextjs-frontends-static-pwa.md)
 
 This inventory lists every application and screen needed for the full product vision, tagged by release. Screen IDs use the namespace `SCR-<APP>-nnn`. Wireframes and prototypes come in the **detailed design phase**, after baseline approval (guideline §14). This is the screen list they will cover. **[Proposed]**
 
@@ -27,7 +27,7 @@ This inventory lists every application and screen needed for the full product vi
 
 | ID | Screen | Purpose | Roles | FR refs | Rel |
 |---|---|---|---|---|---|
-| SCR-PLT-001 | Platform sign-in (+ MFA in R2) | Authenticate platform users | PLATFORM_* | FR-IAM-001, FR-IAM-009, FR-IAM-012 | R1 |
+| SCR-PLT-001 | Platform sign-in with MFA (R1, CR-003) | Authenticate platform users | PLATFORM_* | FR-IAM-001, FR-IAM-009, FR-IAM-012 | R1 |
 | SCR-PLT-002 | Tenants list | Search, status, plan, health | PLATFORM_SUPER_ADMIN, PLATFORM_SUPPORT | FR-PLT-001, FR-PLT-002 | R1 |
 | SCR-PLT-003 | Tenant detail | Profile, subscription, entitlements, branches, suspend/reactivate | PLATFORM_SUPER_ADMIN | FR-PLT-002, FR-PLT-004, FR-PLT-005 | R1 |
 | SCR-PLT-004 | Create tenant / onboarding wizard | Legal info, owner account, business template | PLATFORM_SUPER_ADMIN | FR-PLT-001, FR-PLT-012 | R1 |
@@ -247,3 +247,9 @@ flowchart TD
 |---|---|
 | Q-126 | **Answered 2026-12-21 (→ Q-180):** POS = Windows 10/11 15.6" touch all-in-one; waiter = Android 12+ phones (6"+); KDS = 10–13" Android tablet or 15–22" display with Android box. Wireframes target these sizes; confirmed at G-SITE. |
 | Q-127 | Should the owner dashboard be a separate mobile-first view, or the responsive admin dashboard (SCR-ADM-002)? |
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C04 platform-staff MFA in R1 | CR-003 / APR-007 |

@@ -1,6 +1,6 @@
 # Data Flow
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [architecture-overview](architecture-overview.md), [realtime](realtime.md), [offline-and-sync](offline-and-sync.md), [state-machines](../06-domain-model/state-machines.md), [ADR-008](../11-adr/ADR-008-uuidv7-idempotency.md), [ADR-010](../11-adr/ADR-010-outbox-domain-events.md), [workflows](../05-workflows/README.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [architecture-overview](architecture-overview.md), [realtime](realtime.md), [offline-and-sync](offline-and-sync.md), [state-machines](../06-domain-model/state-machines.md), [ADR-008](../11-adr/ADR-008-uuidv7-idempotency.md), [ADR-010](../11-adr/ADR-010-outbox-domain-events.md), [workflows](../05-workflows/README.md)
 
 All content is **[Proposed]**.
 
@@ -59,17 +59,17 @@ sequenceDiagram
   API->>DB: TX begin, insert order + items + snapshot, outbox ordering.order.submitted, audit, idempotency, commit
   API-->>D: 201 order (version, number, status)
   W->>DB: poll / notify outbox
-  W->>KIT: ordering.order.submitted (or ordering.items.fired)
+  W->>KIT: ordering.order.submitted (or ordering.item.fired)
   KIT->>KIT: route items by station (FR-KIT-001)
-  KIT->>DB: TX upsert tickets keyed (orderId, roundNo, stationId) + outbox kitchen.ticket.created, commit
+  KIT->>DB: TX upsert tickets keyed (orderId, fireNo, stationId) + outbox kitchen.ticket.created, commit
   W->>RT: kitchen.ticket.created
   RT-->>KDS: push to room station
   W->>KDS: print job via edge agent if KOT enabled (FR-KIT-006)
 ```
 
 Key points:
-- If acceptance is required (FR-ORD-005), items stay `PENDING` until `ordering.order.accepted`. Kitchen routing reacts to `ordering.items.fired`, not to submission. Held courses (`HELD`) produce no ticket until fired (FR-KIT-007).
-- Ticket creation is idempotent per `(orderId, roundNo, stationId)` (FR-KIT-011).
+- If acceptance is required (FR-ORD-005), items stay `PENDING` until `ordering.order.accepted`. Kitchen routing reacts to `ordering.item.fired`, not to submission. Held courses (`HELD`) produce no ticket until fired (FR-KIT-007).
+- Ticket creation is idempotent per `(orderId, fireNo, stationId)` (FR-KIT-011).
 - In LAN_ONLY mode the same flow runs through the edge agent, which creates provisional tickets locally ([offline-and-sync](offline-and-sync.md)).
 
 ## 3. Payment via gateway (IPN/webhook + reconciliation)
@@ -94,7 +94,7 @@ sequenceDiagram
   API->>DB: insert webhook_inbox (provider, providerTxnId) ON CONFLICT DO NOTHING
   API-->>GW: 200 ack
   WK->>GW: validate transaction (server-to-server) [Verify per provider]
-  WK->>DB: TX Payment PENDING to CAPTURED (guarded), check balance, outbox billing.payment.captured, commit
+  WK->>DB: TX Payment PENDING to CAPTURED (guarded), check balance, outbox payments.payment.captured, commit
   GW-->>C: redirect back to success URL
   C->>API: GET /payment-intents/{id} (shows CAPTURED or still PENDING)
   Note over WK,GW: Reconciliation job FR-PAY-009 - every N min query PENDING older than T, resolve to CAPTURED or FAILED, else alert
@@ -122,11 +122,11 @@ sequenceDiagram
   API-)RT: ordering.order.submitted to rooms branch + session
   RT-->>WTR: "Table 05: new QR round awaiting approval"
   WTR->>API: POST /orders/{id}:accept (If-Match)
-  API-)RT: ordering.order.accepted, ordering.items.fired
+  API-)RT: ordering.order.accepted, ordering.item.fired
   RT-->>G: status ACCEPTED
   RT-->>KDS: tickets per station
   KDS->>API: POST /tickets/{id}/items/{itemId}:ready
-  API-)RT: kitchen.item.ready, ordering.item.status-changed
+  API-)RT: kitchen.item.readied, ordering.item.status-changed
   RT-->>WTR: "Table 05: 2 x Chicken Burger ready"
   RT-->>G: item READY
   WTR->>API: POST /orders/{id}/items:serve
@@ -163,31 +163,31 @@ Naming: `<context>.<aggregate>.<past-verb>`. All events share the envelope in [r
 | `ordering.order.submitted` | Ordering | Realtime, Notifications, Reporting | orderId, number, channel, fulfillment, sessionId, items (snapshot), totals | orderId |
 | `ordering.order.accepted` | Ordering | Kitchen, Realtime | orderId, acceptedBy | orderId |
 | `ordering.order.rejected` | Ordering | Realtime, Notifications | orderId, reason | orderId |
-| `ordering.items.fired` | Ordering | Kitchen, Inventory (R3) | orderId, roundNo, itemIds, course | orderId |
+| `ordering.item.fired` | Ordering | Kitchen, Inventory (R3) | orderId, fireNo, itemIds, course | orderId |
 | `ordering.item.voided` | Ordering | Kitchen, Billing, Reporting, Inventory (R3), Audit | orderId, itemId, reason, approvedBy, wasPrepared | orderId |
 | `ordering.item.status-changed` | Ordering | Realtime | orderId, itemId, status | orderId |
 | `ordering.item.served` | Ordering | Realtime, Reporting | orderId, itemIds | orderId |
 | `ordering.order.fulfilled` | Ordering | Notifications, Reporting | orderId, fulfillmentStatus | orderId |
 | `ordering.order.cancelled` | Ordering | Kitchen, Billing, Reporting, Inventory | orderId, reason, stage | orderId |
 | `ordering.order.closed` | Ordering | Reporting, Customers | orderId | orderId |
-| `ordering.session.opened` / `.bill-requested` / `.closed` | Ordering (DIN) | Realtime, Reporting | sessionId, tableIds, guests, waiterId | sessionId |
+| `dining.session.opened` / `.bill-requested` / `.closed` | Ordering (DIN) | Realtime, Reporting | sessionId, tableIds, guests, waiterId | sessionId |
 | `ordering.service-request.created` / `.resolved` | Ordering (DIN) | Realtime, Notifications | requestId, type, tableId | sessionId |
 | `kitchen.ticket.created` | Kitchen | Realtime, Integrations (print) | ticketId, stationId, items | stationId |
-| `kitchen.item.ready` | Kitchen | Ordering, Realtime, Notifications | ticketId, orderId, itemId | orderId |
+| `kitchen.item.readied` | Kitchen | Ordering, Realtime, Notifications | ticketId, orderId, itemId | orderId |
 | `kitchen.ticket.recalled` | Kitchen | Realtime | ticketId | stationId |
-| `billing.check.created` / `.split` / `.voided` | Billing | Realtime, Reporting | checkId, sessionId, lines | checkId |
-| `billing.payment.captured` | Billing | Ordering, Cash (if cash), Reporting, Notifications | paymentId, checkId, method, amount | checkId |
-| `billing.payment.failed` / `.voided` | Billing | Realtime, Reporting, Cash | paymentId, reason | checkId |
+| `billing.check.opened` / `.split` / `.voided` | Billing | Realtime, Reporting | checkId, sessionId, lines | checkId |
+| `payments.payment.captured` | Billing | Ordering, Cash (if cash), Reporting, Notifications | paymentId, checkId, method, amount | checkId |
+| `payments.payment.failed` / `.voided` | Billing | Realtime, Reporting, Cash | paymentId, reason | checkId |
 | `billing.check.paid` | Billing | Ordering, Realtime | checkId, orderIds | checkId |
 | `billing.invoice.issued` | Billing | Reporting, Integrations (EFD/SDC adapter, disabled in R1 [Confirmed Q-317 · G-TAX]) | invoiceId, number (per-register series, [Confirmed Q-116 · G-TAX]), registerId, totals, tax breakdown | branchId |
-| `billing.refund.completed` | Billing | Cash, Reporting, Inventory | refundId, paymentId, amount, items | checkId |
+| `payments.refund.completed` | Billing | Cash, Reporting, Inventory | refundId, paymentId, amount, items | checkId |
 | `cash.shift.opened` / `.closed` | Cash | Reporting, Audit | shiftId, registerId, float/expected/counted | registerId |
 | `cash.movement.recorded` | Cash | Reporting | movementId, type, amount, reason | registerId |
 | `catalog.version.published` | Catalog | Sync, Realtime, Storefront cache | catalogVersion, branchIds | tenantId |
 | `catalog.item.availability-changed` | Catalog | Realtime, Sync, Storefront cache | productId, branchId, available, until | branchId |
 | `config.settings.changed` | Configuration | Sync, Realtime, caches | level, scopeId, keys, version | tenantId |
 | `platform.tenant.suspended` / `.reactivated` | Platform | all caches, Realtime (disconnect) | tenantId, mode | tenantId |
-| `sync.conflict.detected` | Sync | Realtime (manager), Notifications | conflictId, type, aggregate | branchId |
+| `sync.conflict.raised` | Sync | Realtime (manager), Notifications | conflictId, type, aggregate | branchId |
 
 The full contract (fields, versions, JSON schema) lives in `packages/domain/events` (stage 4). New event types require an update to this table.
 
@@ -204,3 +204,9 @@ The full contract (fields, versions, JSON schema) lives in `packages/domain/even
 | **Audit** | Sensitive actions, support access | `audit.*` (append-only; hash chain R2) | Write-only role; long retention |
 | **Telemetry** | Logs, traces, metrics | Observability stack | PII scrubbing; shorter retention (e.g. 30–90 days) **[Assumption R-301]** |
 | **Device-local** | Cached catalog, open orders, outbox, PIN verifiers | IndexedDB on device; edge agent local store | Scoped to one branch; wiped on revoke; encrypted where feasible ([offline-and-sync](offline-and-sync.md#10-security-of-offline-data)) |
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C09/C18 event names aligned to the event catalog; CR-C17 `fireNo` | CR-003 / APR-007 |

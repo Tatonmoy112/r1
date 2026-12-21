@@ -1,6 +1,6 @@
 # Non-Functional Requirements
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [catalog](README.md) · [architecture-overview](../07-architecture/architecture-overview.md) · [test-strategy](../10-quality/test-strategy.md) · [deployment-and-infrastructure](../07-architecture/deployment-and-infrastructure.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](README.md) · [architecture-overview](../07-architecture/architecture-overview.md) · [test-strategy](../10-quality/test-strategy.md) · [deployment-and-infrastructure](../07-architecture/deployment-and-infrastructure.md)
 
 All targets are **[Proposed]**. They must be confirmed at baseline approval, because they drive architecture, infrastructure cost and test effort. Unless stated otherwise:
 - **p95/p75** are measured over a rolling 7-day window during trading hours (10:00–24:00 branch time).
@@ -32,6 +32,7 @@ All targets are **[Proposed]**. They must be confirmed at baseline approval, bec
 | NFR-SEC-005 | Credential storage | Argon2id (or bcrypt cost ≥ 12) | R1 |
 | NFR-SEC-006 | Abuse/rate limiting | per-IP/per-token/per-tenant limits on all public endpoints | R1 |
 | NFR-SEC-007 | Secure context on the branch LAN | 100 % of device↔agent traffic over WSS/HTTPS with a publicly trusted certificate; 0 plain HTTP/WS | R1 |
+| NFR-SEC-008 | Edge-agent key custody | agent TLS private key generated on the agent; 0 private keys leave it | R1 |
 | NFR-PRIV-001 | Data minimization | only documented purposes; PII masked by default | R1 |
 | NFR-PRIV-002 | Data subject requests | fulfilled ≤ 30 days | R1 |
 | NFR-PRIV-003 | Data classification | 100 % of tables/entities tagged with a data class | R1 |
@@ -195,6 +196,11 @@ All targets are **[Proposed]**. They must be confirmed at baseline approval, bec
 - **Rationale:** Service workers and secure-context browser APIs require HTTPS; device tokens and PIN sessions must not travel in clear text on restaurant Wi-Fi.
 - **Release:** R1 (CAND-08).
 
+### NFR-SEC-008 — Edge-agent key custody
+- **Target:** The edge agent generates its TLS key pair on the appliance and sends only a certificate signing request to the cloud. The private key never leaves the agent: it is not in the cloud, in backups or in logs. A replaced appliance gets a new key.
+- **Measurement:** Certificate-request test (the cloud receives only the CSR); secret scan of agent backups, support bundles and logs; penetration-test check.
+- **Release:** R1 (CR-003; [offline sync protocol §13](../13-detailed-design/sync/offline-sync-protocol.md#13-design-decisions-and-cr-candidates)).
+
 ## Privacy & retention
 
 ### NFR-PRIV-001 — Personal-data minimization and purpose limitation
@@ -330,3 +336,9 @@ All targets are **[Proposed]**. They must be confirmed at baseline approval, bec
 | Q-180 | **Answered 2026-12-21:** R1 supported hardware matrix in NFR-COMP-001; pilot devices checked at G-SITE [Confirmed Q-180 · G-SITE]. |
 
 **Risk noted:** [R-150] Prolonged internet/power outages in pilot branches may exceed the default offline window; branches may need UPS for the edge agent and router.
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C22 new NFR-SEC-008 edge-agent key custody | CR-003 / APR-007 |

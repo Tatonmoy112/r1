@@ -1,6 +1,6 @@
 # FR-QR — QR Table Ordering (Channel)
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-ORD](FR-ORD.md) · [FR-DIN](FR-DIN.md) · [FR-BIL](FR-BIL.md) · [FR-PAY](FR-PAY.md) · [security-architecture](../../07-architecture/security-architecture.md) · [01-qr-dine-in](../../05-workflows/01-qr-dine-in.md) · [ADR-012](../../11-adr/ADR-012-authentication-devices-pin.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-ORD](FR-ORD.md) · [FR-DIN](FR-DIN.md) · [FR-BIL](FR-BIL.md) · [FR-PAY](FR-PAY.md) · [security-architecture](../../07-architecture/security-architecture.md) · [01-qr-dine-in](../../05-workflows/01-qr-dine-in.md) · [ADR-012](../../11-adr/ADR-012-authentication-devices-pin.md)
 
 ## 1. Scope
 
@@ -8,7 +8,7 @@
 |---|---|
 | Nature | **Channel interface** (`channel = QR`, `fulfillment = DINE_IN`) delivered by `apps/storefront` in the guest's mobile browser. Contains **no business rules of its own**. Validation, pricing, acceptance, kitchen and billing are done by ORD, PRC, DIN, KIT, BIL and PAY. |
 | Owns | QR code issuance (TableQrCode, signed table token), guest dining-session token issuance and binding |
-| Modes (per branch, FR-QR-003) | MENU_ONLY · ORDER_ENABLED · PAY_ENABLED (requires ORDER_ENABLED; R2) |
+| Modes (per branch, FR-QR-003; setting `channel.qr.mode`) | MENU_ONLY · ORDER · ORDER_AND_PAY (requires ORDER; R2) |
 | Out of scope | Native app; ordering from outside the restaurant without a valid session |
 
 ### Security model summary [Proposed]
@@ -20,7 +20,7 @@
 ### FR-QR-001 — Generate, print, download, regenerate and revoke per-table QR codes (signed table token)
 `Release: R1 · Priority: P0 · Status: [Proposed]`
 - **Story:** As a BRANCH_MANAGER, I want to print a QR code for every table and replace it if it is damaged or misused, so that guests always land on the right table.
-- **Details:** Generate per table: a URL `https://<brand-domain>/t/<signed-token>`. Download as PNG/SVG/PDF in printable table-tent templates with brand logo, table number and short instructions in EN/BN. Regenerate creates a new token version and invalidates the old one, which then shows a "this code is no longer valid — please ask staff" page.
+- **Details:** Generate per table: a URL `https://<brand-domain>/t/<signed-token>`. Download as PNG/SVG/PDF in printable table-tent templates with brand logo, table number and short instructions in EN/BN. Regenerate creates a new token version and invalidates the old one, which then shows a "this code is no longer valid — please ask staff" page. **Revoking** a code is done by regenerating it; there is no separate revoke action [CR-003].
 - **Acceptance criteria:**
   - AC-1: Given 20 tables, when "print all" is used, then a PDF with 20 labelled codes is produced.
   - AC-2: Given a table's QR is regenerated, then the old QR URL no longer resolves to the table.
@@ -44,7 +44,7 @@
 - **Story:** As an ORG_ADMIN, I want to choose whether QR is a digital menu, an ordering tool, or full self-service, so that it fits each restaurant's service style.
 - **Acceptance criteria:**
   - AC-1: In MENU_ONLY mode, there is no cart and the order API rejects QR orders for that branch.
-  - AC-2: PAY_ENABLED can only be set when ORDER_ENABLED is set and a gateway is configured (FR-CFG-006).
+  - AC-2: ORDER_AND_PAY can only be set when ORDER is allowed and a gateway is configured (FR-CFG-006).
   - AC-3: A mode change takes effect for new page loads; open carts are revalidated at submit.
 - **Depends on:** FR-CFG-004, FR-CFG-006
 
@@ -64,7 +64,7 @@
 ### FR-QR-005 — Short-lived dining-session token; scanning an old photo cannot order after the session closes
 `Release: R1 · Priority: P0 · Status: [Proposed]`
 - **Story:** As an OWNER, I want old QR photos and shared links to be useless for ordering, so that nobody orders to a table remotely.
-- **Details:** The session token is bound to the dining session ID. It expires when the session closes, or after idle timeout (default 30 min **[Proposed]**). Each browser gets its own token. Optional session PIN: the waiter tells the guests a 4-digit code that must be entered once. It is **off by default** **[Confirmed Q-213]** and can be enabled per branch.
+- **Details:** The session token is bound to the dining session ID. It expires when the session closes, or after idle timeout (30 min sliding **[Confirmed CR-003]**). Each browser gets its own token. Optional session PIN: the waiter tells the guests a 4-digit code that must be entered once. It is **off by default** **[Confirmed Q-213]** and can be enabled per branch.
 - **Acceptance criteria:**
   - AC-1: Given the session for Table 05 was CLOSED, when a guest uses a token from it, then ordering is refused, and a new scan shows menu-only until a new session is opened.
   - AC-2: Given the session PIN is enabled, then a wrong PIN 5 times triggers a lockout for that browser and alerts the waiter.
@@ -213,3 +213,9 @@ TableQrCode (table_id, token_version, issued_at, revoked_at), GuestSessionToken 
 - **Q-213 — Answered 2026-12-21:** AUTO_OPEN is the default; the first QR round of every session always needs staff acceptance; later rounds follow the branch auto-accept setting (pilot default: require acceptance); no session PIN by default.
 - **Q-403 / Q-255 — Answered 2026-12-21:** escalation at 2 min (waiter), 4 min (supervisor/manager devices and POS), 5 min (guest message); configurable (FR-QR-017).
 - **Q-114 — Answered 2026-12-21:** VAT-exclusive prices by default with a "Prices exclude 5% VAT" notice on the menu (FR-QR-002 AC-4).
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C13 QR mode names; CR-C24 revoke = regenerate; CR-C07 30 min idle | CR-003 / APR-007 |

@@ -1,6 +1,6 @@
 # ADR-013 — Hierarchical configuration & entitlement resolution
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [ADR index](README.md) · [multi-tenancy-and-config](../07-architecture/multi-tenancy-and-config.md) · [FR-CFG](../04-requirements/functional/FR-CFG.md) · [FR-PLT](../04-requirements/functional/FR-PLT.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [ADR index](README.md) · [multi-tenancy-and-config](../07-architecture/multi-tenancy-and-config.md) · [FR-CFG](../04-requirements/functional/FR-CFG.md) · [FR-PLT](../04-requirements/functional/FR-PLT.md)
 
 | Field | Value |
 |---|---|
@@ -72,9 +72,15 @@ return { value: effective, source, version }
 
 ## Verification / fitness functions
 - Unit tests of the resolver: override order, locks, `allowedLevels`, entitlement cap, dependency validation. The same fixtures run on server and browser.
-- An API test calls a disabled-module endpoint with a fully-permitted user: `403 MODULE_NOT_ENABLED` / `402 NOT_ENTITLED` [Proposed codes].
+- An API test calls a disabled-module endpoint with a fully-permitted user: `403 MODULE_NOT_ENABLED` / `403 NOT_ENTITLED` ([architecture-overview §7.1](../07-architecture/architecture-overview.md)).
 - Drain test: disable QR during an open session. Existing guests can still request the bill, and new scans are blocked.
 - Snapshot test: a config change reaches online devices within 10 s [Proposed] and offline devices on reconnect.
 
 ## Related
 [ADR-003](ADR-003-postgresql-multitenancy-rls.md) · [ADR-007](ADR-007-offline-edge-agent.md) · [ADR-012](ADR-012-authentication-devices-pin.md) · [10-tenant-onboarding-and-configuration](../05-workflows/10-tenant-onboarding-and-configuration.md)
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C20/C21 error codes aligned to the platform catalog | CR-003 / APR-007 |

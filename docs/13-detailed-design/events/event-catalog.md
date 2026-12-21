@@ -223,7 +223,7 @@ Events: **154** (18 contexts).
 <!-- END GENERATED: event-index -->
 
 ## 6. Renames from the baseline
-Baseline documents used some event names that break the rule in §2 (mostly the owning-context prefix). Each schema that renames one sets `x-replaces`; this table is **generated** from those. The baseline prose is corrected through CR-C09 (payments) and CR-C18 (other renames) when they are approved.
+Baseline documents used some event names that break the rule in §2 (mostly the owning-context prefix). Each schema that renames one sets `x-replaces`; this table is **generated** from those. The baseline prose was corrected by CR-003 (CR-C09 payments, CR-C18 other renames), approved with APR-007.
 
 <!-- BEGIN GENERATED: renames -->
 | Baseline name | Catalog name |

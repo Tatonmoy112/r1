@@ -55,6 +55,9 @@ R1 FRs that no data-model, API or event artefact implements, with the reason. A 
 | FR-INT-003 | UI-only: keyboard-wedge barcode input is read by the POS app and looked up in the cached device catalog (`cat_getDeviceCatalog`, barcode field); no server operation is needed. |
 
 ## CR candidates found during Phase 2
+
+**Decision (2026-12-21, APR-007):** the product owner accepted all candidates CR-C01..C25 as proposed. They are applied to the baseline as **CR-003** (Baseline v1.1, see [change-control](../12-project-management/change-control.md#3-cr-log)). CR-C10 and CR-C25 are accepted **pending G-TAX** (APR-003): the text is marked [Pending G-TAX].
+
 | # | Finding | Affected baseline items | Proposed change | Wave |
 |---|---|---|---|---|
 | CR-C01 | Device pairing-code lifetime conflicts: [security-architecture](../07-architecture/security-architecture.md) says 10 min, BR-ORG-008 / FR-ORG-007 say 15 min | BR-ORG-008, FR-ORG-007, security-architecture | Use **15 min** everywhere (the DDL uses 15) | A |

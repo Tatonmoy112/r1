@@ -1034,6 +1034,8 @@
             - X_REPORT
             - Z_REPORT
             - TOKEN
+            - CREDIT_NOTE
+            - TEST
       - $ref: ../components/common.yaml#/components/parameters/AppVersion
     responses:
       "200":

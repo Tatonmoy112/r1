@@ -64,7 +64,7 @@ erDiagram
 | SETTING_VALUE (`level`, `scope_id`, `locked`, `version`) | `cfg.setting_value` + `cfg.platform_setting_value` | Scope is typed columns with composite FKs instead of one `scope_id`. History is append-only revisions (ADR-013 §2). PLATFORM and PLAN values are split out because they have no tenant. |
 | ConfigVersion (FR-CFG §1) | `cfg.config_version` + `setting_value.config_version_no` | |
 | Template (FR-CFG-009) | `cfg.document_template` | Layout is code; only the editable parts are rows |
-| Theme (FR-CFG-011) | `org.brand.theme` (G1) | Not duplicated in `cfg`; see CR candidate CFG-3 |
+| Theme (FR-CFG-011) | `org.brand.theme` (G1) | Not duplicated in `cfg` (CR-003, CR-C15) |
 | (FR-CFG-010 templates) | `cfg.business_template`, `cfg.template_application` | |
 | (FR-CFG-014 draining) | `cfg.drain_operation` | |
 | (FR-CFG-006 AC-2 "check result is logged") | `cfg.dependency_check` | |
@@ -138,6 +138,8 @@ Event names follow design-conventions §3:
 - `config.document_template.changed`.
 
 ## 8. CR candidates
+
+All accepted with APR-007 and applied as CR-003 (CFG-1, CFG-2 → CR-C13; CFG-3, CFG-4 → CR-C15; CFG-5 → CR-C16). The DDL kinds now include CREDIT_NOTE and TEST.
 
 | # | Candidate |
 |---|---|

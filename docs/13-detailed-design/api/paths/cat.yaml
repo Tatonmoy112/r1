@@ -11,7 +11,7 @@
     x-fr-ids:
       - FR-CAT-001
       - FR-CAT-002
-    x-permission: catalog.menu.manage
+    x-permission: catalog.view
     x-idempotent: false
     x-audited: false
     parameters:
@@ -75,7 +75,7 @@
     x-fr-ids:
       - FR-CAT-001
       - FR-CAT-002
-    x-permission: catalog.menu.manage
+    x-permission: catalog.view
     x-idempotent: false
     x-audited: false
     parameters:
@@ -175,7 +175,7 @@
       - staffSession: []
     x-fr-ids:
       - FR-CAT-002
-    x-permission: catalog.menu.manage
+    x-permission: catalog.view
     x-idempotent: false
     x-audited: false
     parameters:
@@ -237,7 +237,7 @@
       - staffSession: []
     x-fr-ids:
       - FR-CAT-002
-    x-permission: catalog.menu.manage
+    x-permission: catalog.view
     x-idempotent: false
     x-audited: false
     parameters:
@@ -340,7 +340,7 @@
       - FR-CAT-016
       - FR-KIT-001
       - FR-PRC-006
-    x-permission: catalog.product.manage
+    x-permission: catalog.view
     x-idempotent: false
     x-audited: false
     parameters:
@@ -416,7 +416,7 @@
       - FR-CAT-016
       - FR-KIT-001
       - FR-PRC-006
-    x-permission: catalog.product.manage
+    x-permission: catalog.view
     x-idempotent: false
     x-audited: false
     parameters:
@@ -682,7 +682,7 @@
       - staffSession: []
     x-fr-ids:
       - FR-CAT-005
-    x-permission: catalog.modifier.manage
+    x-permission: catalog.view
     x-idempotent: false
     x-audited: false
     parameters:
@@ -744,7 +744,7 @@
       - staffSession: []
     x-fr-ids:
       - FR-CAT-005
-    x-permission: catalog.modifier.manage
+    x-permission: catalog.view
     x-idempotent: false
     x-audited: false
     parameters:
@@ -952,7 +952,7 @@
       - staffSession: []
     x-fr-ids:
       - FR-CAT-008
-    x-permission: catalog.product.manage
+    x-permission: catalog.view
     x-idempotent: false
     x-audited: false
     parameters:
@@ -1074,7 +1074,7 @@
     operationId: cat_listCourses
     summary: List courses in fire order
     description: |
-      Any staff or device principal of the tenant (catalog.view is not in the permissions matrix yet, CR-C12).
+      Any staff or device principal of the tenant. No catalog permission is needed, because every app needs this list.
     security:
       - staffSession: []
       - deviceToken: []
@@ -1208,14 +1208,14 @@
     operationId: cat_validateCatalog
     summary: Validate the draft catalog without publishing
     description: |
-      Runs the publish validation (tax category, routing, modifier rules, price-list ambiguity, translations as warnings, images). Writes nothing. Read access uses catalog.menu.manage (catalog.view is not in the permissions matrix yet, CR-C12).
+      Runs the publish validation (tax category, routing, modifier rules, price-list ambiguity, translations as warnings, images). Writes nothing. Read access uses catalog.view (CR-003).
     security:
       - staffSession: []
     x-fr-ids:
       - FR-CAT-012
       - FR-CAT-003
       - FR-PRC-001
-    x-permission: catalog.menu.manage
+    x-permission: catalog.view
     x-idempotent: true
     x-audited: false
     x-offline: online-only
@@ -1286,12 +1286,12 @@
     operationId: cat_listPublications
     summary: List catalog publications
     description: |
-      Read access uses catalog.menu.manage (catalog.view is not in the permissions matrix yet, CR-C12).
+      Read access uses catalog.view (CR-003).
     security:
       - staffSession: []
     x-fr-ids:
       - FR-CAT-012
-    x-permission: catalog.menu.manage
+    x-permission: catalog.view
     x-idempotent: false
     x-audited: false
     parameters:
@@ -1314,12 +1314,12 @@
     operationId: cat_getPublication
     summary: Get a catalog publication
     description: |
-      Read access uses catalog.menu.manage (catalog.view is not in the permissions matrix yet, CR-C12).
+      Read access uses catalog.view (CR-003).
     security:
       - staffSession: []
     x-fr-ids:
       - FR-CAT-012
-    x-permission: catalog.menu.manage
+    x-permission: catalog.view
     x-idempotent: false
     x-audited: false
     parameters:
@@ -1412,12 +1412,12 @@
     operationId: cat_listVersions
     summary: List published catalog versions
     description: |
-      Read access uses catalog.menu.manage (catalog.view is not in the permissions matrix yet, CR-C12).
+      Read access uses catalog.view (CR-003).
     security:
       - staffSession: []
     x-fr-ids:
       - FR-CAT-012
-    x-permission: catalog.menu.manage
+    x-permission: catalog.view
     x-idempotent: false
     x-audited: false
     parameters:
@@ -1441,12 +1441,12 @@
     operationId: cat_getVersion
     summary: Get a catalog version with content
     description: |
-      Read access uses catalog.menu.manage (catalog.view is not in the permissions matrix yet, CR-C12).
+      Read access uses catalog.view (CR-003).
     security:
       - staffSession: []
     x-fr-ids:
       - FR-CAT-012
-    x-permission: catalog.menu.manage
+    x-permission: catalog.view
     x-idempotent: false
     x-audited: false
     parameters:
@@ -1603,7 +1603,7 @@
     operationId: cat_listSoldOut
     summary: Current sold-out items of a branch
     description: |
-      Any staff or device principal of the branch (catalog.view is not in the permissions matrix yet, CR-C12).
+      Any staff or device principal of the branch. No catalog permission is needed, because every app needs this list.
     security:
       - staffSession: []
       - deviceToken: []

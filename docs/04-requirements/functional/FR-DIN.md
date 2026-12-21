@@ -1,6 +1,6 @@
 # FR-DIN — Dining Sessions & Table Service
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-ORD](FR-ORD.md) · [FR-ORG](FR-ORG.md) · [FR-QR](FR-QR.md) · [FR-WTR](FR-WTR.md) · [FR-BIL](FR-BIL.md) · [state-machines](../../06-domain-model/state-machines.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-ORD](FR-ORD.md) · [FR-ORG](FR-ORG.md) · [FR-QR](FR-QR.md) · [FR-WTR](FR-WTR.md) · [FR-BIL](FR-BIL.md) · [state-machines](../../06-domain-model/state-machines.md)
 
 ## 1. Scope
 
@@ -61,7 +61,7 @@
   - AC-2: Given Table 5 already has an OPEN session, when another session is opened without the share flag, then `TABLE_OCCUPIED`.
   - AC-3: Given the branch has switched QR auto-open off (STAFF_OPENS) and no session exists, when a guest scans, then they can browse the menu but can't order, and they see "Please ask staff to seat you" (FR-QR-004).
   - AC-5: Given the default AUTO_OPEN and no session on Table 7, when a guest scans and submits a first round, then a session opens, the section's waiter is assigned and alerted, and the round waits for staff acceptance (FR-QR-008).
-  - AC-4: Given a user without `dining.session.open_close`, then `FORBIDDEN`.
+  - AC-4: Given a user without `dining.session.open_close`, then `PERMISSION_DENIED`.
 - **Business rules:** BR-DIN-002, BR-DIN-003
 - **Depends on:** FR-ORG-005, FR-QR-004, FR-CFG-008
 
@@ -241,3 +241,9 @@
 |---|---|
 | Q-157 | **Answered 2026-12-21 (→ Q-213):** self-seating (AUTO_OPEN) is the default; the first QR round always needs staff acceptance; no staff PIN by default (optional per branch). |
 | Q-158 | When a party leaves without paying in full (walk-out), what is the policy: write-off with approval, or charge to a staff/house account? |
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C20 ACs aligned to the error catalog | CR-003 / APR-007 |

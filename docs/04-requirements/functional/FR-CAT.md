@@ -1,6 +1,6 @@
 # FR-CAT — Catalog
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-PRC](FR-PRC.md) · [FR-ORD](FR-ORD.md) · [FR-KIT](FR-KIT.md) · [workflow](../../05-workflows/11-catalog-publish-and-sold-out.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-PRC](FR-PRC.md) · [FR-ORD](FR-ORD.md) · [FR-KIT](FR-KIT.md) · [workflow](../../05-workflows/11-catalog-publish-and-sold-out.md)
 
 ## 1. Scope
 
@@ -58,7 +58,7 @@
   - AC-1: Given a product saved without a tax category or station routing, when publishing, then publish validation fails, naming the product.
   - AC-2: Given a duplicate SKU in the brand, then `SKU_EXISTS`.
   - AC-3: Given an image upload over 5 MB or not an image type, then it is rejected.
-  - AC-4: Given a user without `catalog.product.manage`, then `FORBIDDEN`.
+  - AC-4: Given a user without `catalog.product.manage`, then `PERMISSION_DENIED`.
 - **Business rules:** BR-CAT-003, BR-CAT-004
 - **Depends on:** FR-PRC-003, FR-ORG-006
 
@@ -81,7 +81,7 @@
   - Reused by linking to products (with an optional per-product override of min/max).
   - The same validation runs everywhere (shared domain library).
 - **Acceptance criteria:**
-  - AC-1: Given Add-ons max 3, when 4 are selected, then client and server both reject (`MODIFIER_MAX_EXCEEDED`).
+  - AC-1: Given Add-ons max 3, when 4 are selected, then client and server both reject (`MODIFIER_REQUIRED`, the min/max rule code).
   - AC-2: Given a default "Standard mayo", then it is preselected and prints on the KOT only if the setting `kitchen.print_default_modifiers=true`.
   - AC-3: Given Extra cheese +৳40, then the line price includes +৳40 × quantity.
 - **Business rules:** BR-CAT-006, BR-CAT-007
@@ -145,7 +145,7 @@
   - AC-1: Given a cook marks "Beef Burger" sold out on the KDS, then QR, POS, waiter and kiosk menus show it unavailable within 5 s (online).
   - AC-2: Given auto-reset, when the business day closes, then the item becomes available again.
   - AC-3: Given LAN_ONLY, when sold out is toggled on POS, then the waiter devices reflect it (FR-SYN-010).
-  - AC-4: Given a user without `catalog.availability.toggle_sold_out`, then `FORBIDDEN`.
+  - AC-4: Given a user without `catalog.availability.toggle_sold_out`, then `PERMISSION_DENIED`.
 - **Business rules:** BR-CAT-012
 - **Depends on:** FR-SYN-010, FR-POS-011, NFR-PERF-003
 
@@ -271,9 +271,9 @@
 | Permission | Default role templates |
 |---|---|
 | `catalog.product.manage`, `catalog.menu.manage`, `catalog.modifier.manage` | ORG_ADMIN, BRANCH_MANAGER (if unlocked) |
-| `catalog.publish` | ORG_ADMIN, OWNER |
+| `catalog.publish` | ORG_ADMIN, OWNER, BRANCH_MANAGER (own branches) [CR-003] |
 | `catalog.availability.toggle_sold_out` (sold out) | KITCHEN_STAFF, KITCHEN_MANAGER, CASHIER, SUPERVISOR, BRANCH_MANAGER |
-| `catalog.import` / `catalog.export` | ORG_ADMIN, PLATFORM_SUPPORT (support access) |
+| `catalog.import` / `catalog.export` (R2, FR-CAT-014) | ORG_ADMIN, PLATFORM_SUPPORT (support access) |
 | `catalog.view` | all staff roles |
 
 ## 6. Open questions
@@ -282,3 +282,9 @@
 |---|---|
 | Q-165 | How should combo revenue be allocated to components in product reports (proportional to standalone price, or fixed)? |
 | Q-166 | Is a "Halal" tag needed and who certifies it, or is it assumed for all items in the BD market? |
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C20 ACs aligned to the error catalog; CR-C12 catalog permissions | CR-003 / APR-007 |

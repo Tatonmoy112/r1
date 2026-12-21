@@ -88,7 +88,7 @@ Files load in name order. The numbering leaves gaps for later contexts (R2+: `dl
 | device | `PENDING_PAIRING`, `ACTIVE`, `SUSPENDED`, `REVOKED` |
 | device role mode | `POS`, `WAITER`, `KDS`, `EXPO`, `ORDER_DISPLAY`, `KIOSK`, `EDGE_AGENT` |
 | service request | `OPEN`, `ACKNOWLEDGED`, `RESOLVED`, `CANCELLED` |
-| payment method | `CASH`, `CARD_EXTERNAL`, `MFS_MANUAL`, `GATEWAY` (R2), `OTHER` |
+| payment method | `CASH`, `CARD_EXTERNAL`, `MFS_MANUAL`, `GATEWAY` (R2), `OTHER`. Reserved, **not** in the R1 CHECK: `COD` (R2), `GIFT_CARD`, `CARD_INTEGRATED` (R3); added by migration in their release (CR-003, CR-C11) |
 | connectivity mode | `ONLINE`, `LAN_ONLY`, `DEVICE_ONLY` |
 
 New values need a CR. The derived table display status is computed, never stored.

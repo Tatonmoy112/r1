@@ -1331,7 +1331,7 @@
       - FR-DIN-001
       - FR-POS-004
       - FR-WTR-001
-    x-permission: ordering.order.view
+    x-permission: dining.floor.view
     x-idempotent: false
     x-audited: false
     parameters:
@@ -1838,7 +1838,7 @@
     x-fr-ids:
       - FR-WTR-009
       - FR-DIN-001
-    x-permission: dining.session.open_close
+    x-permission: dining.session.request_bill
     x-idempotent: true
     x-audited: false
     x-offline: lan

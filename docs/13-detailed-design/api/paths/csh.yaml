@@ -394,7 +394,7 @@
     x-fr-ids:
       - FR-CSH-008
       - FR-CSH-002
-    x-permission: cash.business_day.close
+    x-permission: cash.business_day.open
     x-idempotent: true
     x-audited: true
     x-offline: lan
@@ -1420,7 +1420,7 @@
       Context errors: `SHIFT_CLOSED`, `CASH_MOVEMENT_ALREADY_REVERSED`, `CASH_MOVEMENT_NOT_CORRECTABLE` ([api-guide §4.2](../api-guide.md)).
     x-fr-ids:
       - FR-CSH-003
-    x-permission: cash.shift.approve_variance
+    x-permission: cash.movement.correct
     x-idempotent: true
     x-audited: true
     x-offline: lan

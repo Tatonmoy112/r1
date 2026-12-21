@@ -1,6 +1,6 @@
 # FR-PRC — Pricing, Tax & Promotions
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-CAT](FR-CAT.md) · [FR-ORD](FR-ORD.md) · [FR-BIL](FR-BIL.md) · [bangladesh-context](../../03-business-domain/bangladesh-context.md) · [ADR-009](../../11-adr/ADR-009-money-snapshots-append-only.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-CAT](FR-CAT.md) · [FR-ORD](FR-ORD.md) · [FR-BIL](FR-BIL.md) · [bangladesh-context](../../03-business-domain/bangladesh-context.md) · [ADR-009](../../11-adr/ADR-009-money-snapshots-append-only.md)
 
 ## 1. Scope
 
@@ -14,7 +14,7 @@
 
 **Money principles [Proposed, ADR-009]:**
 - All amounts are stored as **integer minor units** (BDT poisha, 1 ৳ = 100 poisha).
-- Percentages are stored as basis points (1% = 100 bp).
+- Percentages are stored as `numeric(6,3)` percent: 5% is `5.000` (= 500 bp) [CR-003].
 - Intermediate tax calculations use exact decimal arithmetic. Rounding happens **only** at the points defined here.
 
 ## 2. Requirements
@@ -31,7 +31,7 @@
   - AC-1: Given base price ৳250 and an ONLINE price list at ৳270, when the burger is ordered online, then ৳270 is used; via POS, ৳250.
   - AC-2: Given two matching lists, when priced, then the more specific scope wins; with equal specificity the higher priority wins; a tie is a configuration error flagged at publish time.
   - AC-3: Given a price list with a future validity start, then it is ignored until then.
-  - AC-4: Given a user without `pricing.price.manage`, when they edit a price list, then `FORBIDDEN`.
+  - AC-4: Given a user without `pricing.price.manage`, when they edit a price list, then `PERMISSION_DENIED`.
 - **Business rules:** BR-PRC-001, BR-PRC-002
 - **Depends on:** FR-CAT-003, FR-CAT-012
 
@@ -132,7 +132,7 @@
   - Applied and removed discounts are audited.
 - **Acceptance criteria:**
   - AC-1: Given a CASHIER limit of 10%, when 10% is applied, then it succeeds with the reason recorded.
-  - AC-2: Given the same cashier, when 20% is applied, then `APPROVAL_REQUIRED`; with a SUPERVISOR override, it succeeds and the audit records both users.
+  - AC-2: Given the same cashier, when 20% is applied, then `ITEM_DISCOUNT_ABOVE_LIMIT` (item discount) or `CHECK_DISCOUNT_APPROVAL_REQUIRED` (check discount); with a SUPERVISOR override, it succeeds and the audit records both users.
   - AC-3: Given a ৳500 fixed discount on a ৳300 line, then `DISCOUNT_EXCEEDS_AMOUNT`.
   - AC-4: Given a discount without a reason, then a validation error.
 - **Business rules:** BR-PRC-013, BR-PRC-014
@@ -288,3 +288,9 @@
 | Q-154 | **Answered 2026-12-21 (primary Q-113):** yes by default; VAT on (discounted subtotal + service charge); pilot service charge 0%. Gate G-TAX. |
 | Q-155 | **Answered 2026-12-21:** invoice shows exact VAT and total; cash rounding to ৳1 is a separate "Rounding" line after the invoice total. Gate G-TAX. |
 | Q-156 | Do any pilot clients need tax-inclusive pricing on one channel and exclusive on another? (Assumed no.) |
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C06 rate precision numeric(6,3); CR-C20 ACs aligned to the error catalog | CR-003 / APR-007 |

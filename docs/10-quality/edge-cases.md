@@ -1,6 +1,6 @@
 # Edge Cases & Failure Scenarios
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [test-strategy](test-strategy.md), [requirements catalog](../04-requirements/README.md), [state-machines](../06-domain-model/state-machines.md), [offline-and-sync](../07-architecture/offline-and-sync.md), [security-architecture](../07-architecture/security-architecture.md), [traceability-matrix](../12-project-management/traceability-matrix.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [test-strategy](test-strategy.md), [requirements catalog](../04-requirements/README.md), [state-machines](../06-domain-model/state-machines.md), [offline-and-sync](../07-architecture/offline-and-sync.md), [security-architecture](../07-architecture/security-architecture.md), [traceability-matrix](../12-project-management/traceability-matrix.md)
 
 Each scenario has an `EC-nnn` ID that is never reused. Expected behaviors are **[Proposed]** until the baseline is approved. When a feature reaches stage 2, every linked EC becomes at least one test case (`TC-…`) ([test-strategy](test-strategy.md#3-test-first-rule-and-test-case-identification)).
 
@@ -70,7 +70,7 @@ Each scenario has an `EC-nnn` ID that is never reused. Expected behaviors are **
 | EC-037 | An order has items for three stations and only one station has finished | Order kitchen status stays IN_PROGRESS/partial; expo shows which station is pending; the order is READY only when all non-voided items are READY | FR-ORD-023, FR-KIT-009 | U, I | P0 | R1 |
 | EC-038 | A KDS screen crashes or loses power | Tickets live server-side/edge-side; on reboot the KDS reloads its station queue; affected stations fall back to KOT printing automatically | FR-KIT-006, FR-KIT-015 | O, H | P0 | R1 |
 | EC-039 | A ticket is bumped by mistake | Recall restores it to IN_PROGRESS with its history; the waiter is notified if a "ready" notification was already sent | FR-KIT-004, FR-KIT-012 | I, E | P1 | R1 |
-| EC-040 | A station's KOT printer runs out of paper mid-ticket | The edge agent detects the printer status/failure; the job is retried after the paper fault clears and printed in full with a "REPRINT" marker; an alert appears on POS/KDS | FR-SYN-005, FR-INT-001 | H | P0 | R1 |
+| EC-040 | A station's KOT printer runs out of paper mid-ticket | The edge agent detects the printer status/failure; the job is retried after the paper fault clears and printed in full with a "REPRINT" marker (marked, but not a counted reprint, BR-SYN-008); an alert appears on POS/KDS | FR-SYN-005, FR-INT-001 | H | P0 | R1 |
 | EC-041 | Product routing points to a station that was deleted or has no device or printer | Publishing the catalog is blocked by validation; at runtime an unroutable item goes to a configured fallback station with an alert | FR-KIT-001, FR-CFG-006, FR-CAT-012 | U, I | P0 | R1 |
 | EC-042 | A takeaway order is never collected | After the configured time it is flagged as late/uncollected; the payment policy applies (prepaid stays sold, food logged as waste) | FR-TKW-007, FR-INV-011 | I | P2 | R2 |
 
@@ -103,7 +103,7 @@ Each scenario has an `EC-nnn` ID that is never reused. Expected behaviors are **
 | EC-060 | The catalog or prices changed in the cloud while the branch was offline | Offline orders keep the price snapshot they were taken with; replay revalidates and flags differences for review instead of silently re-pricing settled checks | FR-SYN-008, FR-SYN-010, FR-PRC-013 | O | P0 | R1 |
 | EC-061 | A device exhausts its offline order-number range | The edge agent allocates a new block; if unavailable, the device uses an overflow prefix that is guaranteed unique; staff are warned before exhaustion. Invoice numbers are not affected: they come from the register's own invoice series (FR-SYN-006 AC-4..AC-6) | FR-SYN-006, FR-ORD-016 | O, U | P0 | R1 |
 | EC-062 | The same table was modified offline on one device and online on another | Conflict detection on replay; non-financial conflicts are auto-merged by rule; financial or state conflicts go to the manager review queue | FR-SYN-009 | O | P0 | R1 |
-| EC-063 | Maximum offline duration is exceeded | Discounts/refunds are blocked, non-cash payments disabled, and the manager is alerted; core ordering and cash keep working | FR-SYN-007, NFR-OFF-001 | O | P1 | R1 |
+| EC-063 | Maximum offline duration is exceeded | The manager is alerted before the limit is reached. At the limit, new orders are blocked until the device syncs or a manager extends the window (audited); open orders can still be completed and paid in cash; discounts above the offline limit and refunds stay blocked (FR-SYN-007 AC-3, BR-SYN-011) [CR-003] | FR-SYN-007, NFR-OFF-001 | O | P1 | R1 |
 
 ## 6. Tenancy, configuration & security (EC-064 – EC-070)
 
@@ -149,3 +149,9 @@ R1 P0 edge cases must each have at least one automated test before R1 can pass s
 | [Confirmed Q-403] | QR approval escalation (EC-029): 2 min re-alert waiter → 4 min supervisor/manager devices and POS → 5 min guest message; configurable. |
 | [Confirmed Q-404 · G-ACCT] | Business-day close (EC-019): settle, void or carry over with a manager reason; dine-in sessions across the cutoff carry over automatically; unpaid takeaway resolved or explicitly carried over; conflicts block close. |
 | [Confirmed Q-405] | Price change during an open dine-in session (EC-012): price at each round's submission (line snapshot). |
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C22 EC-063 aligned to FR-SYN-007; EC-040 reprint marker | CR-003 / APR-007 |

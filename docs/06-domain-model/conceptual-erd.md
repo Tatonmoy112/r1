@@ -1,6 +1,6 @@
 # Conceptual Data Model (ERD)
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [bounded-contexts](bounded-contexts.md), [state-machines](state-machines.md), [ADR-003](../11-adr/ADR-003-postgresql-multitenancy-rls.md), [ADR-008](../11-adr/ADR-008-uuidv7-idempotency.md), [ADR-009](../11-adr/ADR-009-money-snapshots-append-only.md), [requirements catalog](../04-requirements/README.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [bounded-contexts](bounded-contexts.md), [state-machines](state-machines.md), [ADR-003](../11-adr/ADR-003-postgresql-multitenancy-rls.md), [ADR-008](../11-adr/ADR-008-uuidv7-idempotency.md), [ADR-009](../11-adr/ADR-009-money-snapshots-append-only.md), [requirements catalog](../04-requirements/README.md)
 
 This is a **conceptual** model: entities, relationships and key attributes only. The physical schema, data dictionary, indexes and constraints come in the next phase (detailed design), after the baseline is approved. **[Proposed]**
 
@@ -72,7 +72,8 @@ erDiagram
   BRAND }o--o{ BRANCH : "BRAND_BRANCH (R3 multi-brand)"
   BRANCH ||--o{ FLOOR : has
   FLOOR ||--o{ ZONE : has
-  ZONE ||--o{ TABLE : contains
+  FLOOR ||--o{ TABLE : contains
+  ZONE |o--o{ TABLE : "groups (optional)"
   BRANCH ||--o{ STATION : has
   BRANCH ||--o{ PRINTER : has
   STATION }o--o{ PRINTER : "prints KOT on"
@@ -143,6 +144,8 @@ erDiagram
       int paper_width
   }
 ```
+
+Physically a table belongs to a **floor**; its zone is optional and, when set, is on the same floor (`org.dining_table`) [CR-003].
 
 ### 4.2 Identity & configuration (IAM, EMP, CFG)
 
@@ -304,7 +307,7 @@ erDiagram
   ORDER_ITEM ||--o{ ORDER_ITEM_TAX : "taxed by"
   ORDER_ITEM ||--o{ ORDER_ITEM_DISCOUNT : "discounted by"
   ORDER ||--o{ ORDER_EVENT : "timeline"
-  BRANCH ||--o{ ORDER_NUMBER_RANGE : allocates
+  BRANCH ||--o{ NUMBER_LEASE : allocates
   RESERVATION }o--o| DINING_SESSION : "becomes (R3)"
 
   DINING_SESSION {
@@ -378,7 +381,7 @@ erDiagram
 
 Notes:
 - **Order = one submission/round context.** For dine-in, every QR or waiter submission into the same session is its own Order (round), linked to the session. Its items keep `source_channel` and `source_device_id` (FR-ORD-021). The POS may also add items to an existing open order (FR-ORD-006). Both patterns roll up to the session.
-- `ORDER_NUMBER_RANGE` lets offline devices and the edge agent allocate order numbers that never collide (FR-ORD-016, FR-SYN-006).
+- `NUMBER_LEASE` (physically `syn.number_lease`; named ORDER_NUMBER_RANGE before CR-003) lets offline devices and the edge agent allocate order numbers that never collide (FR-ORD-016, FR-SYN-006).
 - Takeaway, kiosk and online orders have no session. `session_id` is null and the fulfillment type drives the flow.
 
 ### 4.5 Kitchen & fulfillment (KIT, DLV, TKW)
@@ -545,6 +548,7 @@ Invariants (detailed in the BIL/PAY FR files):
 - `Check.paid_minor` = Σ captured payments − Σ completed refunds.
 - An Invoice is issued once per Check when the check reaches PAID [Confirmed Q-262 · G-TAX]. Invoice numbers are gapless **per register series** (`InvoiceSeries`: `<branch>-<register>-<seq>`), issued by the paying register at the moment of issue, online or offline; the counter is mirrored to the edge agent and resumes from max(cloud, agent, device) on re-pair (FR-BIL-005, BR-BIL-012) [Confirmed Q-116 · G-TAX].
 - `CheckLine.alloc_qty` is a whole number in R1. Fractional allocation (`share`) is deferred to R2+ [Confirmed Q-251].
+- In R1 one Payment pays exactly one Check. Allocating one payment across checks, and PAYMENT_INTENT (gateways), are R2 [CR-003].
 
 ### 4.7 Customers (CUS)
 
@@ -689,3 +693,9 @@ erDiagram
 | [Open Q-250] | Should a customer's identity (phone) be shared across brands of the same tenant (yes, proposed) and across tenants (no, proposed)? This affects loyalty and privacy consent. |
 | [Confirmed Q-251 · G-TAX] | **Answered 2026-12-21:** no fractional quantities in R1. Item splits move whole lines or whole units to separate checks; amount splits are split tender on one check (one pizza shared by three = one line, three tenders). One invoice per check (Q-262). Fractional `CheckLine.share` is deferred to R2+. |
 | [Confirmed Q-116 · G-TAX] R-250 | **Answered 2026-12-21:** invoice numbering is gap-free **per register series**, so each register can issue final numbers offline; there are no provisional numbers. If G-TAX rejects per-register series, the edge agent issues a single branch series (risk R-502). See [bangladesh-context](../03-business-domain/bangladesh-context.md) §2. |
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C05 table belongs to a floor, zone optional; CR-C17 physical names (number lease, one payment per check) | CR-003 / APR-007 |

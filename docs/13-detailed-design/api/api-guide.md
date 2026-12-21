@@ -75,7 +75,7 @@ These are stable across every API version ([architecture-overview §7.1](../../0
 | `IDEMPOTENCY_KEY_REUSED` | 422 | Same key, different body | Client bug: new intent needs a new key |
 | `REQUEST_IN_PROGRESS` | 409 | Same key still processing | Retry with the **same** key after `Retry-After` |
 | `MODULE_NOT_ENABLED` | 403 | Module entitled but not switched on here | Hide the feature; show "not enabled at this branch" |
-| `NOT_ENTITLED` | 403 | Plan lacks the module, or a cap is reached | Show the upgrade message (admin only) |
+| `NOT_ENTITLED` | 403 | Plan lacks the module (a numeric plan cap is the context code `LIMIT_REACHED`, CR-003) | Show the upgrade message (admin only) |
 | `SESSION_CLOSED` | 410 | Dining or staff session closed | QR: rescan or call staff; staff: sign in again |
 | `UPGRADE_REQUIRED` | 426 | Device app too old | Install the update at the next safe point |
 | `VERSION_CONFLICT` | 409 | Optimistic-concurrency mismatch | Refetch, show the change, retry |
@@ -377,57 +377,57 @@ Operations: **446**. Offline: `online-only`, `lan` (also via the edge agent in L
 | GET | `/api/v1/credit-notes/{creditNoteId}` | `bil_getCreditNote` | `billing.invoice.view` | no | no |  | FR-BIL-006 |
 | POST | `/api/v1/credit-notes/{creditNoteId}:reprint` | `bil_reprintCreditNote` | `billing.receipt.reprint` | yes | yes | lan | FR-BIL-009 |
 | GET | `/api/v1/invoice-number-exceptions` | `bil_listInvoiceNumberExceptions` | `billing.invoice.view` | no | no |  | FR-BIL-005 |
-| POST | `/api/v1/invoice-number-exceptions/{exceptionId}:explain` | `bil_explainInvoiceNumberException` | `cash.business_day.close` | yes | yes | online-only | FR-BIL-005 |
+| POST | `/api/v1/invoice-number-exceptions/{exceptionId}:explain` | `bil_explainInvoiceNumberException` | `billing.invoice_number.resolve` | yes | yes | online-only | FR-BIL-005 |
 | GET | `/api/v1/invoice-series` | `bil_listInvoiceSeries` | `billing.invoice.view` | no | no |  | FR-BIL-005 |
-| POST | `/api/v1/invoice-series/{seriesId}:startSubSeries` | `bil_startInvoiceSubSeries` | `cash.register.manage` | yes | yes | online-only | FR-BIL-005 |
+| POST | `/api/v1/invoice-series/{seriesId}:startSubSeries` | `bil_startInvoiceSubSeries` | `billing.invoice_series.manage` | yes | yes | online-only | FR-BIL-005 |
 | GET | `/api/v1/invoices` | `bil_listInvoices` | `billing.invoice.view` | no | no |  | FR-BIL-005, FR-BIL-006 |
 | GET | `/api/v1/invoices/{invoiceId}` | `bil_getInvoice` | `billing.invoice.view` | no | no |  | FR-BIL-005, FR-BIL-006, FR-PAY-004 |
 | POST | `/api/v1/invoices/{invoiceId}:correctBuyer` | `bil_correctInvoiceBuyer` | `billing.invoice.edit_buyer` | yes | yes | online-only | FR-BIL-008, FR-BIL-006 |
 | POST | `/api/v1/invoices/{invoiceId}:reprint` | `bil_reprintInvoice` | `billing.receipt.reprint` | yes | yes | lan | FR-BIL-009, FR-POS-007 |
 | GET | `/api/v1/catalog/branches/{branchId}/station-routing` | `cat_getStationRouting` | `kitchen.station.configure` | no | no |  | FR-KIT-001 |
 | PUT | `/api/v1/catalog/branches/{branchId}/station-routing` | `cat_setStationRouting` | `kitchen.station.configure` | yes | no | online-only | FR-KIT-001 |
-| GET | `/api/v1/catalog/categories` | `cat_listCategories` | `catalog.menu.manage` | no | no |  | FR-CAT-002 |
+| GET | `/api/v1/catalog/categories` | `cat_listCategories` | `catalog.view` | no | no |  | FR-CAT-002 |
 | POST | `/api/v1/catalog/categories` | `cat_createCategory` | `catalog.menu.manage` | yes | no | online-only | FR-CAT-002 |
-| GET | `/api/v1/catalog/categories/{categoryId}` | `cat_getCategory` | `catalog.menu.manage` | no | no |  | FR-CAT-002 |
+| GET | `/api/v1/catalog/categories/{categoryId}` | `cat_getCategory` | `catalog.view` | no | no |  | FR-CAT-002 |
 | PUT | `/api/v1/catalog/categories/{categoryId}` | `cat_updateCategory` | `catalog.menu.manage` | yes | no | online-only | FR-CAT-002 |
 | POST | `/api/v1/catalog/categories/{categoryId}:archive` | `cat_archiveCategory` | `catalog.menu.manage` | yes | no | online-only | FR-CAT-002 |
 | GET | `/api/v1/catalog/courses` | `cat_listCourses` | `authenticated` | no | no |  | FR-CAT-016 |
 | PUT | `/api/v1/catalog/courses` | `cat_setCourses` | `catalog.menu.manage` | yes | no | online-only | FR-CAT-016 |
-| GET | `/api/v1/catalog/menus` | `cat_listMenus` | `catalog.menu.manage` | no | no |  | FR-CAT-001, FR-CAT-002 |
+| GET | `/api/v1/catalog/menus` | `cat_listMenus` | `catalog.view` | no | no |  | FR-CAT-001, FR-CAT-002 |
 | POST | `/api/v1/catalog/menus` | `cat_createMenu` | `catalog.menu.manage` | yes | no | online-only | FR-CAT-001, FR-CAT-002 |
-| GET | `/api/v1/catalog/menus/{menuId}` | `cat_getMenu` | `catalog.menu.manage` | no | no |  | FR-CAT-001, FR-CAT-002 |
+| GET | `/api/v1/catalog/menus/{menuId}` | `cat_getMenu` | `catalog.view` | no | no |  | FR-CAT-001, FR-CAT-002 |
 | PUT | `/api/v1/catalog/menus/{menuId}` | `cat_updateMenu` | `catalog.menu.manage` | yes | no | online-only | FR-CAT-001, FR-CAT-002 |
 | POST | `/api/v1/catalog/menus/{menuId}:archive` | `cat_archiveMenu` | `catalog.menu.manage` | yes | no | online-only | FR-CAT-001, FR-CAT-002 |
-| GET | `/api/v1/catalog/modifier-groups` | `cat_listModifierGroups` | `catalog.modifier.manage` | no | no |  | FR-CAT-005 |
+| GET | `/api/v1/catalog/modifier-groups` | `cat_listModifierGroups` | `catalog.view` | no | no |  | FR-CAT-005 |
 | POST | `/api/v1/catalog/modifier-groups` | `cat_createModifierGroup` | `catalog.modifier.manage` | yes | no | online-only | FR-CAT-005 |
-| GET | `/api/v1/catalog/modifier-groups/{modifierGroupId}` | `cat_getModifierGroup` | `catalog.modifier.manage` | no | no |  | FR-CAT-005 |
+| GET | `/api/v1/catalog/modifier-groups/{modifierGroupId}` | `cat_getModifierGroup` | `catalog.view` | no | no |  | FR-CAT-005 |
 | PUT | `/api/v1/catalog/modifier-groups/{modifierGroupId}` | `cat_updateModifierGroup` | `catalog.modifier.manage` | yes | no | online-only | FR-CAT-005 |
 | POST | `/api/v1/catalog/modifier-groups/{modifierGroupId}:archive` | `cat_archiveModifierGroup` | `catalog.modifier.manage` | yes | no | online-only | FR-CAT-005 |
 | POST | `/api/v1/catalog/modifier-groups/{modifierGroupId}/modifiers` | `cat_createModifier` | `catalog.modifier.manage` | yes | no | online-only | FR-CAT-005 |
 | PUT | `/api/v1/catalog/modifier-groups/{modifierGroupId}/modifiers/{modifierId}` | `cat_updateModifier` | `catalog.modifier.manage` | yes | no | online-only | FR-CAT-005 |
 | POST | `/api/v1/catalog/modifier-groups/{modifierGroupId}/modifiers/{modifierId}:archive` | `cat_archiveModifier` | `catalog.modifier.manage` | yes | no | online-only | FR-CAT-005 |
-| GET | `/api/v1/catalog/products` | `cat_listProducts` | `catalog.product.manage` | no | no |  | FR-CAT-003, FR-CAT-008, FR-CAT-009, FR-CAT-016, FR-KIT-001, FR-PRC-006 |
+| GET | `/api/v1/catalog/products` | `cat_listProducts` | `catalog.view` | no | no |  | FR-CAT-003, FR-CAT-008, FR-CAT-009, FR-CAT-016, FR-KIT-001, FR-PRC-006 |
 | POST | `/api/v1/catalog/products` | `cat_createProduct` | `catalog.product.manage` | yes | no | online-only | FR-CAT-003, FR-CAT-008, FR-CAT-009, FR-CAT-016, FR-KIT-001, FR-PRC-006 |
-| GET | `/api/v1/catalog/products/{productId}` | `cat_getProduct` | `catalog.product.manage` | no | no |  | FR-CAT-003, FR-CAT-008, FR-CAT-009, FR-CAT-016, FR-KIT-001, FR-PRC-006 |
+| GET | `/api/v1/catalog/products/{productId}` | `cat_getProduct` | `catalog.view` | no | no |  | FR-CAT-003, FR-CAT-008, FR-CAT-009, FR-CAT-016, FR-KIT-001, FR-PRC-006 |
 | PUT | `/api/v1/catalog/products/{productId}` | `cat_updateProduct` | `catalog.product.manage` | yes | no | online-only | FR-CAT-003, FR-CAT-008, FR-CAT-009, FR-CAT-016, FR-KIT-001, FR-PRC-006 |
 | POST | `/api/v1/catalog/products/{productId}:archive` | `cat_archiveProduct` | `catalog.product.manage` | yes | no | online-only | FR-CAT-003, FR-CAT-008, FR-CAT-009, FR-CAT-016, FR-KIT-001, FR-PRC-006 |
 | POST | `/api/v1/catalog/products/{productId}/images` | `cat_uploadProductImage` | `catalog.product.manage` | yes | no | online-only | FR-CAT-003 |
 | POST | `/api/v1/catalog/products/{productId}/variants` | `cat_createVariant` | `catalog.product.manage` | yes | no | online-only | FR-CAT-004 |
 | PUT | `/api/v1/catalog/products/{productId}/variants/{variantId}` | `cat_updateVariant` | `catalog.product.manage` | yes | no | online-only | FR-CAT-004 |
 | POST | `/api/v1/catalog/products/{productId}/variants/{variantId}:archive` | `cat_archiveVariant` | `catalog.product.manage` | yes | no | online-only | FR-CAT-004 |
-| GET | `/api/v1/catalog/publications` | `cat_listPublications` | `catalog.menu.manage` | no | no |  | FR-CAT-012 |
+| GET | `/api/v1/catalog/publications` | `cat_listPublications` | `catalog.view` | no | no |  | FR-CAT-012 |
 | POST | `/api/v1/catalog/publications` | `cat_publishCatalog` | `catalog.publish` | yes | yes | online-only | FR-CAT-012, FR-CAT-003, FR-CAT-009, FR-PRC-001, FR-PRC-012 |
-| POST | `/api/v1/catalog/publications:validate` | `cat_validateCatalog` | `catalog.menu.manage` | yes | no | online-only | FR-CAT-012, FR-CAT-003, FR-PRC-001 |
-| GET | `/api/v1/catalog/publications/{publicationId}` | `cat_getPublication` | `catalog.menu.manage` | no | no |  | FR-CAT-012 |
+| POST | `/api/v1/catalog/publications:validate` | `cat_validateCatalog` | `catalog.view` | yes | no | online-only | FR-CAT-012, FR-CAT-003, FR-PRC-001 |
+| GET | `/api/v1/catalog/publications/{publicationId}` | `cat_getPublication` | `catalog.view` | no | no |  | FR-CAT-012 |
 | POST | `/api/v1/catalog/publications/{publicationId}:cancel` | `cat_cancelPublication` | `catalog.publish` | yes | yes | online-only | FR-CAT-012 |
 | GET | `/api/v1/catalog/sold-out` | `cat_listSoldOut` | `authenticated` | no | no |  | FR-CAT-010 |
 | POST | `/api/v1/catalog/sold-out:set` | `cat_setSoldOut` | `catalog.availability.toggle_sold_out` | yes | no | lan | FR-CAT-010 |
-| GET | `/api/v1/catalog/tags` | `cat_listTags` | `catalog.product.manage` | no | no |  | FR-CAT-008 |
+| GET | `/api/v1/catalog/tags` | `cat_listTags` | `catalog.view` | no | no |  | FR-CAT-008 |
 | POST | `/api/v1/catalog/tags` | `cat_createTag` | `catalog.product.manage` | yes | no | online-only | FR-CAT-008 |
 | PUT | `/api/v1/catalog/tags/{tagId}` | `cat_updateTag` | `catalog.product.manage` | yes | no | online-only | FR-CAT-008 |
 | POST | `/api/v1/catalog/tags/{tagId}:archive` | `cat_archiveTag` | `catalog.product.manage` | yes | no | online-only | FR-CAT-008 |
-| GET | `/api/v1/catalog/versions` | `cat_listVersions` | `catalog.menu.manage` | no | no |  | FR-CAT-012 |
-| GET | `/api/v1/catalog/versions/{versionId}` | `cat_getVersion` | `catalog.menu.manage` | no | no |  | FR-CAT-012 |
+| GET | `/api/v1/catalog/versions` | `cat_listVersions` | `catalog.view` | no | no |  | FR-CAT-012 |
+| GET | `/api/v1/catalog/versions/{versionId}` | `cat_getVersion` | `catalog.view` | no | no |  | FR-CAT-012 |
 | POST | `/api/v1/catalog/versions/{versionId}:rollback` | `cat_rollbackCatalog` | `catalog.publish` | yes | yes | online-only | FR-CAT-012 |
 | GET | `/api/v1/devices/catalog` | `cat_getDeviceCatalog` | `device` | no | no |  | FR-CAT-012, FR-CAT-010, FR-CAT-001, FR-CAT-009, FR-KIT-001, FR-POS-001 |
 | GET | `/api/v1/guest/menu` | `cat_getGuestMenu` | `public` | no | no |  | FR-CAT-001, FR-CAT-002, FR-CAT-008, FR-CAT-009, FR-CAT-010, FR-PRC-003, FR-QR-002, FR-QR-003, FR-QR-007, FR-QR-014, FR-QR-016 |
@@ -457,7 +457,7 @@ Operations: **446**. Offline: `online-only`, `lan` (also via the edge agent in L
 | PUT | `/api/v1/platform/settings/{settingKey}` | `cfg_setPlatformSetting` | `platform.plan.manage` | yes | yes | online-only | FR-CFG-001, FR-CFG-002, FR-AUD-005 |
 | GET | `/api/v1/health` | `core_getHealth` | `public` | no | no |  | FR-PLT-010 |
 | GET | `/api/v1/business-days` | `csh_listBusinessDays` | `authenticated` | no | no |  | FR-CSH-008 |
-| POST | `/api/v1/business-days` | `csh_openBusinessDay` | `cash.business_day.close` | yes | yes | lan | FR-CSH-008, FR-CSH-002 |
+| POST | `/api/v1/business-days` | `csh_openBusinessDay` | `cash.business_day.open` | yes | yes | lan | FR-CSH-008, FR-CSH-002 |
 | GET | `/api/v1/business-days/{businessDayId}` | `csh_getBusinessDay` | `authenticated` | no | no |  | FR-CSH-008 |
 | POST | `/api/v1/business-days/{businessDayId}:cancelClose` | `csh_cancelBusinessDayClose` | `cash.business_day.close` | yes | yes | online-only | FR-CSH-008 |
 | POST | `/api/v1/business-days/{businessDayId}:close` | `csh_closeBusinessDay` | `cash.business_day.close` | yes | yes | online-only | FR-CSH-008 |
@@ -480,7 +480,7 @@ Operations: **446**. Offline: `online-only`, `lan` (also via the edge agent in L
 | POST | `/api/v1/shifts/{shiftId}:close` | `csh_closeShift` | `cash.shift.close` | yes | no | lan | FR-CSH-005, FR-CSH-006, FR-CSH-007, FR-POS-012 |
 | POST | `/api/v1/shifts/{shiftId}:startClose` | `csh_startShiftClose` | `cash.shift.close` | yes | no | lan | FR-CSH-005 |
 | GET | `/api/v1/shifts/{shiftId}/cash-movements` | `csh_listCashMovements` | `cash.report.x` | no | no |  | FR-CSH-003, FR-CSH-005 |
-| POST | `/api/v1/shifts/{shiftId}/cash-movements:correct` | `csh_correctCashMovement` | `cash.shift.approve_variance` | yes | yes | lan | FR-CSH-003 |
+| POST | `/api/v1/shifts/{shiftId}/cash-movements:correct` | `csh_correctCashMovement` | `cash.movement.correct` | yes | yes | lan | FR-CSH-003 |
 | POST | `/api/v1/shifts/{shiftId}/cash-movements:noSale` | `csh_openDrawerNoSale` | `cash.drawer.no_sale` | yes | yes | device | FR-CSH-004, FR-POS-012 |
 | POST | `/api/v1/shifts/{shiftId}/cash-movements:paidIn` | `csh_recordPaidIn` | `cash.movement.paid_in` | yes | yes | device | FR-CSH-003, FR-POS-012 |
 | POST | `/api/v1/shifts/{shiftId}/cash-movements:paidOut` | `csh_recordPaidOut` | `cash.movement.paid_out` | yes | yes | device | FR-CSH-003, FR-POS-012 |
@@ -495,14 +495,14 @@ Operations: **446**. Offline: `online-only`, `lan` (also via the edge agent in L
 | GET | `/api/v1/customers/{customerId}/consents` | `cus_listConsents` | `customers.profile.view` | no | no |  | FR-CUS-008 |
 | POST | `/api/v1/customers/{customerId}/consents` | `cus_recordConsent` | `customers.profile.edit` | yes | yes | online-only | FR-CUS-008 |
 | GET | `/api/v1/customers/{customerId}/orders` | `cus_listCustomerOrders` | `customers.profile.view_history` | no | no |  | FR-CUS-002 |
-| GET | `/api/v1/data-subject-requests` | `cus_listDataSubjectRequests` | `customers.data.erase` | no | yes |  | FR-CUS-008 |
-| POST | `/api/v1/data-subject-requests:erasure` | `cus_createErasureRequest` | `customers.data.erase` | yes | yes | online-only | FR-CUS-008 |
-| POST | `/api/v1/data-subject-requests:export` | `cus_createExportRequest` | `customers.data.export` | yes | yes | online-only | FR-CUS-008 |
-| GET | `/api/v1/data-subject-requests/{requestId}` | `cus_getDataSubjectRequest` | `customers.data.erase` | no | yes |  | FR-CUS-008 |
+| GET | `/api/v1/data-subject-requests` | `cus_listDataSubjectRequests` | `customers.data_request.manage` | no | yes |  | FR-CUS-008 |
+| POST | `/api/v1/data-subject-requests:erasure` | `cus_createErasureRequest` | `customers.data_request.manage` | yes | yes | online-only | FR-CUS-008 |
+| POST | `/api/v1/data-subject-requests:export` | `cus_createExportRequest` | `customers.data_request.manage` | yes | yes | online-only | FR-CUS-008 |
+| GET | `/api/v1/data-subject-requests/{requestId}` | `cus_getDataSubjectRequest` | `customers.data_request.manage` | no | yes |  | FR-CUS-008 |
 | POST | `/api/v1/data-subject-requests/{requestId}:executeErasure` | `cus_executeErasure` | `customers.data.erase` | yes | yes | online-only | FR-CUS-008 |
 | POST | `/api/v1/data-subject-requests/{requestId}:executeExport` | `cus_executeExport` | `customers.data.export` | yes | yes | online-only | FR-CUS-008 |
-| POST | `/api/v1/data-subject-requests/{requestId}:reject` | `cus_rejectDataSubjectRequest` | `customers.data.erase` | yes | yes | online-only | FR-CUS-008 |
-| POST | `/api/v1/data-subject-requests/{requestId}:verify` | `cus_verifyDataSubjectRequest` | `customers.data.erase` | yes | yes | online-only | FR-CUS-008 |
+| POST | `/api/v1/data-subject-requests/{requestId}:reject` | `cus_rejectDataSubjectRequest` | `customers.data_request.manage` | yes | yes | online-only | FR-CUS-008 |
+| POST | `/api/v1/data-subject-requests/{requestId}:verify` | `cus_verifyDataSubjectRequest` | `customers.data_request.manage` | yes | yes | online-only | FR-CUS-008 |
 | POST | `/api/v1/approvals` | `iam_createApproval` | `authenticated` | yes | yes | device | FR-IAM-006, FR-AUD-003 |
 | POST | `/api/v1/auth/invitations:accept` | `iam_acceptInvitation` | `public` | yes | yes | online-only | FR-IAM-001, FR-IAM-013 |
 | POST | `/api/v1/auth/login` | `iam_login` | `public` | yes | yes | online-only | FR-IAM-001, FR-IAM-007 |
@@ -547,8 +547,8 @@ Operations: **446**. Offline: `online-only`, `lan` (also via the edge agent in L
 | POST | `/api/v1/devices/print-jobs/{printJobId}:report` | `kit_reportPrintJob` | `device` | yes | no | device | FR-KIT-006 |
 | GET | `/api/v1/kitchen/expo` | `kit_getExpoView` | `kitchen.ticket.view` | no | no |  | FR-KIT-009, FR-KIT-001, FR-KIT-010, FR-TKW-001 |
 | GET | `/api/v1/kitchen/print-jobs` | `kit_listPrintJobs` | `kitchen.ticket.view` | no | no |  | FR-KIT-006 |
-| POST | `/api/v1/kitchen/print-jobs/{printJobId}:cancel` | `kit_cancelPrintJob` | `kitchen.ticket.reprint` | yes | yes | lan | FR-KIT-006 |
-| POST | `/api/v1/kitchen/print-jobs/{printJobId}:retry` | `kit_retryPrintJob` | `kitchen.ticket.reprint` | yes | yes | lan | FR-KIT-006 |
+| POST | `/api/v1/kitchen/print-jobs/{printJobId}:cancel` | `kit_cancelPrintJob` | `kitchen.print_queue.manage` | yes | yes | lan | FR-KIT-006 |
+| POST | `/api/v1/kitchen/print-jobs/{printJobId}:retry` | `kit_retryPrintJob` | `kitchen.print_queue.manage` | yes | yes | lan | FR-KIT-006 |
 | GET | `/api/v1/kitchen/tickets` | `kit_listTickets` | `kitchen.ticket.view` | no | no |  | FR-KIT-001, FR-KIT-002, FR-KIT-007, FR-KIT-010, FR-KIT-015 |
 | GET | `/api/v1/kitchen/tickets/{ticketId}` | `kit_getTicket` | `kitchen.ticket.view` | no | no |  | FR-KIT-002 |
 | POST | `/api/v1/kitchen/tickets/{ticketId}:acknowledge-changes` | `kit_acknowledgeChanges` | `kitchen.ticket.bump` | yes | no | lan | FR-KIT-005, FR-KIT-015 |
@@ -556,8 +556,8 @@ Operations: **446**. Offline: `online-only`, `lan` (also via the edge agent in L
 | POST | `/api/v1/kitchen/tickets/{ticketId}:recall` | `kit_recallTicket` | `kitchen.ticket.recall` | yes | no | lan | FR-KIT-004, FR-KIT-015 |
 | POST | `/api/v1/kitchen/tickets/{ticketId}:reprint` | `kit_reprintTicket` | `kitchen.ticket.reprint` | yes | yes | lan | FR-KIT-006 |
 | POST | `/api/v1/kitchen/tickets/{ticketId}/items/{ticketItemId}:bump` | `kit_bumpTicketItem` | `kitchen.ticket.bump` | yes | no | device | FR-KIT-003, FR-KIT-012, FR-KIT-015 |
-| GET | `/api/v1/pickups` | `kit_listPickups` | `fulfillment.pickup.collect` | no | no |  | FR-TKW-001, FR-TKW-002, FR-TKW-003, FR-TKW-006 |
-| GET | `/api/v1/pickups/{pickupId}` | `kit_getPickup` | `fulfillment.pickup.collect` | no | no |  | FR-TKW-002, FR-TKW-004, FR-TKW-006 |
+| GET | `/api/v1/pickups` | `kit_listPickups` | `fulfillment.pickup.view` | no | no |  | FR-TKW-001, FR-TKW-002, FR-TKW-003, FR-TKW-006 |
+| GET | `/api/v1/pickups/{pickupId}` | `kit_getPickup` | `fulfillment.pickup.view` | no | no |  | FR-TKW-002, FR-TKW-004, FR-TKW-006 |
 | POST | `/api/v1/pickups/{pickupId}:collect` | `kit_collectPickup` | `fulfillment.pickup.collect` | yes | no | lan | FR-TKW-006, FR-TKW-008, FR-TKW-001, FR-KIT-015 |
 | POST | `/api/v1/pickups/{pickupId}:hand-over-early` | `kit_handOverEarly` | `fulfillment.pickup.early_handover` | yes | yes | lan | FR-TKW-006 |
 | GET | `/api/v1/notification-types` | `ntf_listNotificationTypes` | `authenticated` | no | no |  | FR-NTF-001 |
@@ -573,10 +573,10 @@ Operations: **446**. Offline: `online-only`, `lan` (also via the edge agent in L
 | POST | `/api/v1/dining-sessions/{sessionId}:combine-tables` | `ord_combineTables` | `dining.session.transfer_combine` | yes | no | lan | FR-DIN-005, FR-WTR-008 |
 | POST | `/api/v1/dining-sessions/{sessionId}:reassign-waiter` | `ord_reassignSessionWaiter` | `dining.session.reassign_waiter` | yes | no | lan | FR-DIN-006 |
 | POST | `/api/v1/dining-sessions/{sessionId}:release-table` | `ord_releaseTable` | `dining.session.transfer_combine` | yes | no | lan | FR-DIN-005 |
-| POST | `/api/v1/dining-sessions/{sessionId}:request-bill` | `ord_requestBill` | `dining.session.open_close` | yes | no | lan | FR-WTR-009, FR-DIN-001 |
+| POST | `/api/v1/dining-sessions/{sessionId}:request-bill` | `ord_requestBill` | `dining.session.request_bill` | yes | no | lan | FR-WTR-009, FR-DIN-001 |
 | POST | `/api/v1/dining-sessions/{sessionId}:revoke-guest-access` | `ord_revokeGuestAccess` | `dining.session.open_close` | yes | yes | online-only | FR-QR-005 |
 | POST | `/api/v1/dining-sessions/{sessionId}:transfer` | `ord_transferSession` | `dining.session.transfer_combine` | yes | no | lan | FR-DIN-004, FR-WTR-008, FR-ORD-019 |
-| GET | `/api/v1/floor` | `ord_getFloor` | `ordering.order.view` | no | no |  | FR-DIN-001, FR-POS-004, FR-WTR-001 |
+| GET | `/api/v1/floor` | `ord_getFloor` | `dining.floor.view` | no | no |  | FR-DIN-001, FR-POS-004, FR-WTR-001 |
 | POST | `/api/v1/floor/zones/{zoneId}:reassign-waiter` | `ord_reassignSectionWaiter` | `dining.session.reassign_waiter` | yes | no | lan | FR-DIN-006 |
 | GET | `/api/v1/guest/bill` | `ord_getGuestBill` | `guest-session` | no | no |  | FR-QR-011 |
 | POST | `/api/v1/guest/orders` | `ord_submitGuestOrder` | `guest-session` | yes | no | online-only | FR-QR-004, FR-QR-007, FR-QR-008, FR-QR-014, FR-ORD-001, FR-ORD-002, FR-ORD-003, FR-ORD-005 |
@@ -692,8 +692,8 @@ Operations: **446**. Offline: `online-only`, `lan` (also via the edge agent in L
 | POST | `/api/v1/payments/{paymentId}:void` | `pay_voidPayment` | `payments.payment.void` | yes | yes | online-only | FR-PAY-011, FR-BIL-012, FR-POS-013 |
 | POST | `/api/v1/payments/{paymentId}/slip:print` | `pay_printPaymentSlip` | `payments.payment.capture` | yes | yes | lan | FR-BIL-002, FR-POS-007 |
 | POST | `/api/v1/payments/{paymentId}/verifications` | `pay_verifyPayment` | `payments.payment.verify` | yes | yes | online-only | FR-PAY-003, FR-PAY-007 |
-| GET | `/api/v1/refunds` | `pay_listRefunds` | `billing.invoice.view` | no | no |  | FR-PAY-010 |
-| GET | `/api/v1/refunds/{refundId}` | `pay_getRefund` | `billing.invoice.view` | no | no |  | FR-PAY-010 |
+| GET | `/api/v1/refunds` | `pay_listRefunds` | `payments.refund.view` | no | no |  | FR-PAY-010 |
+| GET | `/api/v1/refunds/{refundId}` | `pay_getRefund` | `payments.refund.view` | no | no |  | FR-PAY-010 |
 | POST | `/api/v1/refunds/{refundId}:approve` | `pay_approveRefund` | `payments.refund.approve` | yes | yes | online-only | FR-PAY-010 |
 | POST | `/api/v1/refunds/{refundId}:complete` | `pay_completeRefund` | `payments.refund.request` | yes | yes | online-only | FR-PAY-010, FR-BIL-006, FR-POS-013 |
 | POST | `/api/v1/refunds/{refundId}:reject` | `pay_rejectRefund` | `payments.refund.approve` | yes | yes | online-only | FR-PAY-010 |
@@ -734,30 +734,30 @@ Operations: **446**. Offline: `online-only`, `lan` (also via the edge agent in L
 | POST | `/api/v1/support-access-grants/{grantId}:revoke` | `plt_revokeSupportAccess` | `tenant.support_access.approve` | yes | yes | online-only | FR-PLT-011, FR-AUD-006 |
 | GET | `/api/v1/devices/pricing-snapshot` | `prc_getDevicePricingSnapshot` | `device` | no | no |  | FR-PRC-012, FR-PRC-003, FR-PRC-004, FR-PRC-008, FR-PRC-011 |
 | POST | `/api/v1/pricing:quote` | `prc_quote` | `authenticated` | no | no |  | FR-PRC-001, FR-PRC-003, FR-PRC-004, FR-PRC-005, FR-PRC-006, FR-PRC-008, FR-PRC-011, FR-PRC-012, FR-PRC-013, FR-PRC-014 |
-| GET | `/api/v1/pricing/branches/{branchId}/tax-profiles` | `prc_listBranchTaxProfiles` | `pricing.tax.manage` | no | yes |  | FR-PRC-003 |
+| GET | `/api/v1/pricing/branches/{branchId}/tax-profiles` | `prc_listBranchTaxProfiles` | `pricing.view` | no | yes |  | FR-PRC-003 |
 | POST | `/api/v1/pricing/branches/{branchId}/tax-profiles` | `prc_assignBranchTaxProfile` | `pricing.tax.manage` | yes | yes | online-only | FR-PRC-003 |
-| GET | `/api/v1/pricing/charge-rules` | `prc_listChargeRules` | `pricing.charge.manage` | no | yes |  | FR-PRC-005, FR-PRC-006, FR-TKW-004 |
+| GET | `/api/v1/pricing/charge-rules` | `prc_listChargeRules` | `pricing.view` | no | yes |  | FR-PRC-005, FR-PRC-006, FR-TKW-004 |
 | POST | `/api/v1/pricing/charge-rules` | `prc_createChargeRule` | `pricing.charge.manage` | yes | yes | online-only | FR-PRC-005, FR-PRC-006, FR-TKW-004 |
 | PUT | `/api/v1/pricing/charge-rules/{chargeRuleId}` | `prc_updateChargeRule` | `pricing.charge.manage` | yes | yes | online-only | FR-PRC-005, FR-PRC-006, FR-TKW-004 |
 | POST | `/api/v1/pricing/charge-rules/{chargeRuleId}:archive` | `prc_archiveChargeRule` | `pricing.charge.manage` | yes | yes | online-only | FR-PRC-005, FR-PRC-006 |
-| GET | `/api/v1/pricing/price-lists` | `prc_listPriceLists` | `pricing.price.manage` | no | yes |  | FR-PRC-001 |
+| GET | `/api/v1/pricing/price-lists` | `prc_listPriceLists` | `pricing.view` | no | yes |  | FR-PRC-001 |
 | POST | `/api/v1/pricing/price-lists` | `prc_createPriceList` | `pricing.price.manage` | yes | yes | online-only | FR-PRC-001 |
-| GET | `/api/v1/pricing/price-lists/{priceListId}` | `prc_getPriceList` | `pricing.price.manage` | no | yes |  | FR-PRC-001 |
+| GET | `/api/v1/pricing/price-lists/{priceListId}` | `prc_getPriceList` | `pricing.view` | no | yes |  | FR-PRC-001 |
 | PUT | `/api/v1/pricing/price-lists/{priceListId}` | `prc_updatePriceList` | `pricing.price.manage` | yes | yes | online-only | FR-PRC-001 |
 | POST | `/api/v1/pricing/price-lists/{priceListId}:archive` | `prc_archivePriceList` | `pricing.price.manage` | yes | yes | online-only | FR-PRC-001 |
-| GET | `/api/v1/pricing/price-lists/{priceListId}/entries` | `prc_listPriceListEntries` | `pricing.price.manage` | no | yes |  | FR-PRC-001 |
+| GET | `/api/v1/pricing/price-lists/{priceListId}/entries` | `prc_listPriceListEntries` | `pricing.view` | no | yes |  | FR-PRC-001 |
 | POST | `/api/v1/pricing/price-lists/{priceListId}/entries:batch` | `prc_batchUpdatePriceListEntries` | `pricing.price.manage` | yes | yes | online-only | FR-PRC-001 |
-| GET | `/api/v1/pricing/price-mode` | `prc_getPriceMode` | `pricing.tax.manage` | no | yes |  | FR-PRC-003 |
+| GET | `/api/v1/pricing/price-mode` | `prc_getPriceMode` | `pricing.view` | no | yes |  | FR-PRC-003 |
 | POST | `/api/v1/pricing/price-mode-periods` | `prc_schedulePriceMode` | `pricing.tax.manage` | yes | yes | online-only | FR-PRC-003 |
-| GET | `/api/v1/pricing/snapshots` | `prc_listPricingSnapshots` | `pricing.price.manage` | no | yes |  | FR-PRC-012 |
-| GET | `/api/v1/pricing/tax-categories` | `prc_listTaxCategories` | `pricing.tax.manage` | no | yes |  | FR-PRC-003 |
+| GET | `/api/v1/pricing/snapshots` | `prc_listPricingSnapshots` | `pricing.view` | no | yes |  | FR-PRC-012 |
+| GET | `/api/v1/pricing/tax-categories` | `prc_listTaxCategories` | `pricing.view` | no | yes |  | FR-PRC-003 |
 | POST | `/api/v1/pricing/tax-categories` | `prc_createTaxCategory` | `pricing.tax.manage` | yes | yes | online-only | FR-PRC-003 |
 | PUT | `/api/v1/pricing/tax-categories/{taxCategoryId}` | `prc_updateTaxCategory` | `pricing.tax.manage` | yes | yes | online-only | FR-PRC-003 |
 | POST | `/api/v1/pricing/tax-categories/{taxCategoryId}:archive` | `prc_archiveTaxCategory` | `pricing.tax.manage` | yes | yes | online-only | FR-PRC-003 |
-| GET | `/api/v1/pricing/tax-profile-templates` | `prc_listTaxProfileTemplates` | `pricing.tax.manage` | no | yes |  | FR-PRC-003 |
-| GET | `/api/v1/pricing/tax-profiles` | `prc_listTaxProfiles` | `pricing.tax.manage` | no | yes |  | FR-PRC-003, FR-PRC-004 |
+| GET | `/api/v1/pricing/tax-profile-templates` | `prc_listTaxProfileTemplates` | `pricing.view` | no | yes |  | FR-PRC-003 |
+| GET | `/api/v1/pricing/tax-profiles` | `prc_listTaxProfiles` | `pricing.view` | no | yes |  | FR-PRC-003, FR-PRC-004 |
 | POST | `/api/v1/pricing/tax-profiles` | `prc_createTaxProfile` | `pricing.tax.manage` | yes | yes | online-only | FR-PRC-003 |
-| GET | `/api/v1/pricing/tax-profiles/{taxProfileId}` | `prc_getTaxProfile` | `pricing.tax.manage` | no | yes |  | FR-PRC-003, FR-PRC-004 |
+| GET | `/api/v1/pricing/tax-profiles/{taxProfileId}` | `prc_getTaxProfile` | `pricing.view` | no | yes |  | FR-PRC-003, FR-PRC-004 |
 | POST | `/api/v1/pricing/tax-profiles/{taxProfileId}/rules` | `prc_addTaxRule` | `pricing.tax.manage` | yes | yes | online-only | FR-PRC-003, FR-PRC-004 |
 | PATCH | `/api/v1/pricing/tax-profiles/{taxProfileId}/rules/{taxRuleId}` | `prc_updateTaxRule` | `pricing.tax.manage` | yes | yes | online-only | FR-PRC-003 |
 | POST | `/api/v1/report-exports` | `rpt_createExport` | `reports.export` | yes | yes | online-only | FR-RPT-013, FR-CSH-008 |

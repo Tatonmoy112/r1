@@ -1,6 +1,6 @@
 # FR-ORG — Organization
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-PLT](FR-PLT.md) · [FR-CFG](FR-CFG.md) · [FR-DIN](FR-DIN.md) · [FR-SYN](FR-SYN.md) · [integrations-and-hardware](../../07-architecture/integrations-and-hardware.md) · [ADR-012](../../11-adr/ADR-012-authentication-devices-pin.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-PLT](FR-PLT.md) · [FR-CFG](FR-CFG.md) · [FR-DIN](FR-DIN.md) · [FR-SYN](FR-SYN.md) · [integrations-and-hardware](../../07-architecture/integrations-and-hardware.md) · [ADR-012](../../11-adr/ADR-012-authentication-devices-pin.md)
 
 ## 1. Scope
 
@@ -23,7 +23,7 @@
 - **Acceptance criteria:**
   - AC-1: Given a new tenant, when the first brand is created, then branches can be created under it.
   - AC-2: Given a brand with active branches, when deactivation is attempted, then `BRAND_HAS_ACTIVE_BRANCHES`.
-  - AC-3: Given a user without `org.brand.manage`, then `FORBIDDEN`.
+  - AC-3: Given a user without `org.brand.manage`, then `PERMISSION_DENIED`.
 - **Business rules:** BR-ORG-001
 - **Depends on:** FR-PLT-006, FR-CFG-011
 
@@ -36,7 +36,7 @@
   - Branch states: SETUP → LIVE → TEMPORARILY_CLOSED → INACTIVE.
   - Count limited by entitlement (FR-PLT-006).
 - **Acceptance criteria:**
-  - AC-1: Given a branch in SETUP, then customer channels don't show it.
+  - AC-1: Given a branch in SETUP, then public customer channels don't show it (staff-preview QR codes in TRAINING still work, BR-ORG-002).
   - AC-2: Given hours Fri 12:00–16:00 and 18:00–23:30, when the online store (R2) is opened on Friday at 17:00, then the branch shows "Opens at 18:00".
   - AC-3: Given an invalid BIN format, then a validation error ([Verify] format rules).
 - **Business rules:** BR-ORG-002, BR-ORG-003
@@ -102,7 +102,7 @@
 - **Acceptance criteria:**
   - AC-1: Given a valid code, when entered on the tablet within 15 minutes, then the device becomes ACTIVE in WAITER mode for Branch A and loads its data.
   - AC-2: Given an expired or used code, then `PAIRING_CODE_INVALID`, and after 5 failed attempts from one IP that IP is rate-limited.
-  - AC-3: Given the device limit is reached, then slot creation fails with `LIMIT_REACHED`.
+  - AC-3: Given the device limit is reached, then slot creation fails with `LIMIT_REACHED` (403).
   - AC-4: Given a paired device, then it can only access its own branch's data.
 - **Business rules:** BR-ORG-008, BR-ORG-009
 - **Depends on:** FR-PLT-006, FR-IAM-002, FR-SYN-012, [ADR-012](../../11-adr/ADR-012-authentication-devices-pin.md)
@@ -176,7 +176,7 @@
 | ID | Rule | Tag | Applies to |
 |---|---|---|---|
 | BR-ORG-001 | A tenant has ≥1 active brand; brands with active branches cannot be deactivated. | [Proposed] | FR-ORG-001 |
-| BR-ORG-002 | A branch in SETUP is invisible to customer channels. | [Proposed] | FR-ORG-002 |
+| BR-ORG-002 | A branch in SETUP is invisible to public customer channels. Paired devices and staff-preview QR codes can reach a SETUP branch in TRAINING mode, so staff can practise QR ordering (FR-PLT-016) [CR-003]. | [Proposed] | FR-ORG-002 |
 | BR-ORG-003 | Operating-hour ranges may cross midnight; they belong to the day they start. | [Proposed] | FR-ORG-002 |
 | BR-ORG-004 | Temporary closures stop new orders only; in-flight orders continue. | [Proposed] | FR-ORG-003 |
 | BR-ORG-005 | Floors and tables are deactivated, never hard-deleted, once used in an order. | [Proposed] | FR-ORG-004, 005 |
@@ -185,7 +185,7 @@
 | BR-ORG-008 | Pairing codes are single-use, expire in 15 minutes and are rate-limited. | [Proposed] | FR-ORG-007 |
 | BR-ORG-009 | A device is bound to exactly one branch and one role mode at a time. | [Proposed] | FR-ORG-007 |
 | BR-ORG-010 | Device profile settings are device-level configuration and follow CFG resolution. | [Proposed] | FR-ORG-008 |
-| BR-ORG-011 | A revoked device uploads unsynced outbox data before wiping; a revoked credential is never accepted again. | [Proposed] | FR-ORG-009 |
+| BR-ORG-011 | A revoked device uploads unsynced outbox data before wiping. After revocation its credential is accepted **only** for that final outbox upload and the wipe confirmation, until the wipe is confirmed (`wiped_at` set); every other request gets `DEVICE_REVOKED` [CR-003]. | [Proposed] | FR-ORG-009 |
 | BR-ORG-012 | Print routing is by printer role; each station must have a KDS or KOT printer. | [Proposed] | FR-ORG-010 |
 | BR-ORG-013 | Orders in multi-brand branches always carry a brand ID. | [Proposed] | FR-ORG-011 |
 | BR-ORG-014 | Branch-group scopes resolve to concrete branch IDs at authorization time. | [Proposed] | FR-ORG-012 |
@@ -216,3 +216,9 @@
 | ID | Question |
 |---|---|
 | Q-169 | **Answered 2026-12-21 (primary Q-312):** the agent rasterises all Bangla text; printers must be 80 mm thermal ESC/POS LAN models supporting `GS v 0`. Validated in the hardware lab and at G-SITE. |
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C02 BR-ORG-011 revoked credential wording; CR-C03 SETUP branch reachable in training; CR-C20 ACs aligned to the error catalog | CR-003 / APR-007 |

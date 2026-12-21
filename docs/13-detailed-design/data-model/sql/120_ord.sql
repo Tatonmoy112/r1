@@ -190,7 +190,7 @@ create table ord.session_guest_token (
 );
 comment on table ord.session_guest_token is '[FR-QR-004, FR-QR-005, FR-QR-006, BR-QR-002, BR-QR-003, BR-DIN-010, ADR-012] Dining-session token of one guest browser: an opaque random value in an HttpOnly cookie, stored only as SHA-256. Issued after a valid signed table-token scan (org.dining_table.qr_token_version) when the table has an OPEN session (or one is auto-opened). Sliding idle expiry; revoked at once when the session closes or is cancelled, when the QR is regenerated, or after 5 wrong PINs. Resolved before any tenant context by ord.resolve_guest_token().';
 comment on column ord.session_guest_token.guest_label is '"Guest 1", "Guest 2"… shown to the table on submitted rounds (FR-QR-006).';
-comment on column ord.session_guest_token.idle_expires_at is 'Sliding expiry: last_seen_at + idle timeout (30 min per FR-QR-005 / ADR-012; security-architecture says ~3 h, CR candidate). Extended at most once a minute.';
+comment on column ord.session_guest_token.idle_expires_at is 'Sliding expiry: last_seen_at + idle timeout (30 min per FR-QR-005, ADR-012 and security-architecture, CR-003). Extended at most once a minute.';
 comment on column ord.session_guest_token.qr_token_version is 'Table QR version of the scan; a regenerated QR revokes tokens with an older version (QR_REGENERATED).';
 create index ix_session_guest_token_session on ord.session_guest_token (tenant_id, dining_session_id) where revoked_at is null;
 create trigger trg_session_guest_token_touch before update on ord.session_guest_token for each row execute function core.touch_updated_at();

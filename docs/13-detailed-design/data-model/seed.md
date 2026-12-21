@@ -11,10 +11,10 @@ It does **not** seed tenants, users, plans or prices. Plans wait for Q-168; tena
 | Table | Rows | Source |
 |---|---|---|
 | `plt.feature` | 30: 7 CHANNEL, 13 MODULE, 10 LIMIT | FR-CFG-004/005, FR-PLT-004, ADR-013 |
-| `iam.permission` | 130 R1 permissions: 123 TENANT realm, 7 PLATFORM realm | permissions-matrix §2.1–2.9 and the R1 rows of §2.10 |
+| `iam.permission` | 144 R1 permissions: 135 TENANT realm, 9 PLATFORM realm (14 added by CR-003) | permissions-matrix §2.1–2.9 and the R1 rows of §2.10 |
 | `iam.role_template` | 15 | permissions-matrix §3 |
-| `iam.role_template_permission` | 442 grants | permissions-matrix §3; owning FRs where finer |
-| `cfg.setting_definition` | 68 keys | FR-CFG-008 and every other key named in the baseline (§4) |
+| `iam.role_template_permission` | 506 grants | permissions-matrix §3; owning FRs where finer |
+| `cfg.setting_definition` | 70 keys | FR-CFG-008 and every other key named in the baseline (§4) |
 | `cfg.business_template` | 1: CASUAL_DINING v1, PUBLISHED | FR-CFG-010 AC-1, Q-227 pilot defaults |
 | `ntf.notification_type` | 19 | FR-NTF-001 and the producer FRs |
 
@@ -57,7 +57,7 @@ The seed can be re-run: every insert is `ON CONFLICT DO NOTHING`. Changing a see
   - `pricing.discount.request`, because an owner applies discounts and never requests them.
 
   This keeps the owner's grant list complete when R1 permissions are added.
-- **No PLATFORM-realm permission is in any tenant template.** A seed check verifies it. Platform roles (SUPPORT_L1/L2, PLATFORM_ADMIN, …) map to permissions in code (`plt.platform_user.platform_role`), so there is no seeded platform role mapping (CR SEED-4).
+- **No PLATFORM-realm permission is in any tenant template.** A seed check verifies it. Platform roles (SUPPORT_L1/L2, PLATFORM_ADMIN, …) map to permissions in code (`plt.platform_user.platform_role`), so there is no seeded platform role mapping (CR-003; recorded in permissions-matrix §3).
 - **Where the matrix and an owning FR differ**, the stricter source is used, as listed in §6.
 - **Limits are not permissions.** Discount, refund and paid-out limits are `ROLE_MAP` settings (cfg §4).
 
@@ -93,6 +93,7 @@ The seed can be re-run: every insert is `ON CONFLICT DO NOTHING`. Changing a see
 | `pricing.cash_rounding_unit` | 0 (off) | Rounding rule is part of G-TAX |
 | `pricing.max_manual_discount_percent` | CASHIER 10, WAITER 0, OWNER unlimited | SUPERVISOR and BRANCH_MANAGER have no value in FR-CFG-008 ("per role limit"), so they are left out (limit 0 until set at onboarding) |
 | `retention.audit_years`, `retention.financial_years`, `training.retention_days` | 6, 6, 30 | New keys for NFR-RET and FR-PLT-016 |
+| `pricing.max_manual_discount_amount` | no amount cap | New key: FR-PRC-008 "max amount per check" per role (CR-003, CR-C16) |
 
 ## 5. Business template CASUAL_DINING v1
 
@@ -133,6 +134,8 @@ The pilot template (FR-CFG-010 AC-1). Applying it creates or keeps, as listed in
 - Every `escalation_setting_key` exists in the registry.
 
 ## 8. CR candidates
+
+Decided with APR-007 and applied as CR-003: SEED-1..4 → CR-C12/C19 (permissions added to the matrix; `catalog.publish` for BRANCH_MANAGER kept; ORG_ADMIN exports not granted; platform mapping in code recorded in matrix §3); SEED-5 resolved in design; SEED-6 → CR-C16 (defaults confirmed at onboarding).
 
 | # | Candidate |
 |---|---|

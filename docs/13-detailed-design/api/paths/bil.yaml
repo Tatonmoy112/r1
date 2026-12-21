@@ -1033,7 +1033,7 @@
       - staffSession: []
     x-fr-ids:
       - FR-BIL-005
-    x-permission: cash.register.manage
+    x-permission: billing.invoice_series.manage
     x-idempotent: true
     x-audited: true
     x-offline: online-only
@@ -1137,7 +1137,7 @@
     security: *a1
     x-fr-ids:
       - FR-BIL-005
-    x-permission: cash.business_day.close
+    x-permission: billing.invoice_number.resolve
     x-idempotent: true
     x-audited: true
     x-offline: online-only

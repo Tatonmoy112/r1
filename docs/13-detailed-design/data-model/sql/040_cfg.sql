@@ -335,7 +335,7 @@ create table cfg.document_template (
   tenant_id           uuid        not null,
   branch_id           uuid,
   kind                text        not null check (kind in
-                        ('RECEIPT','PRE_BILL','VAT_INVOICE','KOT','CHANGE_KOT','X_REPORT','Z_REPORT','TOKEN')),
+                        ('RECEIPT','PRE_BILL','VAT_INVOICE','CREDIT_NOTE','KOT','CHANGE_KOT','X_REPORT','Z_REPORT','TOKEN','TEST')),
   paper_width_mm      smallint    not null default 80 check (paper_width_mm in (58, 80)),
   language_mode       text        not null default 'BILINGUAL' check (language_mode in ('EN','BN','BILINGUAL')),
   header_text         core.i18n_text,

@@ -12,7 +12,7 @@
       - staffSession: []
     x-fr-ids:
       - FR-PRC-003
-    x-permission: pricing.tax.manage
+    x-permission: pricing.view
     x-idempotent: false
     x-audited: true
     parameters:
@@ -143,7 +143,7 @@
       - staffSession: []
     x-fr-ids:
       - FR-PRC-003
-    x-permission: pricing.tax.manage
+    x-permission: pricing.view
     x-idempotent: false
     x-audited: true
     parameters:
@@ -168,7 +168,7 @@
     x-fr-ids:
       - FR-PRC-003
       - FR-PRC-004
-    x-permission: pricing.tax.manage
+    x-permission: pricing.view
     x-idempotent: false
     x-audited: true
     parameters:
@@ -228,7 +228,7 @@
     x-fr-ids:
       - FR-PRC-003
       - FR-PRC-004
-    x-permission: pricing.tax.manage
+    x-permission: pricing.view
     x-idempotent: false
     x-audited: true
     parameters:
@@ -340,7 +340,7 @@
       - staffSession: []
     x-fr-ids:
       - FR-PRC-003
-    x-permission: pricing.tax.manage
+    x-permission: pricing.view
     x-idempotent: false
     x-audited: true
     parameters:
@@ -405,7 +405,7 @@
       - staffSession: []
     x-fr-ids:
       - FR-PRC-003
-    x-permission: pricing.tax.manage
+    x-permission: pricing.view
     x-idempotent: false
     x-audited: true
     responses:
@@ -464,7 +464,7 @@
       - staffSession: []
     x-fr-ids:
       - FR-PRC-001
-    x-permission: pricing.price.manage
+    x-permission: pricing.view
     x-idempotent: false
     x-audited: true
     parameters:
@@ -529,7 +529,7 @@
       - staffSession: []
     x-fr-ids:
       - FR-PRC-001
-    x-permission: pricing.price.manage
+    x-permission: pricing.view
     x-idempotent: false
     x-audited: true
     parameters:
@@ -625,7 +625,7 @@
       - staffSession: []
     x-fr-ids:
       - FR-PRC-001
-    x-permission: pricing.price.manage
+    x-permission: pricing.view
     x-idempotent: false
     x-audited: true
     parameters:
@@ -691,7 +691,7 @@
       - FR-PRC-005
       - FR-PRC-006
       - FR-TKW-004
-    x-permission: pricing.charge.manage
+    x-permission: pricing.view
     x-idempotent: false
     x-audited: true
     parameters:
@@ -872,7 +872,7 @@
       - staffSession: []
     x-fr-ids:
       - FR-PRC-012
-    x-permission: pricing.price.manage
+    x-permission: pricing.view
     x-idempotent: false
     x-audited: true
     parameters:

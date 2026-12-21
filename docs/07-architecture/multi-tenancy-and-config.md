@@ -1,6 +1,6 @@
 # Multi-Tenancy & Configuration
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [ADR-003](../11-adr/ADR-003-postgresql-multitenancy-rls.md), [ADR-013](../11-adr/ADR-013-configuration-entitlements.md), [FR-PLT](../04-requirements/functional/FR-PLT.md), [FR-CFG](../04-requirements/functional/FR-CFG.md), [security-architecture](security-architecture.md), [architecture-overview](architecture-overview.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [ADR-003](../11-adr/ADR-003-postgresql-multitenancy-rls.md), [ADR-013](../11-adr/ADR-013-configuration-entitlements.md), [FR-PLT](../04-requirements/functional/FR-PLT.md), [FR-CFG](../04-requirements/functional/FR-CFG.md), [security-architecture](security-architecture.md), [architecture-overview](architecture-overview.md)
 
 All content is **[Proposed]** unless tagged.
 
@@ -128,17 +128,17 @@ resolve(key, scope = {tenant, brand, branch, channel, device}):
 
 ### 4.2 Examples
 
-Setting keys that also appear in [FR-CFG-008](../04-requirements/functional/FR-CFG.md) use the names defined there; the Phase 2 data dictionary fixes the final name of every key.
+Setting keys that also appear in [FR-CFG-008](../04-requirements/functional/FR-CFG.md) use the names defined there. The final name of every key is in the setting registry ([seed §4](../13-detailed-design/data-model/seed.md#4-setting-definitions)) [CR-003].
 
 | Key | Platform default | Override levels | Lockable | Example use |
 |---|---|---|---|---|
-| `ordering.qr.mode` | `MENU_ONLY` | tenant, brand, branch | yes | Branch 2 = `ORDER_ENABLED` |
+| `channel.qr.mode` | `MENU_ONLY` | tenant, brand, branch | yes | Branch 2 = `ORDER` |
 | `dining.qr_auto_open_session` | `true` (AUTO_OPEN) | tenant, branch | yes | `false` (STAFF_OPENS) for a branch that wants waiters to seat first; optional session PIN `qr.session_pin_enabled` [Confirmed Q-213] |
 | `ordering.acceptance_mode` (QR channel) | `MANUAL` | tenant, branch, channel | no | Applies from the second round only; the **first QR round of a session always needs staff acceptance** [Confirmed Q-213]. Auto-accept drinks-only rounds **[Open Q-303]** (rule granularity) |
-| `billing.serviceCharge.percent` | `0` | tenant, brand, branch, channel | yes | 5% dine-in only |
+| Service charge: a pricing charge rule with its own scope, not a setting (FR-PRC-005) | `0` | tenant, brand, branch, channel (rule scope) | yes | 5% dine-in only |
 | `pricing.max_manual_discount_percent` (CASHIER) | `10` | tenant, branch | yes | Owner locks 10% across branches |
 | `offline.max_hours` | `12` | tenant, branch | yes | Tightened to 6h for one branch |
-| `kitchen.ticketAging.thresholdsMin` | `[5,10,15]` | branch, device | no | KDS for bar = `[2,4,6]` |
+| `kitchen.ticket_aging_thresholds_min` | `[5,10,15]` | branch, device | no | KDS for bar = `[2,4,6]` |
 | `ui.locale.default` | `bn` [Assumption R-302] | tenant, brand, branch, device | no | Kiosk defaults to `en` |
 
 ### 4.3 Validation of dependencies (FR-CFG-006)
@@ -183,3 +183,9 @@ Devices apply financial/security changes (tax, service charge, discount limits) 
 
 - **[Open Q-302]** Is branch-level RLS needed (e.g. a franchisee must never see a sibling branch's data at DB level), or is application-level branch scoping enough for R1–R3?
 - **[Open Q-303]** Should QR auto-accept be configurable per category/station (e.g. drinks auto-accepted, food approved by waiter) or only per branch/channel?
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.1 | 2026-12-21 | CR-C13 setting keys renamed to the registry names | CR-003 / APR-007 |

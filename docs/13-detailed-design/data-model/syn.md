@@ -120,6 +120,8 @@ erDiagram
 
 ## 8. CR candidates
 
+Both accepted with APR-007 and applied as CR-003 (SYN-1 → CR-C14, SYN-2 → CR-C13).
+
 | # | Candidate |
 |---|---|
 | SYN-1 | FR-SYN-009 lists conflict kinds; the model adds REVOKED_ACTOR (FR-SYN-009, BR-SYN-021), SESSION_CONFLICT (two devices claiming one dine-in session), NUMBER_COLLISION (Q-116) and SHIFT_RECONCILIATION (offline shift close). Add them to FR-SYN-009. |

@@ -202,6 +202,21 @@ from (values
   ('sync.conflict.resolve',               'Resolve offline conflicts in the review queue'),
   ('sync.offline.extend',                 'Extend the maximum offline duration'),
   ('sync.edge_agent.manage',              'Install, pair and update the edge agent'),
+  -- CR-003 (CR-C12, CR-C19)
+  ('catalog.view',                        'Read the catalog (drafts, versions, publications)'),
+  ('pricing.view',                        'Read tax, price lists, charge rules and pricing snapshots'),
+  ('dining.floor.view',                   'View the live floor'),
+  ('dining.session.request_bill',         'Request the bill for a session (staff side)'),
+  ('fulfillment.pickup.view',             'View the pickup queue'),
+  ('kitchen.print_queue.manage',          'Retry or cancel queued print jobs'),
+  ('billing.invoice_series.manage',       'Start an invoice sub-series after a lost counter'),
+  ('billing.invoice_number.resolve',      'Explain or resolve an invoice-number exception'),
+  ('payments.refund.view',                'View refunds and their status'),
+  ('cash.business_day.open',              'Open the business day'),
+  ('cash.movement.correct',               'Correct a recorded cash movement (reversing entry)'),
+  ('customers.data_request.manage',       'Receive, verify and reject personal-data requests'),
+  ('platform.user.manage',                'Manage platform staff accounts and their MFA'),
+  ('platform.agent_release.manage',       'Publish and roll out signed edge-agent releases'),
   ('pos.app.access',                      'Access the POS app mode'),
   ('waiter.app.access',                   'Access the waiter app mode')
 ) as p(code, descr)
@@ -234,7 +249,7 @@ on conflict (code) do nothing;
 insert into iam.role_template_permission (role_template_id, permission_code)
 select pg_temp.seed_uuid('role_template:' || m.role), unnest(m.perms)
 from (values
-  ('ORG_ADMIN', array[
+  ('ORG_ADMIN', array['catalog.view','pricing.view','billing.invoice_series.manage','payments.refund.view','customers.data_request.manage',
     'org.brand.manage','org.branch.manage','org.floor.manage','org.station.manage','org.device.pair','org.device.revoke',
     'org.device.view','org.printer.manage','iam.user.manage','iam.role.manage','iam.role.assign','iam.session.revoke',
     'iam.audit.view_security','config.setting.view','config.settings.edit_tenant','config.settings.edit_branch',
@@ -246,7 +261,7 @@ from (values
     'customers.data.export','customers.data.erase','reports.sales.view','reports.dashboard.view','audit.log.view',
     'audit.reason_code.manage','integrations.account.manage','integrations.log.view','sync.status.view',
     'sync.conflict.view','sync.edge_agent.manage','tenant.support_access.approve']),
-  ('BRANCH_MANAGER', array[
+  ('BRANCH_MANAGER', array['catalog.view','pricing.view','dining.floor.view','dining.session.request_bill','fulfillment.pickup.view','kitchen.print_queue.manage','billing.invoice_series.manage','billing.invoice_number.resolve','payments.refund.view','cash.business_day.open','cash.movement.correct',
     'org.branch.toggle_open','org.floor.manage','org.station.manage','org.device.pair','org.device.revoke','org.device.view',
     'org.printer.manage','devices.printer.test','iam.user.manage','iam.user.reset_pin','iam.session.revoke','iam.override.grant',
     'config.setting.view','config.settings.edit_branch','config.training_mode.manage','config.branch.go_live',
@@ -268,7 +283,7 @@ from (values
     'cash.register.manage','customers.profile.view','customers.profile.edit','customers.profile.view_history',
     'customers.profile.view_pii','reports.sales.view','reports.dashboard.view','reports.export','audit.log.view',
     'sync.status.view','sync.conflict.view','sync.conflict.resolve','sync.offline.extend','pos.app.access','waiter.app.access']),
-  ('SUPERVISOR', array[
+  ('SUPERVISOR', array['catalog.view','dining.floor.view','dining.session.request_bill','fulfillment.pickup.view','kitchen.print_queue.manage','payments.refund.view','cash.business_day.open','cash.movement.correct',
     'org.branch.toggle_open','devices.printer.test','iam.user.reset_pin','iam.override.grant','catalog.availability.toggle_sold_out',
     'pricing.discount.apply','pricing.discount.apply_above_limit','pricing.service_charge.waive','kitchen.ticket.view',
     'kitchen.ticket.reprint','kitchen.item.mark_served','ordering.order.create','ordering.order.accept',
@@ -284,7 +299,7 @@ from (values
     'cash.shift.approve_variance','cash.movement.paid_in','cash.movement.paid_out','cash.drawer.no_sale','cash.report.x',
     'cash.report.z','customers.profile.view','customers.profile.edit','customers.profile.view_history','sync.conflict.view',
     'pos.app.access','waiter.app.access']),
-  ('CASHIER', array[
+  ('CASHIER', array['catalog.view','dining.floor.view','dining.session.request_bill','fulfillment.pickup.view','kitchen.print_queue.manage','payments.refund.view',
     'ordering.order.create','ordering.order.accept','ordering.order.edit_unsent','ordering.order.fire','ordering.order.void_item',
     'ordering.order.cancel','ordering.order.transfer','ordering.order.merge_split','ordering.order.view',
     'dining.session.open_close','dining.session.transfer_combine','catalog.availability.toggle_sold_out','pricing.discount.apply',
@@ -293,27 +308,27 @@ from (values
     'billing.invoice.view','billing.invoice.edit_buyer','payments.payment.capture','payments.payment.void',
     'payments.refund.request','cash.shift.open','cash.shift.close','cash.movement.paid_in','cash.movement.paid_out',
     'cash.report.x','cash.report.z','customers.profile.view','customers.profile.edit','pos.app.access']),
-  ('WAITER', array[
+  ('WAITER', array['catalog.view','dining.floor.view','dining.session.request_bill',
     'ordering.order.create','ordering.order.accept','ordering.order.edit_unsent','ordering.order.fire','ordering.order.void_item',
     'ordering.order.transfer','ordering.order.merge_split','ordering.order.view','dining.session.open_close',
     'dining.session.transfer_combine','dining.table.set_state','dining.service_request.handle','pricing.discount.request',
     'kitchen.item.mark_served','billing.check.create','billing.check.view','billing.check.split','billing.prebill.print',
     'customers.profile.view','waiter.app.access']),
-  ('HOST', array['dining.session.open_close','dining.session.transfer_combine','dining.table.set_state','waiter.app.access']),
-  ('KITCHEN_MANAGER', array['org.station.manage','kitchen.station.configure','kitchen.ticket.view','kitchen.ticket.bump',
+  ('HOST', array['catalog.view','dining.floor.view','dining.session.open_close','dining.session.transfer_combine','dining.table.set_state','waiter.app.access']),
+  ('KITCHEN_MANAGER', array['catalog.view','kitchen.print_queue.manage','org.station.manage','kitchen.station.configure','kitchen.ticket.view','kitchen.ticket.bump',
     'kitchen.ticket.recall','kitchen.ticket.reprint','catalog.availability.toggle_sold_out']),
-  ('KITCHEN_STAFF', array['kitchen.ticket.view','kitchen.ticket.bump','kitchen.ticket.recall','catalog.availability.toggle_sold_out']),
-  ('BARTENDER', array['kitchen.ticket.view','kitchen.ticket.bump']),
-  ('EXPO', array['kitchen.ticket.view','kitchen.ticket.bump','kitchen.ticket.recall','kitchen.item.mark_served','fulfillment.pickup.collect']),
-  ('PACKER', array['kitchen.ticket.view','fulfillment.pickup.collect']),
-  ('ACCOUNTANT', array['billing.check.view','billing.invoice.view','payments.mfs.verify','payments.payment.verify','cash.report.x',
+  ('KITCHEN_STAFF', array['catalog.view','kitchen.ticket.view','kitchen.ticket.bump','kitchen.ticket.recall','catalog.availability.toggle_sold_out']),
+  ('BARTENDER', array['catalog.view','kitchen.ticket.view','kitchen.ticket.bump']),
+  ('EXPO', array['catalog.view','fulfillment.pickup.view','kitchen.ticket.view','kitchen.ticket.bump','kitchen.ticket.recall','kitchen.item.mark_served','fulfillment.pickup.collect']),
+  ('PACKER', array['catalog.view','fulfillment.pickup.view','kitchen.ticket.view','fulfillment.pickup.collect']),
+  ('ACCOUNTANT', array['catalog.view','pricing.view','billing.invoice_number.resolve','payments.refund.view','billing.check.view','billing.invoice.view','payments.mfs.verify','payments.payment.verify','cash.report.x',
     'cash.report.z','pricing.tax.manage','reports.sales.view','reports.financial.view','reports.export','audit.log.view',
     'sync.conflict.view']),
-  ('AUDITOR', array['org.device.view','config.setting.view','iam.audit.view_security','ordering.order.view',
+  ('AUDITOR', array['catalog.view','pricing.view','dining.floor.view','payments.refund.view','org.device.view','config.setting.view','iam.audit.view_security','ordering.order.view',
     'ordering.order.view_timeline','ordering.order.view_all_branch','billing.check.view','billing.invoice.view','cash.report.x',
     'cash.report.z','reports.sales.view','reports.financial.view','audit.log.view','audit.log.export','integrations.log.view',
     'sync.status.view','sync.conflict.view']),
-  ('MARKETING_MANAGER', array['config.theme.manage','customers.profile.view_history','reports.sales.view'])
+  ('MARKETING_MANAGER', array['catalog.view','config.theme.manage','customers.profile.view_history','reports.sales.view'])
 ) as m(role, perms)
 on conflict do nothing;
 
@@ -374,6 +389,9 @@ from (values
   ('pricing.max_manual_discount_percent', 'pricing', 'Manual discount limit per role (%)', 'ROLE_MAP',
      '{"type":"object","additionalProperties":{"type":["number","null"],"minimum":0,"maximum":100}}', '{"CASHIER":10,"WAITER":0,"OWNER":null}',
      '{TENANT,BRANCH}', '{TENANT}', null, '{}', 'FINANCIAL', true, '{SERVER,POS,WAITER}', 'IMMEDIATE', '{FR-CFG-008,FR-PRC-008,Q-227,Q-228}'),
+  ('pricing.max_manual_discount_amount', 'pricing', 'Manual discount limit per role and check (poisha; no entry = no amount cap)', 'ROLE_MAP',
+     '{"type":"object","additionalProperties":{"type":["integer","null"],"minimum":0}}', '{}',
+     '{TENANT,BRANCH}', '{TENANT}', null, '{}', 'FINANCIAL', true, '{SERVER,POS,WAITER}', 'IMMEDIATE', '{FR-CFG-008,FR-PRC-008}'),
   ('payment.timing.qr', 'payments', 'Payment timing — QR', 'ENUM', '{"enum":["PREPAY","POSTPAY"]}', '"POSTPAY"',
      '{TENANT,BRANCH}', '{TENANT}', 'channel.qr', '{}', 'FINANCIAL', true, '{SERVER,QR,POS}', 'IMMEDIATE', '{FR-CFG-008,Q-107}'),
   ('payment.timing.pos', 'payments', 'Payment timing — POS', 'ENUM', '{"enum":["PREPAY","POSTPAY"]}', '"POSTPAY"',

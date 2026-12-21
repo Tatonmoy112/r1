@@ -398,7 +398,7 @@ sequenceDiagram
   C->>C: syn.offline_extension row, audit entry, sync.offline.extended
 ```
 
-> **Note (CR candidate D05-1).** EC-063 says core ordering and cash *keep working* past the maximum duration (only discounts, refunds and non-cash are blocked). FR-SYN-007 AC-3 and BR-SYN-011 block new orders unless a manager extends. This protocol follows FR-SYN-007 (the requirement). EC-063 should be aligned.
+> **Note (D05-1, resolved by CR-003).** EC-063 says core ordering and cash *keep working* past the maximum duration (only discounts, refunds and non-cash are blocked). FR-SYN-007 AC-3 and BR-SYN-011 block new orders unless a manager extends. This protocol follows FR-SYN-007 (the requirement); EC-063 was aligned by CR-003.
 
 ## 8. Catch-up pull (FR-SYN-010, BR-SYN-015)
 
@@ -605,7 +605,7 @@ sequenceDiagram
 8. The agent's TLS key is generated on the agent and only the CSR is sent.
 9. The agent is the receiver of cloud print jobs over `/edge`.
 
-**CR candidates (not applied):**
+**CR candidates** (accepted with APR-007 and applied to the baseline as CR-003: D05-1, D05-3, D05-4, D05-5 → CR-C22; D05-6 → CR-C23; D05-2 resolved in design by `ord.order.printed_order_no`):
 
 | # | Finding | Proposal |
 |---|---|---|
