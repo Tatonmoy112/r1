@@ -57,7 +57,7 @@ Named synthetic data sets. They are built on the seed ([seed.md](../data-model/s
 
 ## Coverage (generated)
 <!-- test-coverage:start -->
-Test cases: 930 in 23 files · R1 P0/P1 ACs covered: 615/615 · R1 edge cases covered: 61/61 · R1 NFRs covered: 40/40.
+Test cases: 963 in 24 files · R1 P0/P1 ACs covered: 615/615 · R1 edge cases covered: 61/61 · R1 NFRs covered: 40/40.
 
 | Area | File | R1 P0/P1 FRs | ACs | ACs covered | Test cases |
 |---|---|---|---|---|---|
