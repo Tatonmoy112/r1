@@ -1,6 +1,6 @@
 # Business Rules Index
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · **Generated** index of all business rules defined in the [functional requirement files](functional/) (do not edit by hand; edit the rule in its FR file and regenerate) · Related: [requirements catalog](README.md), [permissions-matrix](permissions-matrix.md)
+> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · **Generated** index of all business rules defined in the [functional requirement files](functional/) (do not edit by hand; edit the rule in its FR file and regenerate) · Related: [requirements catalog](README.md), [permissions-matrix](permissions-matrix.md)
 
 Business rules are owned by the FR file of their area; this index lets reviewers and testers see every rule in one place. **Total rules: 278.**
 

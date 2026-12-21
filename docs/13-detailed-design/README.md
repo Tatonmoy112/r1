@@ -1,13 +1,13 @@
 # 13 — Detailed Design (Phase 2)
 
-> Status: Wave A approved (APR-007) · Lifecycle stage: 2 — Document (Phase 2) · Related: [roadmap](../12-project-management/roadmap-and-releases.md), [WBS §1](../12-project-management/wbs-and-mvp-backlog.md), [delivery-lifecycle](../12-project-management/delivery-lifecycle.md), [design-conventions](design-conventions.md)
+> Status: Wave A approved (APR-007) · Wave B ready for approval (APR-008) · Lifecycle stage: 2 — Document (Phase 2) · Related: [roadmap](../12-project-management/roadmap-and-releases.md), [WBS §1](../12-project-management/wbs-and-mvp-backlog.md), [delivery-lifecycle](../12-project-management/delivery-lifecycle.md), [design-conventions](design-conventions.md)
 
-Phase 2 turns Baseline v1.0 (APR-002) into **build-ready contracts** for R1. It is delivered in three waves, each reviewed as one pull request and approved in the [approval-log](../12-project-management/approval-log.md):
+Phase 2 turns the baseline (v1.0, APR-002; v1.1 with CR-003) into **build-ready contracts** for R1. It is delivered in three waves, each reviewed as one pull request and approved in the [approval-log](../12-project-management/approval-log.md):
 
 | Wave | Work packages | Approval | Status |
 |---|---|---|---|
 | **A — Core contracts** | D-02 [data model](data-model/README.md) · D-03 [API](api/api-guide.md) · D-04 [events](events/event-catalog.md) · D-05 [offline sync protocol](sync/offline-sync-protocol.md) | APR-007 | **Approved** 2026-12-21 (PR #1) |
-| B — Experience & tests | D-06 UX flows, wireframes, HTML prototypes · D-07 design-system package · D-08 R1 test cases | APR-008 | Not started |
+| **B — Experience & tests** | D-06 [UX flows and wireframes](ux/README.md), [HTML prototypes](prototypes/index.html) · D-07 [design-system package](design-system-package.md) · D-08 [R1 test cases](test-cases/README.md) | APR-008 | **Ready for approval** (pull request open) |
 | C — Operability & readiness | D-09 infra & CI/CD · D-10 hardware lab · D-11 threat model · pilot discovery kit · D-12 design baseline | APR-009 | Not started |
 
 **Rules:**
@@ -22,9 +22,12 @@ From `tools/doc-qa`: `npm ci`, then `npm run qa`. This runs:
 - the OpenAPI build and Redocly lint;
 - JSON Schema compilation with example validation;
 - AsyncAPI validation;
-- design coverage: every R1 FR is implemented by a table, operation, event or protocol section, or is listed under coverage exceptions; every operationId and event named in the design docs exists.
+- design coverage: every R1 FR is implemented by a table, operation, event or protocol section, or is listed under coverage exceptions; every operationId and event named in the design docs exists;
+- UX coverage: every R1 screen has exactly one wireframe in the agreed format; every ID it names exists; the prototypes cover the core flows, name real screens, FRs and operations, use no remote resources and pass HTML validation;
+- test coverage: every acceptance criterion of every R1 P0/P1 FR, every R1 edge case and every R1 NFR has a test case in the template fields;
+- contrast: every declared design-token pair meets WCAG contrast.
 
-`npm run gen` regenerates the derived files: [data dictionary](data-model/data-dictionary.md), [RLS policies](data-model/rls-policies.md), [index plan](data-model/index-plan.md), `api/openapi.yaml` and the generated parts of the [API guide](api/api-guide.md) and [event catalog](events/event-catalog.md), [design coverage](design-coverage.md) and the *Design* column of the [traceability matrix](../12-project-management/traceability-matrix.md).
+`npm run gen` regenerates the derived files: [data dictionary](data-model/data-dictionary.md), [RLS policies](data-model/rls-policies.md), [index plan](data-model/index-plan.md), `api/openapi.yaml` and the generated parts of the [API guide](api/api-guide.md) and [event catalog](events/event-catalog.md), [design coverage](design-coverage.md), the coverage sections of [ux/](ux/README.md) and [test-cases/](test-cases/README.md), the contrast table in the [design-system package](design-system-package.md), and the *Design* and *Test cases* columns of the [traceability matrix](../12-project-management/traceability-matrix.md).
 
 ## Wave A at a glance
 | Artefact | Size |
@@ -35,6 +38,15 @@ From `tools/doc-qa`: `npm ci`, then `npm run qa`. This runs:
 | Offline sync | Protocol (13 sections, 10 sequence diagrams, 26-row conflict matrix), AsyncAPI for the edge agent, 20 sync operations |
 | Coverage | 217 / 217 R1 FRs (214 by artefacts, 3 UI-only exceptions) |
 
+## Wave B at a glance
+| Artefact | Size |
+|---|---|
+| Screen flows | 7 app flows + the table-05 cross-channel scenario (mermaid) |
+| Wireframes | 88 / 88 R1 screens (platform 7, back office 34, POS 21, waiter 10, KDS/expo 5, QR 8, edge 3); R2+ screens listed per app |
+| Prototypes | 5 clickable offline flows (POS, waiter, KDS/expo, QR, back office), 43 R1 screens, EN/বাংলা, 3 densities, annotations |
+| Design-system package | `packages/ui` layout, tokens and density, theming contract with contrast guard, component API list, a11y checklist; 30 token pairs pass contrast |
+| Test cases | 914 TCs in 23 files: 614 / 614 R1 P0/P1 ACs, 61 / 61 R1 edge cases, 40 / 40 R1 NFRs; all 26 sync-conflict rows |
+
 ## Contents
 | Artefact | Purpose |
 |---|---|
@@ -44,14 +56,18 @@ From `tools/doc-qa`: `npm ci`, then `npm run qa`. This runs:
 | [events/](events/event-catalog.md) | Domain event envelope + per-event JSON Schemas, catalog of producers/consumers |
 | [sync/](sync/offline-sync-protocol.md) | Offline command envelope, replay/conflict protocol, edge-agent AsyncAPI |
 | [design-coverage](design-coverage.md) | Generated: R1 FR → tables, operations, events, protocol sections |
+| [ux/](ux/README.md) | D-06 screen flows and wireframes for every R1 screen |
+| [prototypes/](prototypes/index.html) | D-06 clickable HTML prototypes of the core flows (open from disk) |
+| [design-system-package](design-system-package.md) | D-07 build specification of `packages/ui` |
+| [test-cases/](test-cases/README.md) | D-08 R1 test cases, one file per requirement area |
 
 ## Coverage exceptions
-R1 FRs that no data-model, API or event artefact implements, with the reason. A UI-only FR is covered in Wave B instead.
+R1 FRs that no data-model, API or event artefact implements, with the reason. The UI-only FRs are designed in Wave B (wireframes, prototypes, design-system package) and have test cases.
 
 | FR | Reason |
 |---|---|
-| FR-POS-009 | UI-only: keyboard shortcuts and touch layout of the POS app. Designed in Wave B (D-06 wireframes, D-07 design-system density). |
-| FR-WTR-012 | UI-only / NFR: the waiter app is an installable PWA (manifest, service worker, ADR-006). Designed in Wave B and D-09 build pipeline. |
+| FR-POS-009 | UI-only: keyboard shortcuts and touch layout of the POS app. Designed in Wave B: shortcuts and touch layout in the [POS wireframes](ux/wireframes/pos.md) shared frame and the POS prototype; density in [D-07](design-system-package.md#3-density-modes). |
+| FR-WTR-012 | UI-only / NFR: the waiter app is an installable PWA (manifest, service worker, ADR-006). Screens in the [waiter wireframes](ux/wireframes/wtr.md); manifest and service-worker build in D-09 (Wave C). |
 | FR-INT-003 | UI-only: keyboard-wedge barcode input is read by the POS app and looked up in the cached device catalog (`cat_getDeviceCatalog`, barcode field); no server operation is needed. |
 
 ## CR candidates found during Phase 2
@@ -104,3 +120,21 @@ Resolved in design (no CR needed):
 - **Read-only POST.** `prc_quote` is a safe POST (`x-safe`), so it needs no Idempotency-Key.
 
 Still open: Q-170 (PIN unique per branch). Salted PIN hashes cannot be uniqueness-checked by the database. A "yes" answer means name + PIN login, or a keyed index.
+
+### Wave B candidates (for decision with APR-008)
+Found while writing wireframes, prototypes and test cases. Not applied; the design documents and test cases use the behaviour in the *Proposed change* column, marked as a CR candidate where it matters.
+
+| # | Finding | Affected baseline items | Proposed change | Wave |
+|---|---|---|---|---|
+| CR-C26 | Error codes named in requirements that the contract does not define: `DUPLICATE_ENTITY` (new key, existing client ID; FR-ORD-002, payments too), `VARIANT_REQUIRED` (FR-CAT-004 AC-2), `DISCOUNT_EXCEEDS_AMOUNT` (FR-PRC-008 AC-3); no specific code for a second manual order discount (FR-PRC-008), a pickup time out of range (FR-TKW-003 AC-1), an expired guest token (FR-QR-005) or ordering on a settled session (EC-030) | FR-ORD-002, FR-CAT-004, FR-PRC-008, FR-TKW-003, FR-QR-005, EC-030, api-guide §4 | Add `DUPLICATE_ENTITY` (409) to the platform catalog and `VARIANT_REQUIRED`, `DISCOUNT_EXCEEDS_AMOUNT`, `ORDER_DISCOUNT_ALREADY_APPLIED` (422) to the contexts; state that an expired guest token is 401 `UNAUTHENTICATED`, a settled session is `SESSION_NOT_OPEN` and an out-of-range pickup time is `VALIDATION_FAILED` | B |
+| CR-C27 | Settings the requirements use but the registry lacks: QR order value/quantity caps (FR-QR-014 AC-2), service-request rate-limit window (FR-QR-010 AC-2), print default modifiers on KOT (FR-CAT-005 AC-2), open-orders policy at shift close (FR-CSH-006 a/b/c) | FR-CFG-008, seed | Add the four keys to FR-CFG-008 and the seed, defaults [Proposed] until onboarding | B |
+| CR-C28 | Operations screens need that the contract lacks: platform-user management (SCR-PLT-009, FR-IAM-012), brand logo/asset upload (SCR-ADM-003), catalog draft-vs-published diff (SCR-ADM-015, FR-CAT-012), template preview and template test print (SCR-ADM-022, FR-CFG-009), waive service charge on a check (FR-PRC-005 AC-3), write-off of an unpaid balance (EC-017), edge-agent local status read and local sign-in (SCR-EDG-001..003, FR-SYN-011/012) | API contract, edge-agent AsyncAPI | Add the operations to plt, org, cat, intg, prc/bil and the agent's local API; until then the wireframes mark them as gaps | B |
+| CR-C29 | Acceptance-criteria numbering defects: FR-SYN-009 has two AC-3 (one labelled CAND-17), FR-SYN-008 AC-5 carries a CAND label, FR-IAM-006 lists AC-5 before AC-3 | FR-SYN-008, FR-SYN-009, FR-IAM-006 | Renumber and drop the CAND labels; update the TC *Covers* cells in the same change | B |
+| CR-C30 | R1 ACs whose only example is an R2/R3 channel or behaviour: FR-ORD-010 AC-3 (prepaid kiosk refund), FR-ORG-002 AC-2 (online store), FR-CFG-004 AC-1/AC-4 (kiosk, delivery), FR-CFG-008 AC-1 (kiosk prepay), FR-AUD-005 AC-2 (R3 deletion job) | Those FRs | Reword with R1 examples (TCs already test the R1 equivalents); tag the R2/R3 parts with their release | B |
+| CR-C31 | A waiter-captured payment that settles a check has no invoice series (series belong to POS registers) | FR-WTR-010, FR-BIL-005, SCR-WTR-009 | Waiter capture only ONLINE or LAN_ONLY; the invoice is numbered from the branch's default register series; state the sub-series number format after a lost counter. Confirm at **G-TAX** with CR-C10 | B |
+| CR-C32 | The guest "call waiter" before a dining session exists (staff-seat policy) cannot work: the guest service-request operation needs a session | FR-QR-004 AC-1, FR-DIN-008, SCR-QR-001 | Accept a call-waiter request with the table-token cookie before a session opens (rate-limited) | B |
+| CR-C33 | Session transfer: whether the old table's guest tokens are revoked, and which code a guest then gets | BR-QR-002, FR-DIN, `ord_transferSession` | Revoke the old table's guest tokens on transfer; later calls get `SESSION_NOT_OPEN` | B |
+| CR-C34 | Shift hand-over policy (b) needs the receiving cashier to acknowledge, but there is no operation | FR-CSH-006, SCR-POS-016 | The receiving cashier confirms with a PIN on the same sheet, recorded as an approval (`iam_createApproval`) | B |
+| CR-C35 | Small clarifications: POS favourites are a device-local list in R1 (FR-POS-001); customer lookup is online-only in R1, the phone on the order is matched after sync (FR-POS-008); no manual re-page from expo in R1 (FR-KIT-012); the edge "update channel" is the platform release stage (inventory SCR-EDG-003); PACKER template gets `fulfillment.pickup.collect`; blind-close fields in the cash contract are R2 (FR-CSH-010); `plt_getEntitlements` returns the subscription state, term, trial end and grace (FR-PLT-007); a cross-tenant ID returns the same 404 `NOT_FOUND` as a random ID (EC-025, api-guide §4) | FR-POS-001, FR-POS-008, FR-KIT-012, screen inventory, permissions-matrix, FR-CSH-010, FR-PLT-007, api-guide | Apply as clarifications | B |
+
+Noted, not a CR: TC-KIT-007-03 (auto-fire) depends on Q-200, still open. The QR cart shows a client-side price preview from the shared calculator because guests cannot call `prc_quote`; the server price at submit is authoritative (FR-PRC-014).

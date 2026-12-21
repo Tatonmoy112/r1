@@ -93,5 +93,16 @@ All data is synthetic ([mock-data.js](../prototypes/assets/mock-data.js)). Each 
 
 ## Coverage (generated)
 <!-- ux-coverage:start -->
-_Not generated yet: run `npm run gen` in `tools/doc-qa`._
+R1 screens: 88 · wireframed: 88 · in a prototype: 43.
+
+| App | R1 screens | Wireframed | In a prototype |
+|---|---|---|---|
+| PLT | 7 | 7 | 0 |
+| ADM | 34 | 34 | 7 |
+| POS | 21 | 21 | 13 |
+| WTR | 10 | 10 | 10 |
+| KDS | 3 | 3 | 3 |
+| EXP | 2 | 2 | 2 |
+| QR | 8 | 8 | 8 |
+| EDG | 3 | 3 | 0 |
 <!-- ux-coverage:end -->
