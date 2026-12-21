@@ -98,6 +98,7 @@ New values need a CR. The derived table display status is computed, never stored
     with check (tenant_id = core.current_tenant());
   ```
 - `core.current_tenant()` reads `current_setting('app.tenant_id', true)`. If the setting is unset, it returns `NULL` and **no rows** match, so the default is fail-closed. The API sets it per transaction with `SET LOCAL app.tenant_id = …`.
+- Pre-tenant lookups (tenant by slug, device credential, pairing code, QR table token) go through `SECURITY DEFINER` functions owned by `app_platform`. These return only IDs and status and are listed in [rls-policies](data-model/rls-policies.md).
 - Roles (all `NOLOGIN` in the design; deployment creates login users that are members):
   - `app_runtime`: the API and worker for tenant work; subject to RLS.
   - `app_platform`: `BYPASSRLS`. Used only by the platform console, the outbox relay, the QR token resolver and migrations' data fixes, and audited.
@@ -107,6 +108,8 @@ New values need a CR. The derived table display status is computed, never stored
 
 ### 1.8 Immutability
 - Append-only tables (Payment, Refund, Invoice, CreditNote, CashMovement, AuditEntry, OrderEvent, Approval, LoyaltyTransaction later) get the trigger `core.forbid_update_delete()` and **no UPDATE/DELETE grant**. A correction is a new reversing row ([ADR-009](../11-adr/ADR-009-money-snapshots-append-only.md)).
+- The only DELETE ever allowed on an append-only table is a **purge** by `app_platform` with `SET LOCAL app.retention_purge = on`: retention jobs after the retention period (BR-AUD-007), or the training-data purge (FR-PLT-016). Each purge is audited. Partitioned tables are purged by detaching or dropping partitions instead ([retention-and-partitioning](data-model/retention-and-partitioning.md)).
+- **Training mode (FR-PLT-016):** the branch mode is `org.branch.operating_mode` (`TRAINING`/`LIVE`). Every operational and financial table has `is_training boolean NOT NULL DEFAULT false`, copied from the branch at write time. Training rows never take a legal invoice number, are excluded from reports and are purgeable as above.
 - Status changes on append-only financial records (e.g. payment `PENDING → CAPTURED`) are recorded as **new event rows** in a `*_status_event` table, or the record is created only in its final state. Each context documents which pattern it uses.
 
 ### 1.9 Grants

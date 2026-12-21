@@ -76,10 +76,17 @@ create or replace function core.forbid_update_delete() returns trigger
   language plpgsql
 as $$
 begin
+  -- The only exception: a retention or training-data purge run by app_platform with the purge flag set
+  -- (retention-and-partitioning.md). Business corrections are always reversing records.
+  if tg_op = 'DELETE'
+     and current_setting('app.retention_purge', true) = 'on'
+     and pg_has_role(current_user, 'app_platform', 'MEMBER') then
+    return old;
+  end if;
   raise exception 'APPEND_ONLY: % on %.% is not allowed; write a reversing record instead', tg_op, tg_table_schema, tg_table_name
     using errcode = 'P0001';
 end $$;
-comment on function core.forbid_update_delete() is 'BEFORE UPDATE OR DELETE trigger for append-only financial and audit tables. [ADR-009, FR-BIL-006, FR-AUD-001, BR-AUD-001]';
+comment on function core.forbid_update_delete() is 'BEFORE UPDATE OR DELETE trigger for append-only financial and audit tables. UPDATE is always rejected; DELETE only by app_platform with SET LOCAL app.retention_purge = on (retention jobs after the retention period, training-data purge FR-PLT-016). [ADR-009, FR-BIL-006, FR-AUD-001, BR-AUD-001, BR-AUD-007]';
 
 -- ---------------------------------------------------------------------------
 -- Transactional outbox (ADR-010). Written in the same transaction as the state change.
