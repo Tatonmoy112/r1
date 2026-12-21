@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/config.enablement.draining/v1",
+  "title": "Channel/module draining",
+  "description": "Disabling started with open transactions: new ones get CHANNEL_DISABLED, existing ones finish (FR-CFG-014 AC-1).",
+  "x-fr-ids": [
+    "FR-CFG-014",
+    "FR-CFG-004",
+    "FR-CFG-005"
+  ],
+  "x-producer": "config",
+  "x-consumers": [
+    "ordering",
+    "sync",
+    "realtime",
+    "notifications"
+  ],
+  "x-aggregate": "drain_operation",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "config.enablement.draining"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "drainOperationId",
+            "settingKey",
+            "cause",
+            "inFlight"
+          ],
+          "properties": {
+            "drainOperationId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "settingKey": {
+              "type": "string"
+            },
+            "cause": {
+              "enum": [
+                "ADMIN_DISABLED",
+                "ENTITLEMENT_EXPIRED",
+                "TENANT_SUSPENDED"
+              ]
+            },
+            "inFlight": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer"
+              }
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-1066-7102-8102-000000000102",
+      "type": "config.enablement.draining",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": "0193a1b2-0002-7002-8002-000000000002",
+      "aggregate": {
+        "type": "drain_operation",
+        "id": "0193a1b2-0020-7020-8020-000000000020",
+        "version": 1
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1322-7802-8802-000000000802",
+      "causationId": "0193a1b2-1386-7902-8902-000000000902",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "drainOperationId": "0193a1b2-0020-7020-8020-000000000020",
+        "settingKey": "channel.qr.enabled",
+        "cause": "ADMIN_DISABLED",
+        "inFlight": {
+          "orders": 3,
+          "sessions": 2
+        }
+      }
+    }
+  ]
+}

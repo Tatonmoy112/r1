@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/sync.replay.stalled/v1",
+  "title": "Replay of an offline backlog is not progressing",
+  "description": "Raised when, after reconnect, the oldest pending command of a device or the agent is older than 30 min, or later commands stay DEFERRED behind a sequence gap (offline-and-sync §11). Drives the SYNC_STUCK notification and the platform alert.",
+  "x-fr-ids": [
+    "FR-SYN-008",
+    "FR-SYN-011",
+    "BR-SYN-005"
+  ],
+  "x-producer": "sync",
+  "x-consumers": [
+    "notifications",
+    "platform",
+    "realtime"
+  ],
+  "x-aggregate": "device",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "sync.replay.stalled"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "deviceId",
+            "source",
+            "pending",
+            "oldestAt",
+            "reason"
+          ],
+          "properties": {
+            "deviceId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "source": {
+              "enum": [
+                "DEVICE",
+                "AGENT"
+              ]
+            },
+            "pending": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "oldestAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "reason": {
+              "enum": [
+                "SEQUENCE_GAP",
+                "REPEATED_ERRORS",
+                "NO_PROGRESS"
+              ]
+            },
+            "missingFromSeq": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01936f60-0000-7000-8000-0000000000e1",
+      "type": "sync.replay.stalled",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000011",
+      "aggregate": {
+        "type": "device",
+        "id": "01936f4e-0000-7000-8000-000000000101",
+        "version": 86
+      },
+      "occurredAt": "2026-12-21T16:40:00Z",
+      "publishedAt": "2026-12-21T16:40:00.350Z",
+      "correlationId": "01936f60-0000-7000-8000-0000000000c1",
+      "causationId": "01936f52-1c00-7d10-8a11-0b0c0d0e0f10",
+      "actor": {
+        "kind": "SYSTEM",
+        "userId": null,
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "deviceId": "01936f4e-0000-7000-8000-000000000101",
+        "source": "DEVICE",
+        "pending": 30,
+        "oldestAt": "2026-12-21T15:31:00Z",
+        "reason": "SEQUENCE_GAP",
+        "missingFromSeq": 87,
+        "isTraining": false
+      }
+    }
+  ]
+}

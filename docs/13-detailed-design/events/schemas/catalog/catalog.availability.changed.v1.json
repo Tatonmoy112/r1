@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/catalog.availability.changed/v1",
+  "title": "Sold-out state changed",
+  "description": "Item, variant or modifier marked sold out (86) or available again at one branch. Not versioned (BR-CAT-012): POS, waiter, KDS and QR menus apply it at once; in LAN_ONLY the edge agent relays it and uploads the event on reconnect. Guest payload has no staff data; actor is staff only. Auto-reset at business-day close comes from cash.business_day.closed (actor SYSTEM). Producer: cat module.",
+  "x-fr-ids": [
+    "FR-CAT-010"
+  ],
+  "x-producer": "catalog",
+  "x-consumers": [
+    "realtime",
+    "sync",
+    "ordering",
+    "reporting"
+  ],
+  "x-aggregate": "sold_out_state",
+  "x-realtime-rooms": [
+    "t:b",
+    "t:b:sess"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "catalog.availability.changed"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "targetKind",
+            "targetId",
+            "isSoldOut",
+            "reason"
+          ],
+          "properties": {
+            "targetKind": {
+              "type": "string",
+              "enum": [
+                "PRODUCT",
+                "VARIANT",
+                "MODIFIER"
+              ]
+            },
+            "targetId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "productId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "isSoldOut": {
+              "type": "boolean"
+            },
+            "reason": {
+              "type": "string",
+              "enum": [
+                "MANUAL",
+                "STOCK",
+                "AUTO_RESET",
+                "EXPIRED"
+              ]
+            },
+            "untilAt": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "resetAtDayClose": {
+              "type": "boolean"
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "POS",
+                "WAITER",
+                "KDS",
+                "ADMIN",
+                "SYSTEM"
+              ]
+            },
+            "isTraining": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01937a40-0000-7000-8000-000000000003",
+      "type": "catalog.availability.changed",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000002",
+      "aggregate": {
+        "type": "sold_out_state",
+        "id": "01936f50-0000-7000-8000-000000000811",
+        "version": 3
+      },
+      "occurredAt": "2027-01-10T13:20:05Z",
+      "publishedAt": "2027-01-10T13:20:05.350Z",
+      "correlationId": "01937a10-8888-7000-8000-000000000d01",
+      "causationId": "01937a10-7777-7000-8000-000000000b01",
+      "actor": {
+        "kind": "USER",
+        "userId": "01936f4e-0000-7000-8000-000000000501",
+        "deviceId": "01936f4e-0000-7000-8000-000000000111",
+        "channel": null
+      },
+      "payload": {
+        "targetKind": "VARIANT",
+        "targetId": "01936f50-0000-7000-8000-000000000811",
+        "productId": "01936f50-0000-7000-8000-000000000801",
+        "isSoldOut": true,
+        "reason": "MANUAL",
+        "untilAt": null,
+        "resetAtDayClose": true,
+        "source": "KDS",
+        "isTraining": false
+      }
+    }
+  ]
+}

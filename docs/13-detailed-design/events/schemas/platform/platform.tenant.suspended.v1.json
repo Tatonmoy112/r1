@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/platform.tenant.suspended/v1",
+  "title": "Tenant suspended",
+  "description": "The tenant entered restricted read-only mode. Realtime force-disconnects its sockets; ordering channels reject new orders with TENANT_SUSPENDED.",
+  "x-fr-ids": [
+    "FR-PLT-002"
+  ],
+  "x-producer": "platform",
+  "x-consumers": [
+    "realtime",
+    "sync",
+    "ordering",
+    "notifications",
+    "iam"
+  ],
+  "x-aggregate": "tenant",
+  "x-realtime-rooms": [
+    "t"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "platform.tenant.suspended"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "tenantId",
+            "reason",
+            "suspendedAt"
+          ],
+          "properties": {
+            "tenantId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "suspendedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "statusBefore": {
+              "enum": [
+                "TRIAL",
+                "ACTIVE"
+              ]
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-1066-7102-8102-000000000102",
+      "type": "platform.tenant.suspended",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": null,
+      "aggregate": {
+        "type": "tenant",
+        "id": "0193a1b2-11f6-7502-8502-000000000502",
+        "version": 2
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1322-7802-8802-000000000802",
+      "causationId": "0193a1b2-1386-7902-8902-000000000902",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+        "reason": "Unpaid invoice INV-2027-031",
+        "suspendedAt": "2027-01-15T08:30:00Z",
+        "statusBefore": "ACTIVE"
+      }
+    }
+  ]
+}

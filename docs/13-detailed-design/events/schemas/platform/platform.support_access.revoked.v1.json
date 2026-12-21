@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/platform.support_access.revoked/v1",
+  "title": "Support access revoked or expired",
+  "description": "The grant ended early (revoked) or by time (expired); support sessions bound to it lose access at once.",
+  "x-fr-ids": [
+    "FR-PLT-011",
+    "FR-AUD-006"
+  ],
+  "x-producer": "platform",
+  "x-consumers": [
+    "realtime",
+    "platform",
+    "notifications"
+  ],
+  "x-aggregate": "support_access_grant",
+  "x-realtime-rooms": [
+    "t"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "platform.support_access.revoked"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "grantId",
+            "accessLevel",
+            "isEmergency",
+            "reason"
+          ],
+          "properties": {
+            "grantId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "accessLevel": {
+              "enum": [
+                "READ_ONLY",
+                "READ_WRITE"
+              ]
+            },
+            "isEmergency": {
+              "type": "boolean"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "branchIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "expiresAt": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            },
+            "endKind": {
+              "enum": [
+                "REVOKED",
+                "EXPIRED"
+              ]
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-106d-7109-8109-000000000109",
+      "type": "platform.support_access.revoked",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": null,
+      "aggregate": {
+        "type": "support_access_grant",
+        "id": "0193a1b2-11fd-7509-8509-000000000509",
+        "version": 2
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1329-7809-8809-000000000809",
+      "causationId": "0193a1b2-138d-7909-8909-000000000909",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "grantId": "0193a1b2-0006-7006-8006-000000000006",
+        "accessLevel": "READ_ONLY",
+        "isEmergency": false,
+        "reason": "Ticket 4411: printer routing check",
+        "branchIds": [],
+        "expiresAt": null,
+        "endKind": "REVOKED"
+      }
+    }
+  ]
+}

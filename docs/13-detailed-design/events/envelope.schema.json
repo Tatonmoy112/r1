@@ -31,7 +31,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "kind": { "enum": ["USER", "DEVICE", "GUEST", "SYSTEM", "INTEGRATION", "EDGE_AGENT"] },
+        "kind": { "enum": ["USER", "PLATFORM_USER", "DEVICE", "GUEST", "SYSTEM", "INTEGRATION", "EDGE_AGENT"], "description": "PLATFORM_USER = platform staff (console); userId is then the plt.platform_user id." },
         "userId": { "type": ["string", "null"], "format": "uuid" },
         "deviceId": { "type": ["string", "null"], "format": "uuid" },
         "channel": { "enum": ["QR", "KIOSK", "POS", "WAITER", "ONLINE", "PHONE", "AGGREGATOR", null] }

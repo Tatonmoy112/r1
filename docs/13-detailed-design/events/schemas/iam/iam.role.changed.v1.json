@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/iam.role.changed/v1",
+  "title": "Role created, changed or archived",
+  "description": "Permissions of a role changed; caches of effective permissions are invalidated and devices refresh staff permissions.",
+  "x-fr-ids": [
+    "FR-IAM-003",
+    "FR-IAM-005"
+  ],
+  "x-producer": "iam",
+  "x-consumers": [
+    "sync",
+    "realtime"
+  ],
+  "x-aggregate": "role",
+  "x-realtime-rooms": [
+    "t"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "iam.role.changed"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "roleId",
+            "code",
+            "permissionCodes",
+            "archived"
+          ],
+          "properties": {
+            "roleId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "code": {
+              "type": "string"
+            },
+            "permissionCodes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "archived": {
+              "type": "boolean"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-1069-7105-8105-000000000105",
+      "type": "iam.role.changed",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": null,
+      "aggregate": {
+        "type": "role",
+        "id": "0193a1b2-11f9-7505-8505-000000000505",
+        "version": 2
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1325-7805-8805-000000000805",
+      "causationId": "0193a1b2-1389-7905-8905-000000000905",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "roleId": "0193a1b2-0012-7012-8012-000000000012",
+        "code": "SENIOR_CASHIER",
+        "permissionCodes": [
+          "pos.app.access",
+          "pricing.discount.apply_above_limit"
+        ],
+        "archived": false
+      }
+    }
+  ]
+}

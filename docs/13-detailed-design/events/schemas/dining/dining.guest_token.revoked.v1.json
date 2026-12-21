@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/dining.guest_token.revoked/v1",
+  "title": "QR guest access revoked",
+  "description": "Reason PIN_LOCKOUT alerts the waiter (FR-QR-005 AC-2). Guest sockets of revoked tokens are disconnected. Producer: ord module (ORD/DIN/QR).",
+  "x-fr-ids": [
+    "FR-QR-005"
+  ],
+  "x-producer": "ordering",
+  "x-consumers": [
+    "realtime",
+    "notifications"
+  ],
+  "x-aggregate": "dining_session",
+  "x-realtime-rooms": [
+    "t:b",
+    "t:b:sess"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "dining.guest_token.revoked"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "diningSessionId",
+            "reason",
+            "tokenCount"
+          ],
+          "properties": {
+            "diningSessionId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "tableId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "enum": [
+                "SESSION_CLOSED",
+                "SESSION_CANCELLED",
+                "SESSION_TRANSFERRED",
+                "QR_REGENERATED",
+                "PIN_LOCKOUT",
+                "STAFF_REVOKED"
+              ]
+            },
+            "tokenCount": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "isTraining": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01937a20-0000-7000-8000-000000000041",
+      "type": "dining.guest_token.revoked",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000002",
+      "aggregate": {
+        "type": "dining_session",
+        "id": "01937a10-3333-7000-8000-000000000301",
+        "version": 3
+      },
+      "occurredAt": "2027-01-10T13:05:12Z",
+      "publishedAt": "2027-01-10T13:05:12.480Z",
+      "correlationId": "01937a10-8888-7000-8000-000000000d01",
+      "causationId": "01937a10-7777-7000-8000-000000000b01",
+      "actor": {
+        "kind": "USER",
+        "userId": "01936f4e-0000-7000-8000-000000000501",
+        "deviceId": "01936f4e-0000-7000-8000-000000000101",
+        "channel": "WAITER"
+      },
+      "payload": {
+        "diningSessionId": "01937a10-3333-7000-8000-000000000301",
+        "tableId": "01936f4e-0000-7000-8000-000000000401",
+        "reason": "PIN_LOCKOUT",
+        "tokenCount": 1,
+        "isTraining": false
+      }
+    }
+  ]
+}

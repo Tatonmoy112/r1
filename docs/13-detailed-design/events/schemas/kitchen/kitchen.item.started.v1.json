@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/kitchen.item.started/v1",
+  "title": "Ticket item started (preparing)",
+  "description": "FIRED → PREPARING, or READY → PREPARING when undone. Ordering derives order_item.prep_status (FR-ORD-023). Producer: kit module (edge agent in LAN_ONLY).",
+  "x-fr-ids": [
+    "FR-KIT-003",
+    "FR-KIT-015"
+  ],
+  "x-producer": "kitchen",
+  "x-consumers": [
+    "ordering",
+    "realtime",
+    "sync",
+    "reporting"
+  ],
+  "x-aggregate": "kitchen_ticket",
+  "x-realtime-rooms": [
+    "t:b:st",
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "kitchen.item.started"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "ticketId",
+            "ticketItemId",
+            "orderId",
+            "orderItemId",
+            "stationId",
+            "status",
+            "startedAt"
+          ],
+          "properties": {
+            "ticketId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "ticketItemId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "orderId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "orderItemId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "stationId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "FIRED",
+                "PREPARING",
+                "READY",
+                "SERVED",
+                "VOIDED"
+              ]
+            },
+            "previousStatus": {
+              "type": "string",
+              "enum": [
+                "FIRED",
+                "PREPARING",
+                "READY",
+                "SERVED",
+                "VOIDED"
+              ]
+            },
+            "componentKey": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "startedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "isTraining": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01937a40-0000-7000-8000-000000000012",
+      "type": "kitchen.item.started",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000002",
+      "aggregate": {
+        "type": "kitchen_ticket",
+        "id": "01937a30-5555-7000-8000-000000000501",
+        "version": 2
+      },
+      "occurredAt": "2027-01-10T13:21:30Z",
+      "publishedAt": "2027-01-10T13:21:30.350Z",
+      "correlationId": "01937a10-8888-7000-8000-000000000d01",
+      "causationId": "01937a10-7777-7000-8000-000000000b01",
+      "actor": {
+        "kind": "USER",
+        "userId": "01936f4e-0000-7000-8000-000000000501",
+        "deviceId": "01936f4e-0000-7000-8000-000000000111",
+        "channel": null
+      },
+      "payload": {
+        "ticketId": "01937a30-5555-7000-8000-000000000501",
+        "ticketItemId": "01937a30-5555-7000-8000-000000000511",
+        "orderId": "01937a10-4444-7000-8000-000000000401",
+        "orderItemId": "01937a10-4444-7000-8000-000000000411",
+        "stationId": "01936f4e-0000-7000-8000-000000000601",
+        "componentKey": null,
+        "status": "PREPARING",
+        "previousStatus": "FIRED",
+        "startedAt": "2027-01-10T13:21:30Z",
+        "isTraining": false
+      }
+    }
+  ]
+}

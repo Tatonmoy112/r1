@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/sync.agent_update.failed/v1",
+  "title": "Edge-agent update refused or rolled back",
+  "description": "An update attempt ended REFUSED (bad signature or unknown signing key, FR-SYN-012 AC-2) or ROLLED_BACK (health check failed, AC-3). The agent keeps running the previous version.",
+  "x-fr-ids": [
+    "FR-SYN-012",
+    "BR-SYN-017"
+  ],
+  "x-producer": "sync",
+  "x-consumers": [
+    "notifications",
+    "platform"
+  ],
+  "x-aggregate": "agent_update",
+  "x-realtime-rooms": [
+    "t"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "sync.agent_update.failed"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "agentUpdateId",
+            "edgeAgentId",
+            "releaseVersion",
+            "status",
+            "failureReason"
+          ],
+          "properties": {
+            "agentUpdateId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "edgeAgentId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "releaseVersion": {
+              "type": "string"
+            },
+            "fromVersion": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "status": {
+              "enum": [
+                "REFUSED",
+                "ROLLED_BACK"
+              ]
+            },
+            "failureReason": {
+              "type": "string",
+              "maxLength": 1000
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01936f60-0000-7000-8000-0000000000e1",
+      "type": "sync.agent_update.failed",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000011",
+      "aggregate": {
+        "type": "agent_update",
+        "id": "01936f63-0000-7000-8000-0000000000d1",
+        "version": 4
+      },
+      "occurredAt": "2026-12-22T02:14:00Z",
+      "publishedAt": "2026-12-22T02:14:00.350Z",
+      "correlationId": "01936f60-0000-7000-8000-0000000000c1",
+      "causationId": "01936f52-1c00-7d10-8a11-0b0c0d0e0f10",
+      "actor": {
+        "kind": "EDGE_AGENT",
+        "userId": null,
+        "deviceId": "01936f4e-0000-7000-8000-000000000109",
+        "channel": null
+      },
+      "payload": {
+        "agentUpdateId": "01936f63-0000-7000-8000-0000000000d1",
+        "edgeAgentId": "01936f4e-0000-7000-8000-000000000401",
+        "releaseVersion": "1.3.0",
+        "fromVersion": "1.2.4",
+        "status": "ROLLED_BACK",
+        "failureReason": "Health check failed: print spooler did not start within 60 s",
+        "isTraining": false
+      }
+    }
+  ]
+}

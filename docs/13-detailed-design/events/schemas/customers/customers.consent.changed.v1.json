@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/customers.consent.changed/v1",
+  "title": "Consent changed",
+  "description": "Grant or withdrawal for a purpose; audited (FR-CUS-008 AC-3).",
+  "x-fr-ids": [
+    "FR-CUS-008"
+  ],
+  "x-producer": "customers",
+  "x-consumers": [
+    "audit",
+    "notifications"
+  ],
+  "x-aggregate": "customer",
+  "x-realtime-rooms": [
+    "none"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "customers.consent.changed"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "customerId",
+            "consentId",
+            "purpose",
+            "isGranted",
+            "sourceChannel"
+          ],
+          "properties": {
+            "customerId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "consentId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "purpose": {
+              "enum": [
+                "MARKETING_SMS",
+                "MARKETING_EMAIL",
+                "RECEIPT_SMS"
+              ]
+            },
+            "isGranted": {
+              "type": "boolean"
+            },
+            "sourceChannel": {
+              "type": "string"
+            },
+            "wordingVersion": {
+              "type": "string"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events of a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a5b0-7e1c-7a00-8000-000000000225",
+      "type": "customers.consent.changed",
+      "version": 1,
+      "tenantId": "0193a5b0-0000-7000-8000-00000000000a",
+      "branchId": "0193a5b0-0000-7000-8000-0000000000b1",
+      "aggregate": {
+        "type": "customer",
+        "id": "0193a5b0-7e1c-7a00-8000-000000000224",
+        "version": 2
+      },
+      "occurredAt": "2026-12-21T08:15:00Z",
+      "publishedAt": "2026-12-21T08:15:01Z",
+      "correlationId": "0193a5b0-7e1c-7a00-8000-000000000226",
+      "causationId": "0193a5b0-7e1c-7a00-8000-000000000227",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "deviceId": "0193a5b0-0000-7000-8000-0000000000d1",
+        "channel": "POS"
+      },
+      "payload": {
+        "customerId": "0193a5b0-7e1c-7a00-8000-000000000224",
+        "consentId": "0193a5b0-7e1c-7a00-8000-000000000228",
+        "purpose": "MARKETING_SMS",
+        "isGranted": false,
+        "sourceChannel": "POS",
+        "wordingVersion": "2026-12"
+      }
+    }
+  ]
+}

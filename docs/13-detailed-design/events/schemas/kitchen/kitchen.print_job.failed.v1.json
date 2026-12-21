@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/kitchen.print_job.failed/v1",
+  "title": "Print job failed",
+  "description": "The edge agent reported FAILED after 3 attempts (≈ 20 s); POS and KDS show a printer alert and the job stays retryable until PRINTED or CANCELLED (FR-KIT-006 AC-2, SI-KIT-09, offline-sync-protocol §printing). Producer: kit module (from the agent's report).",
+  "x-fr-ids": [
+    "FR-KIT-006"
+  ],
+  "x-producer": "kitchen",
+  "x-consumers": [
+    "notifications",
+    "realtime",
+    "sync"
+  ],
+  "x-aggregate": "print_job",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "kitchen.print_job.failed"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "printJobId",
+            "printerId",
+            "kind",
+            "sourceType",
+            "sourceId",
+            "attempts",
+            "error"
+          ],
+          "properties": {
+            "printJobId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "printerId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "printerName": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "KOT",
+                "CHANGE_KOT",
+                "RECEIPT",
+                "PRE_BILL",
+                "VAT_INVOICE",
+                "CREDIT_NOTE",
+                "TOKEN",
+                "X_REPORT",
+                "Z_REPORT",
+                "TEST"
+              ]
+            },
+            "sourceType": {
+              "type": "string",
+              "enum": [
+                "KITCHEN_TICKET",
+                "TICKET_ITEM",
+                "CHECK",
+                "INVOICE",
+                "CREDIT_NOTE",
+                "PAYMENT",
+                "SHIFT",
+                "PICKUP_TASK",
+                "PRINTER"
+              ]
+            },
+            "sourceId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "stationId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "attempts": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "error": {
+              "type": "string"
+            },
+            "backupPrinterId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "isTraining": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01937a40-0000-7000-8000-000000000015",
+      "type": "kitchen.print_job.failed",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000002",
+      "aggregate": {
+        "type": "print_job",
+        "id": "01937a30-6666-7000-8000-000000000601",
+        "version": 4
+      },
+      "occurredAt": "2027-01-10T13:20:30Z",
+      "publishedAt": "2027-01-10T13:20:30.350Z",
+      "correlationId": "01937a10-8888-7000-8000-000000000d01",
+      "causationId": "01937a10-7777-7000-8000-000000000b01",
+      "actor": {
+        "kind": "EDGE_AGENT",
+        "deviceId": "01936f4e-0000-7000-8000-000000000199"
+      },
+      "payload": {
+        "printJobId": "01937a30-6666-7000-8000-000000000601",
+        "printerId": "01936f4e-0000-7000-8000-000000000701",
+        "printerName": "Grill KOT",
+        "kind": "KOT",
+        "sourceType": "KITCHEN_TICKET",
+        "sourceId": "01937a30-5555-7000-8000-000000000501",
+        "stationId": "01936f4e-0000-7000-8000-000000000601",
+        "attempts": 3,
+        "error": "PAPER_OUT",
+        "backupPrinterId": null,
+        "isTraining": false
+      }
+    }
+  ]
+}

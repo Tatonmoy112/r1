@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/dining.table.state_changed/v1",
+  "title": "Table display state changed",
+  "description": "Pushed on every change of the derived display state for floor views (state-machines §Table display state). Also replaces organization.table.cleaned. Producer: ord module (ORD/DIN/QR).",
+  "x-fr-ids": [
+    "FR-DIN-001",
+    "FR-DIN-007"
+  ],
+  "x-producer": "ordering",
+  "x-consumers": [
+    "realtime",
+    "sync"
+  ],
+  "x-aggregate": "dining_table",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "x-replaces": "ordering.table.state_changed",
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "dining.table.state_changed"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "tableId",
+            "state",
+            "previousState"
+          ],
+          "properties": {
+            "tableId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "tableLabel": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "AVAILABLE",
+                "OCCUPIED",
+                "RESERVED",
+                "BILL_REQUESTED",
+                "CLEANING",
+                "OUT_OF_SERVICE"
+              ]
+            },
+            "previousState": {
+              "type": "string"
+            },
+            "sessionIds": {
+              "type": "array",
+              "items": {
+                "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+              }
+            },
+            "reason": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "isTraining": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01937a20-0000-7000-8000-000000000034",
+      "type": "dining.table.state_changed",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000002",
+      "aggregate": {
+        "type": "dining_table",
+        "id": "01936f4e-0000-7000-8000-000000000401",
+        "version": 3
+      },
+      "occurredAt": "2027-01-10T13:05:12Z",
+      "publishedAt": "2027-01-10T13:05:12.480Z",
+      "correlationId": "01937a10-8888-7000-8000-000000000d01",
+      "causationId": "01937a10-7777-7000-8000-000000000b01",
+      "actor": {
+        "kind": "USER",
+        "userId": "01936f4e-0000-7000-8000-000000000501",
+        "deviceId": "01936f4e-0000-7000-8000-000000000101",
+        "channel": "WAITER"
+      },
+      "payload": {
+        "tableId": "01936f4e-0000-7000-8000-000000000401",
+        "tableLabel": "T05",
+        "state": "CLEANING",
+        "previousState": "OCCUPIED",
+        "sessionIds": [],
+        "reason": null,
+        "isTraining": false
+      }
+    }
+  ]
+}

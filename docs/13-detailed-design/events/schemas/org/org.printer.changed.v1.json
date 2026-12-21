@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/org.printer.changed/v1",
+  "title": "Printer changed",
+  "description": "A printer was registered, changed or archived; the edge agent and kitchen routing refresh their printer map.",
+  "x-fr-ids": [
+    "FR-ORG-010",
+    "FR-INT-001"
+  ],
+  "x-producer": "org",
+  "x-consumers": [
+    "kitchen",
+    "sync"
+  ],
+  "x-aggregate": "printer",
+  "x-realtime-rooms": [
+    "none"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "org.printer.changed"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "printerId",
+            "branchId",
+            "roleKinds",
+            "isActive"
+          ],
+          "properties": {
+            "printerId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "branchId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "connectionType": {
+              "enum": [
+                "NETWORK",
+                "USB",
+                "BLUETOOTH"
+              ]
+            },
+            "roleKinds": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "RECEIPT",
+                  "KOT",
+                  "LABEL",
+                  "REPORT"
+                ]
+              }
+            },
+            "paperWidthMm": {
+              "enum": [
+                58,
+                80
+              ]
+            },
+            "isActive": {
+              "type": "boolean"
+            },
+            "archived": {
+              "type": "boolean"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-1074-7116-8116-000000000116",
+      "type": "org.printer.changed",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": "0193a1b2-0002-7002-8002-000000000002",
+      "aggregate": {
+        "type": "printer",
+        "id": "0193a1b2-1204-7516-8516-000000000516",
+        "version": 2
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1330-7816-8816-000000000816",
+      "causationId": "0193a1b2-1394-7916-8916-000000000916",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "printerId": "0193a1b2-0010-7010-8010-000000000010",
+        "branchId": "0193a1b2-0002-7002-8002-000000000002",
+        "connectionType": "NETWORK",
+        "roleKinds": [
+          "KOT"
+        ],
+        "paperWidthMm": 80,
+        "isActive": true,
+        "archived": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/audit.export.completed/v1",
+  "title": "Audit export finished",
+  "description": "An audit export (or archive retrieval) completed or failed; the requester is notified with a link to the export (not the file).",
+  "x-fr-ids": [
+    "FR-AUD-002",
+    "FR-AUD-005"
+  ],
+  "x-producer": "audit",
+  "x-consumers": [
+    "notifications"
+  ],
+  "x-aggregate": "audit_export",
+  "x-realtime-rooms": [
+    "none"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "audit.export.completed"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "exportId",
+            "status",
+            "requestedByUserId"
+          ],
+          "properties": {
+            "exportId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "status": {
+              "enum": [
+                "COMPLETED",
+                "FAILED"
+              ]
+            },
+            "rowCount": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "requestedByUserId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "downloadExpiresAt": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-1065-7101-8101-000000000101",
+      "type": "audit.export.completed",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": null,
+      "aggregate": {
+        "type": "audit_export",
+        "id": "0193a1b2-11f5-7501-8501-000000000501",
+        "version": 3
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1321-7801-8801-000000000801",
+      "causationId": "0193a1b2-1385-7901-8901-000000000901",
+      "actor": {
+        "kind": "SYSTEM",
+        "userId": null,
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "exportId": "0193a1b2-0030-7030-8030-000000000030",
+        "status": "COMPLETED",
+        "rowCount": 1250,
+        "requestedByUserId": "0193a1b2-0003-7003-8003-000000000003",
+        "downloadExpiresAt": "2027-01-16T08:30:00Z"
+      }
+    }
+  ]
+}

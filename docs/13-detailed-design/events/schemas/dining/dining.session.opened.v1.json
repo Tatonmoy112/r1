@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/dining.session.opened/v1",
+  "title": "Dining session opened",
+  "description": "openedVia QR_AUTO alerts the section's waiter (FR-DIN-002 AC-5). Producer: ord module (ORD/DIN/QR).",
+  "x-fr-ids": [
+    "FR-DIN-002",
+    "FR-QR-004",
+    "FR-WTR-002"
+  ],
+  "x-producer": "ordering",
+  "x-consumers": [
+    "notifications",
+    "realtime",
+    "sync",
+    "reporting"
+  ],
+  "x-aggregate": "dining_session",
+  "x-realtime-rooms": [
+    "t:b",
+    "t:b:tbl"
+  ],
+  "x-replaces": "ordering.session.opened",
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "dining.session.opened"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "diningSessionId",
+            "tableIds",
+            "guestCount",
+            "openedVia"
+          ],
+          "properties": {
+            "diningSessionId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "tableIds": {
+              "type": "array",
+              "items": {
+                "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+              }
+            },
+            "tableLabels": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "shareLabel": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "businessDayId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "isTraining": {
+              "type": "boolean"
+            },
+            "guestCount": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "waiterUserId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "openedVia": {
+              "type": "string",
+              "enum": [
+                "STAFF",
+                "QR_AUTO",
+                "RESERVATION"
+              ]
+            },
+            "pinEnabled": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01937a20-0000-7000-8000-000000000024",
+      "type": "dining.session.opened",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000002",
+      "aggregate": {
+        "type": "dining_session",
+        "id": "01937a10-3333-7000-8000-000000000301",
+        "version": 3
+      },
+      "occurredAt": "2027-01-10T13:05:12Z",
+      "publishedAt": "2027-01-10T13:05:12.480Z",
+      "correlationId": "01937a10-8888-7000-8000-000000000d01",
+      "causationId": "01937a10-7777-7000-8000-000000000b01",
+      "actor": {
+        "kind": "USER",
+        "userId": "01936f4e-0000-7000-8000-000000000501",
+        "deviceId": "01936f4e-0000-7000-8000-000000000101",
+        "channel": "WAITER"
+      },
+      "payload": {
+        "diningSessionId": "01937a10-3333-7000-8000-000000000301",
+        "tableIds": [
+          "01936f4e-0000-7000-8000-000000000401"
+        ],
+        "tableLabels": [
+          "T05"
+        ],
+        "shareLabel": null,
+        "businessDayId": "01936f4e-0000-7000-8000-000000000c01",
+        "isTraining": false,
+        "guestCount": 4,
+        "waiterUserId": "01936f4e-0000-7000-8000-000000000501",
+        "openedVia": "STAFF",
+        "pinEnabled": false
+      }
+    }
+  ]
+}

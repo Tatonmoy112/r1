@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/reporting.export.failed/v1",
+  "title": "Report export failed",
+  "description": "Notifies the requester.",
+  "x-fr-ids": [
+    "FR-RPT-013"
+  ],
+  "x-producer": "reporting",
+  "x-consumers": [
+    "notifications"
+  ],
+  "x-aggregate": "export_job",
+  "x-realtime-rooms": [
+    "none"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "reporting.export.failed"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "exportId",
+            "reportCode",
+            "format",
+            "requestedByUserId",
+            "status",
+            "error"
+          ],
+          "properties": {
+            "exportId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "reportCode": {
+              "type": "string"
+            },
+            "format": {
+              "enum": [
+                "CSV",
+                "XLSX",
+                "PDF"
+              ]
+            },
+            "requestedByUserId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "status": {
+              "enum": [
+                "COMPLETED",
+                "FAILED"
+              ]
+            },
+            "error": {
+              "type": "string"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events of a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a5b0-7e1c-7a00-8000-000000000243",
+      "type": "reporting.export.failed",
+      "version": 1,
+      "tenantId": "0193a5b0-0000-7000-8000-00000000000a",
+      "branchId": null,
+      "aggregate": {
+        "type": "export_job",
+        "id": "0193a5b0-7e1c-7a00-8000-000000000242",
+        "version": 3
+      },
+      "occurredAt": "2026-12-21T08:15:00Z",
+      "publishedAt": "2026-12-21T08:15:01Z",
+      "correlationId": "0193a5b0-7e1c-7a00-8000-000000000244",
+      "causationId": "0193a5b0-7e1c-7a00-8000-000000000245",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "deviceId": "0193a5b0-0000-7000-8000-0000000000d1",
+        "channel": "POS"
+      },
+      "payload": {
+        "exportId": "0193a5b0-7e1c-7a00-8000-000000000242",
+        "reportCode": "vat",
+        "format": "PDF",
+        "requestedByUserId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "status": "FAILED",
+        "error": "Timed out generating the report; try a shorter range."
+      }
+    }
+  ]
+}

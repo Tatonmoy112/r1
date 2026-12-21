@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/cash.register.unbound/v1",
+  "title": "Register unbound from its device",
+  "description": "New.",
+  "x-fr-ids": [
+    "FR-CSH-001"
+  ],
+  "x-producer": "cash",
+  "x-consumers": [
+    "sync",
+    "audit",
+    "realtime"
+  ],
+  "x-aggregate": "register",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "cash.register.unbound"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "registerId",
+            "registerCode",
+            "deviceId"
+          ],
+          "properties": {
+            "registerId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "registerCode": {
+              "type": "string"
+            },
+            "deviceId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events of a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a5b0-7e1c-7a00-8000-000000000063",
+      "type": "cash.register.unbound",
+      "version": 1,
+      "tenantId": "0193a5b0-0000-7000-8000-00000000000a",
+      "branchId": "0193a5b0-0000-7000-8000-0000000000b1",
+      "aggregate": {
+        "type": "register",
+        "id": "0193a5b0-7e1c-7a00-8000-000000000062",
+        "version": 3
+      },
+      "occurredAt": "2026-12-21T08:15:00Z",
+      "publishedAt": "2026-12-21T08:15:01Z",
+      "correlationId": "0193a5b0-7e1c-7a00-8000-000000000064",
+      "causationId": "0193a5b0-7e1c-7a00-8000-000000000065",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "deviceId": "0193a5b0-0000-7000-8000-0000000000d1",
+        "channel": "POS"
+      },
+      "payload": {
+        "registerId": "0193a5b0-7e1c-7a00-8000-000000000062",
+        "registerCode": "R2",
+        "deviceId": "0193a5b0-0000-7000-8000-0000000000d1"
+      }
+    }
+  ]
+}

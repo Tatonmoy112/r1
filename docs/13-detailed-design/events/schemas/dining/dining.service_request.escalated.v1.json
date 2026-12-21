@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/dining.service_request.escalated/v1",
+  "title": "Service request escalated",
+  "description": "Level 1 = whole section, 2 = whole floor (dining.service_request_escalation_seconds). Producer: ord module (ORD/DIN/QR).",
+  "x-fr-ids": [
+    "FR-DIN-008"
+  ],
+  "x-producer": "ordering",
+  "x-consumers": [
+    "notifications",
+    "realtime"
+  ],
+  "x-aggregate": "service_request",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "dining.service_request.escalated"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "serviceRequestId",
+            "level"
+          ],
+          "properties": {
+            "serviceRequestId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "diningSessionId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "tableId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "tableLabel": {
+              "type": "string"
+            },
+            "requestType": {
+              "type": "string"
+            },
+            "isTraining": {
+              "type": "boolean"
+            },
+            "level": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2
+            },
+            "alertedUserIds": {
+              "type": "array",
+              "items": {
+                "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01937a20-0000-7000-8000-000000000040",
+      "type": "dining.service_request.escalated",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000002",
+      "aggregate": {
+        "type": "service_request",
+        "id": "01937a10-4444-7000-8000-000000000801",
+        "version": 3
+      },
+      "occurredAt": "2027-01-10T13:05:12Z",
+      "publishedAt": "2027-01-10T13:05:12.480Z",
+      "correlationId": "01937a10-8888-7000-8000-000000000d01",
+      "causationId": "01937a10-7777-7000-8000-000000000b01",
+      "actor": {
+        "kind": "USER",
+        "userId": "01936f4e-0000-7000-8000-000000000501",
+        "deviceId": "01936f4e-0000-7000-8000-000000000101",
+        "channel": "WAITER"
+      },
+      "payload": {
+        "serviceRequestId": "01937a10-4444-7000-8000-000000000801",
+        "diningSessionId": "01937a10-3333-7000-8000-000000000301",
+        "tableId": "01936f4e-0000-7000-8000-000000000401",
+        "tableLabel": "T05",
+        "requestType": "WATER",
+        "isTraining": false,
+        "level": 1,
+        "alertedUserIds": [
+          "01936f4e-0000-7000-8000-000000000501",
+          "01936f4e-0000-7000-8000-000000000502"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/catalog.publication.failed/v1",
+  "title": "Catalog publication failed validation",
+  "description": "A scheduled or immediate publication ended FAILED; nothing was published (cat.md). Admin sessions show the issue list; a notification goes to the publisher. Producer: cat module.",
+  "x-fr-ids": [
+    "FR-CAT-012"
+  ],
+  "x-producer": "catalog",
+  "x-consumers": [
+    "notifications",
+    "realtime"
+  ],
+  "x-aggregate": "catalog_publication",
+  "x-realtime-rooms": [
+    "t"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "catalog.publication.failed"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "publicationId",
+            "issueCount",
+            "issues"
+          ],
+          "properties": {
+            "publicationId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "brandId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "scheduledAt": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "requestedByUserId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "issueCount": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "issues": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "entityType": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "entityId": {
+                    "oneOf": [
+                      {
+                        "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              },
+              "maxItems": 50
+            },
+            "isTraining": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01937a40-0000-7000-8000-000000000002",
+      "type": "catalog.publication.failed",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "aggregate": {
+        "type": "catalog_publication",
+        "id": "01937900-0000-7000-8000-000000000911",
+        "version": 2
+      },
+      "occurredAt": "2027-01-10T04:00:03Z",
+      "publishedAt": "2027-01-10T04:00:03.350Z",
+      "correlationId": "01937a10-8888-7000-8000-000000000d01",
+      "causationId": "01937a10-7777-7000-8000-000000000b01",
+      "actor": {
+        "kind": "SYSTEM"
+      },
+      "payload": {
+        "publicationId": "01937900-0000-7000-8000-000000000911",
+        "brandId": "01936f4e-0000-7000-8000-000000000003",
+        "scheduledAt": "2027-01-10T04:00:00Z",
+        "requestedByUserId": "01936f4e-0000-7000-8000-000000000502",
+        "issueCount": 1,
+        "issues": [
+          {
+            "code": "PRICE_LIST_AMBIGUOUS",
+            "message": "Two lists price Chicken Biryani (Full) for POS",
+            "entityType": "product",
+            "entityId": "01936f50-0000-7000-8000-000000000801"
+          }
+        ],
+        "isTraining": false
+      }
+    }
+  ]
+}

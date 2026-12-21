@@ -1,0 +1,219 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/cash.shift.closed/v1",
+  "title": "Shift closed",
+  "description": "Counts submitted (CLOSED, or PENDING_APPROVAL when the variance is above the threshold). Carries expected/counted/variance and the Z number.",
+  "x-fr-ids": [
+    "FR-CSH-005",
+    "FR-CSH-006",
+    "FR-CSH-007",
+    "FR-RPT-007"
+  ],
+  "x-producer": "cash",
+  "x-consumers": [
+    "reporting",
+    "notifications",
+    "sync",
+    "realtime"
+  ],
+  "x-aggregate": "shift",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "cash.shift.closed"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "shiftId",
+            "registerId",
+            "businessDayId",
+            "cashierUserId",
+            "status",
+            "expectedCash",
+            "countedCash",
+            "cashVariance"
+          ],
+          "properties": {
+            "shiftId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "registerId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "businessDayId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "cashierUserId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "status": {
+              "enum": [
+                "OPEN",
+                "CLOSING",
+                "PENDING_APPROVAL",
+                "CLOSED"
+              ]
+            },
+            "expectedCash": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+            },
+            "countedCash": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+            },
+            "cashVariance": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+            },
+            "expectedCard": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cardSlipTotal": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cardVariance": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "zNo": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "zReportId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "isClosedOffline": {
+              "type": "boolean"
+            },
+            "openOrdersAction": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "TRANSFER",
+                    "FLAG"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "transferredCheckIds": {
+              "type": "array",
+              "items": {
+                "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+              }
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events of a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a5b0-7e1c-7a00-8000-000000000037",
+      "type": "cash.shift.closed",
+      "version": 1,
+      "tenantId": "0193a5b0-0000-7000-8000-00000000000a",
+      "branchId": "0193a5b0-0000-7000-8000-0000000000b1",
+      "aggregate": {
+        "type": "shift",
+        "id": "0193a5b0-7e1c-7a00-8000-000000000036",
+        "version": 3
+      },
+      "occurredAt": "2026-12-21T08:15:00Z",
+      "publishedAt": "2026-12-21T08:15:01Z",
+      "correlationId": "0193a5b0-7e1c-7a00-8000-000000000038",
+      "causationId": "0193a5b0-7e1c-7a00-8000-000000000039",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "deviceId": "0193a5b0-0000-7000-8000-0000000000d1",
+        "channel": "POS"
+      },
+      "payload": {
+        "shiftId": "0193a5b0-7e1c-7a00-8000-000000000036",
+        "registerId": "0193a5b0-7e1c-7a00-8000-000000000040",
+        "businessDayId": "0193a5b0-7e1c-7a00-8000-000000000041",
+        "cashierUserId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "status": "CLOSED",
+        "expectedCash": {
+          "amount": 1245000,
+          "currency": "BDT"
+        },
+        "countedCash": {
+          "amount": 1240000,
+          "currency": "BDT"
+        },
+        "cashVariance": {
+          "amount": -5000,
+          "currency": "BDT"
+        },
+        "expectedCard": {
+          "amount": 320000,
+          "currency": "BDT"
+        },
+        "cardSlipTotal": {
+          "amount": 320000,
+          "currency": "BDT"
+        },
+        "cardVariance": {
+          "amount": 0,
+          "currency": "BDT"
+        },
+        "zNo": 57,
+        "zReportId": "0193a5b0-7e1c-7a00-8000-000000000042",
+        "isClosedOffline": false,
+        "openOrdersAction": "TRANSFER",
+        "transferredCheckIds": []
+      }
+    }
+  ]
+}

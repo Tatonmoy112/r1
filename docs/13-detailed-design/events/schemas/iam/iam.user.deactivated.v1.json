@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/iam.user.deactivated/v1",
+  "title": "Staff user deactivated",
+  "description": "Sessions end within 60 s online or at next sync offline; devices drop the user's PIN verifier (FR-IAM-008 AC-2).",
+  "x-fr-ids": [
+    "FR-IAM-008",
+    "FR-IAM-013"
+  ],
+  "x-producer": "iam",
+  "x-consumers": [
+    "sync",
+    "realtime"
+  ],
+  "x-aggregate": "app_user",
+  "x-realtime-rooms": [
+    "t"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "iam.user.deactivated"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "userId",
+            "displayName",
+            "status",
+            "branchIds",
+            "reason"
+          ],
+          "properties": {
+            "userId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "displayName": {
+              "type": "string"
+            },
+            "status": {
+              "enum": [
+                "INVITED",
+                "ACTIVE",
+                "DEACTIVATED"
+              ]
+            },
+            "branchIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "reason": {
+              "type": "string"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-1067-7103-8103-000000000103",
+      "type": "iam.user.deactivated",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": null,
+      "aggregate": {
+        "type": "app_user",
+        "id": "0193a1b2-0003-7003-8003-000000000003",
+        "version": 2
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1323-7803-8803-000000000803",
+      "causationId": "0193a1b2-1387-7903-8903-000000000903",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "displayName": "Rahim",
+        "status": "DEACTIVATED",
+        "branchIds": [
+          "0193a1b2-0002-7002-8002-000000000002"
+        ],
+        "reason": "Left the company"
+      }
+    }
+  ]
+}

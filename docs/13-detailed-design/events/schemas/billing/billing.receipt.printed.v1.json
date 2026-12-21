@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/billing.receipt.printed/v1",
+  "title": "Receipt reprinted",
+  "description": "A copy (copyNo ≥ 1) of a pre-bill, invoice, credit note or payment slip was printed (new; reprints only).",
+  "x-fr-ids": [
+    "FR-BIL-009",
+    "FR-BIL-004"
+  ],
+  "x-producer": "billing",
+  "x-consumers": [
+    "audit",
+    "reporting"
+  ],
+  "x-aggregate": "check",
+  "x-realtime-rooms": [
+    "none"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "billing.receipt.printed"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "documentType",
+            "documentId",
+            "copyNo",
+            "printedByUserId",
+            "deviceId"
+          ],
+          "properties": {
+            "documentType": {
+              "enum": [
+                "PRE_BILL",
+                "INVOICE",
+                "CREDIT_NOTE",
+                "PAYMENT_SLIP"
+              ]
+            },
+            "documentId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "documentNo": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "copyNo": {
+              "type": "integer"
+            },
+            "printedByUserId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "deviceId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "approvalId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events of a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a5b0-7e1c-7a00-8000-000000000147",
+      "type": "billing.receipt.printed",
+      "version": 1,
+      "tenantId": "0193a5b0-0000-7000-8000-00000000000a",
+      "branchId": "0193a5b0-0000-7000-8000-0000000000b1",
+      "aggregate": {
+        "type": "check",
+        "id": "0193a5b0-7e1c-7a00-8000-000000000146",
+        "version": 2
+      },
+      "occurredAt": "2026-12-21T08:15:00Z",
+      "publishedAt": "2026-12-21T08:15:01Z",
+      "correlationId": "0193a5b0-7e1c-7a00-8000-000000000148",
+      "causationId": "0193a5b0-7e1c-7a00-8000-000000000149",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "deviceId": "0193a5b0-0000-7000-8000-0000000000d1",
+        "channel": "POS"
+      },
+      "payload": {
+        "documentType": "INVOICE",
+        "documentId": "0193a5b0-7e1c-7a00-8000-000000000150",
+        "documentNo": "DHK1-R2-000123",
+        "copyNo": 1,
+        "printedByUserId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "deviceId": "0193a5b0-0000-7000-8000-0000000000d1",
+        "approvalId": null
+      }
+    }
+  ]
+}

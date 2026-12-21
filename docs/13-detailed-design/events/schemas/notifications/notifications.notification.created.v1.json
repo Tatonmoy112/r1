@@ -1,0 +1,232 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/notifications.notification.created/v1",
+  "title": "Staff notification created",
+  "description": "A notification intent was created from a producer event; realtime pushes it to the recipients' rooms (FR-NTF-001 AC-1).",
+  "x-fr-ids": [
+    "FR-NTF-001"
+  ],
+  "x-producer": "notifications",
+  "x-consumers": [
+    "realtime",
+    "sync"
+  ],
+  "x-aggregate": "notification",
+  "x-realtime-rooms": [
+    "t:b:user",
+    "t:b:st",
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "notifications.notification.created"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "notificationId",
+            "typeCode",
+            "priority",
+            "title",
+            "body",
+            "requiresAck",
+            "expiresAt",
+            "targetKind",
+            "recipientUserIds"
+          ],
+          "properties": {
+            "notificationId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "typeCode": {
+              "type": "string"
+            },
+            "priority": {
+              "enum": [
+                "LOW",
+                "NORMAL",
+                "HIGH",
+                "CRITICAL"
+              ]
+            },
+            "title": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "en"
+              ],
+              "properties": {
+                "en": {
+                  "type": "string"
+                },
+                "bn": {
+                  "type": "string"
+                }
+              }
+            },
+            "body": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "en"
+              ],
+              "properties": {
+                "en": {
+                  "type": "string"
+                },
+                "bn": {
+                  "type": "string"
+                }
+              }
+            },
+            "subjectType": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "subjectId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "data": {
+              "type": "object"
+            },
+            "requiresAck": {
+              "type": "boolean"
+            },
+            "expiresAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "targetKind": {
+              "enum": [
+                "USER",
+                "ROLE_IN_BRANCH",
+                "DEVICE",
+                "STATION"
+              ]
+            },
+            "targetUserId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "targetRoleCode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "targetDeviceId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "targetStationId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "recipientUserIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "description": "Resolved recipients (for user rooms)."
+            },
+            "sourceEventId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-1065-7101-8101-000000000101",
+      "type": "notifications.notification.created",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": "0193a1b2-0002-7002-8002-000000000002",
+      "aggregate": {
+        "type": "notification",
+        "id": "0193a1b2-0040-7040-8040-000000000040",
+        "version": 1
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1321-7801-8801-000000000801",
+      "causationId": "0193a1b2-1385-7901-8901-000000000901",
+      "actor": {
+        "kind": "SYSTEM",
+        "userId": null,
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "notificationId": "0193a1b2-0040-7040-8040-000000000040",
+        "typeCode": "QR_ORDER_TO_ACCEPT",
+        "priority": "HIGH",
+        "title": {
+          "en": "New QR order",
+          "bn": "নতুন QR অর্ডার"
+        },
+        "body": {
+          "en": "Table T5 sent an order",
+          "bn": "টেবিল T5 অর্ডার পাঠিয়েছে"
+        },
+        "subjectType": "order",
+        "subjectId": "0193a1b2-0041-7041-8041-000000000041",
+        "data": {
+          "tableId": "0193a1b2-0042-7042-8042-000000000042"
+        },
+        "requiresAck": true,
+        "expiresAt": "2027-01-15T20:30:00Z",
+        "targetKind": "ROLE_IN_BRANCH",
+        "targetUserId": null,
+        "targetRoleCode": "BRANCH_MANAGER",
+        "targetDeviceId": null,
+        "targetStationId": null,
+        "recipientUserIds": [
+          "0193a1b2-0003-7003-8003-000000000003"
+        ],
+        "sourceEventId": "0193a1b2-0043-7043-8043-000000000043"
+      }
+    }
+  ]
+}

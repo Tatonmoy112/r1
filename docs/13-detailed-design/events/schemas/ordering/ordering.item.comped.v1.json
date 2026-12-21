@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/ordering.item.comped/v1",
+  "title": "Item comped (100% discount)",
+  "description": "Producer: ord module (ORD/DIN/QR).",
+  "x-fr-ids": [
+    "FR-ORD-026"
+  ],
+  "x-producer": "ordering",
+  "x-consumers": [
+    "billing",
+    "reporting",
+    "realtime"
+  ],
+  "x-aggregate": "order",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "ordering.item.comped"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "orderId",
+            "itemId",
+            "discountId",
+            "compedValue",
+            "reasonCode"
+          ],
+          "properties": {
+            "orderId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "orderNo": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "diningSessionId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "sessionRoundNo": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tableId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tableLabel": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "channel": {
+              "type": "string",
+              "enum": [
+                "QR",
+                "KIOSK",
+                "POS",
+                "WAITER",
+                "ONLINE",
+                "PHONE",
+                "AGGREGATOR"
+              ]
+            },
+            "fulfillmentType": {
+              "type": "string",
+              "enum": [
+                "DINE_IN",
+                "TAKEAWAY",
+                "SCHEDULED_PICKUP",
+                "DELIVERY",
+                "CURBSIDE",
+                "ROOM_SERVICE"
+              ]
+            },
+            "businessDayId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "isTraining": {
+              "type": "boolean"
+            },
+            "itemId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "discountId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "compedValue": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+            },
+            "reasonCode": {
+              "type": "string"
+            },
+            "approvalId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01937a20-0000-7000-8000-000000000022",
+      "type": "ordering.item.comped",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000002",
+      "aggregate": {
+        "type": "order",
+        "id": "01937a10-1111-7000-8000-000000000101",
+        "version": 3
+      },
+      "occurredAt": "2027-01-10T13:05:12Z",
+      "publishedAt": "2027-01-10T13:05:12.480Z",
+      "correlationId": "01937a10-8888-7000-8000-000000000d01",
+      "causationId": "01937a10-7777-7000-8000-000000000b01",
+      "actor": {
+        "kind": "USER",
+        "userId": "01936f4e-0000-7000-8000-000000000501",
+        "deviceId": "01936f4e-0000-7000-8000-000000000101",
+        "channel": "WAITER"
+      },
+      "payload": {
+        "orderId": "01937a10-1111-7000-8000-000000000101",
+        "orderNo": "42",
+        "diningSessionId": "01937a10-3333-7000-8000-000000000301",
+        "sessionRoundNo": 2,
+        "tableId": "01936f4e-0000-7000-8000-000000000401",
+        "tableLabel": "T05",
+        "channel": "WAITER",
+        "fulfillmentType": "DINE_IN",
+        "businessDayId": "01936f4e-0000-7000-8000-000000000c01",
+        "isTraining": false,
+        "itemId": "01937a10-2222-7000-8000-000000000201",
+        "discountId": "01937a10-6666-7000-8000-000000000a01",
+        "compedValue": {
+          "amount": 25000,
+          "currency": "BDT"
+        },
+        "reasonCode": "GUEST_GOODWILL",
+        "approvalId": "01937a10-5555-7000-8000-000000000901"
+      }
+    }
+  ]
+}

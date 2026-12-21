@@ -1,0 +1,192 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/sync.conflict.raised/v1",
+  "title": "Offline conflict case raised for manager review",
+  "description": "A replayed command was accepted as a fact but differs from cloud state, or was rejected (REJECTED_COMMAND). Opens a syn.conflict_case; open cases block business-day close (BR-SYN-019). Guest-safe: never pushed to guest rooms.",
+  "x-fr-ids": [
+    "FR-SYN-008",
+    "FR-SYN-009",
+    "BR-SYN-012",
+    "BR-SYN-019",
+    "BR-SYN-021"
+  ],
+  "x-producer": "sync",
+  "x-consumers": [
+    "notifications",
+    "realtime",
+    "cash"
+  ],
+  "x-aggregate": "conflict_case",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "sync.conflict.raised"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "conflictCaseId",
+            "kind",
+            "severity",
+            "isMoneyInvolved",
+            "summary"
+          ],
+          "properties": {
+            "conflictCaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "kind": {
+              "enum": [
+                "AVAILABILITY_MISMATCH",
+                "PRICE_MISMATCH",
+                "CONCURRENT_EDIT",
+                "LIMIT_EXCEEDED",
+                "UNVERIFIED_PAYMENT",
+                "DUPLICATE_SUSPECT",
+                "REJECTED_COMMAND",
+                "REVOKED_ACTOR",
+                "SESSION_CONFLICT",
+                "NUMBER_COLLISION",
+                "SHIFT_RECONCILIATION"
+              ]
+            },
+            "severity": {
+              "enum": [
+                "INFO",
+                "REVIEW"
+              ]
+            },
+            "isMoneyInvolved": {
+              "type": "boolean"
+            },
+            "businessDayId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "commandId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid",
+              "description": "Replayed command that raised the case"
+            },
+            "deviceId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "actorUserId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid",
+              "description": "Staff user of the command (named for REVOKED_ACTOR)"
+            },
+            "subject": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "id"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "variance": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Device minus server amount (PRICE_MISMATCH, SHIFT_RECONCILIATION)."
+            },
+            "summary": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01936f60-0000-7000-8000-0000000000e1",
+      "type": "sync.conflict.raised",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000011",
+      "aggregate": {
+        "type": "conflict_case",
+        "id": "01936f61-0000-7000-8000-0000000000a1",
+        "version": 1
+      },
+      "occurredAt": "2026-12-21T14:02:10Z",
+      "publishedAt": "2026-12-21T14:02:10.350Z",
+      "correlationId": "01936f60-0000-7000-8000-0000000000c1",
+      "causationId": "01936f52-1c00-7d10-8a11-0b0c0d0e0f10",
+      "actor": {
+        "kind": "SYSTEM",
+        "userId": null,
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "conflictCaseId": "01936f61-0000-7000-8000-0000000000a1",
+        "kind": "PRICE_MISMATCH",
+        "severity": "REVIEW",
+        "isMoneyInvolved": true,
+        "businessDayId": "01936f4e-0000-7000-8000-000000000301",
+        "commandId": "01936f52-1c00-7d10-8a11-0b0c0d0e0f10",
+        "deviceId": "01936f4e-0000-7000-8000-000000000101",
+        "actorUserId": "01936f4e-0000-7000-8000-000000000201",
+        "subject": {
+          "type": "order",
+          "id": "01936f4e-6b2a-7c3d-9e1f-2a3b4c5d6e7f"
+        },
+        "variance": {
+          "amount": -3000,
+          "currency": "BDT"
+        },
+        "summary": "Kacchi Biryani sold at 350 offline, cloud price 380",
+        "isTraining": false
+      }
+    }
+  ]
+}

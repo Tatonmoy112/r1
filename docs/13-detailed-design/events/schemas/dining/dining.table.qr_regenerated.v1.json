@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/dining.table.qr_regenerated/v1",
+  "title": "Table QR code regenerated",
+  "description": "Old printed codes stop resolving; guest tokens issued from the old version are revoked and their sockets disconnected. Producer: ord module (ORD/DIN/QR).",
+  "x-fr-ids": [
+    "FR-QR-001"
+  ],
+  "x-producer": "ordering",
+  "x-consumers": [
+    "sync",
+    "realtime"
+  ],
+  "x-aggregate": "dining_table",
+  "x-realtime-rooms": [
+    "t:b:sess"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "dining.table.qr_regenerated"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "tableId",
+            "tokenVersion"
+          ],
+          "properties": {
+            "tableId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "tableLabel": {
+              "type": "string"
+            },
+            "tokenVersion": {
+              "type": "integer",
+              "minimum": 2
+            },
+            "isTraining": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01937a20-0000-7000-8000-000000000035",
+      "type": "dining.table.qr_regenerated",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000002",
+      "aggregate": {
+        "type": "dining_table",
+        "id": "01936f4e-0000-7000-8000-000000000401",
+        "version": 3
+      },
+      "occurredAt": "2027-01-10T13:05:12Z",
+      "publishedAt": "2027-01-10T13:05:12.480Z",
+      "correlationId": "01937a10-8888-7000-8000-000000000d01",
+      "causationId": "01937a10-7777-7000-8000-000000000b01",
+      "actor": {
+        "kind": "USER",
+        "userId": "01936f4e-0000-7000-8000-000000000501",
+        "deviceId": "01936f4e-0000-7000-8000-000000000101",
+        "channel": "WAITER"
+      },
+      "payload": {
+        "tableId": "01936f4e-0000-7000-8000-000000000401",
+        "tableLabel": "T05",
+        "tokenVersion": 3,
+        "isTraining": false
+      }
+    }
+  ]
+}

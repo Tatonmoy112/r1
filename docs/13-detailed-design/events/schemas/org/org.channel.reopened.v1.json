@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/org.channel.reopened/v1",
+  "title": "Temporary closure ended",
+  "description": "The closure ended manually or at reopensAt (FR-ORG-003 AC-2).",
+  "x-fr-ids": [
+    "FR-ORG-003"
+  ],
+  "x-producer": "org",
+  "x-consumers": [
+    "ordering",
+    "realtime",
+    "sync"
+  ],
+  "x-aggregate": "branch",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "org.channel.reopened"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "closureId",
+            "branchId",
+            "channel",
+            "endKind"
+          ],
+          "properties": {
+            "closureId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "branchId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "channel": {
+              "enum": [
+                "QR",
+                "KIOSK",
+                "POS",
+                "WAITER",
+                "ONLINE",
+                "PHONE",
+                "AGGREGATOR",
+                null
+              ],
+              "description": "null = whole branch"
+            },
+            "endKind": {
+              "enum": [
+                "MANUAL",
+                "SCHEDULED"
+              ]
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-106b-7107-8107-000000000107",
+      "type": "org.channel.reopened",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": "0193a1b2-0002-7002-8002-000000000002",
+      "aggregate": {
+        "type": "branch",
+        "id": "0193a1b2-0002-7002-8002-000000000002",
+        "version": 2
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1327-7807-8807-000000000807",
+      "causationId": "0193a1b2-138b-7907-8907-000000000907",
+      "actor": {
+        "kind": "SYSTEM",
+        "userId": null,
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "closureId": "0193a1b2-000b-700b-800b-00000000000b",
+        "branchId": "0193a1b2-0002-7002-8002-000000000002",
+        "channel": "QR",
+        "endKind": "SCHEDULED"
+      }
+    }
+  ]
+}

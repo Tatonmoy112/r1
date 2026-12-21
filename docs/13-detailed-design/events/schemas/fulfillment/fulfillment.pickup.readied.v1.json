@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/fulfillment.pickup.readied/v1",
+  "title": "Pickup ready for collection",
+  "description": "PENDING → READY when kitchen.order.readied arrives for the order (or back to PENDING after a recall, with status PENDING). The R2 order-ready display and SMS (FR-TKW-005) will consume it. Producer: kit module.",
+  "x-fr-ids": [
+    "FR-TKW-006",
+    "FR-KIT-012"
+  ],
+  "x-producer": "kitchen",
+  "x-consumers": [
+    "notifications",
+    "realtime",
+    "sync"
+  ],
+  "x-aggregate": "pickup_task",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "fulfillment.pickup.readied"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "pickupTaskId",
+            "orderId",
+            "orderNo",
+            "fulfillmentType",
+            "status",
+            "readyAt"
+          ],
+          "properties": {
+            "pickupTaskId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "orderId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "orderNo": {
+              "type": "string"
+            },
+            "pickupToken": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "fulfillmentType": {
+              "type": "string",
+              "enum": [
+                "TAKEAWAY",
+                "SCHEDULED_PICKUP"
+              ]
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "READY",
+                "COLLECTED",
+                "WRITTEN_OFF",
+                "CANCELLED"
+              ]
+            },
+            "readyAt": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "isTraining": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01937a40-0000-7000-8000-000000000017",
+      "type": "fulfillment.pickup.readied",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000002",
+      "aggregate": {
+        "type": "pickup_task",
+        "id": "01937a30-7777-7000-8000-000000000701",
+        "version": 2
+      },
+      "occurredAt": "2027-01-10T13:40:12Z",
+      "publishedAt": "2027-01-10T13:40:12.350Z",
+      "correlationId": "01937a10-8888-7000-8000-000000000d01",
+      "causationId": "01937a10-7777-7000-8000-000000000b01",
+      "actor": {
+        "kind": "SYSTEM"
+      },
+      "payload": {
+        "pickupTaskId": "01937a30-7777-7000-8000-000000000701",
+        "orderId": "01937a10-4444-7000-8000-000000000401",
+        "orderNo": "A-0152",
+        "pickupToken": "T-047",
+        "fulfillmentType": "TAKEAWAY",
+        "status": "READY",
+        "readyAt": "2027-01-10T13:40:12Z",
+        "isTraining": false
+      }
+    }
+  ]
+}

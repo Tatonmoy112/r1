@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/kitchen.ticket.recalled/v1",
+  "title": "Kitchen ticket recalled",
+  "description": "DONE → RECALLED → IN_PROGRESS within the recall window; items revert to PREPARING except SERVED ones (FR-KIT-004). The original firedAt is kept so the elapsed time continues. Producer: kit module (edge agent in LAN_ONLY).",
+  "x-fr-ids": [
+    "FR-KIT-004",
+    "FR-KIT-015"
+  ],
+  "x-producer": "kitchen",
+  "x-consumers": [
+    "ordering",
+    "realtime",
+    "sync",
+    "reporting"
+  ],
+  "x-aggregate": "kitchen_ticket",
+  "x-realtime-rooms": [
+    "t:b:st",
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "kitchen.ticket.recalled"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "ticketId",
+            "orderId",
+            "stationId",
+            "fireNo",
+            "status",
+            "recallCount",
+            "revertedItemIds"
+          ],
+          "properties": {
+            "ticketId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "orderId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "stationId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "fireNo": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "NEW",
+                "IN_PROGRESS",
+                "DONE",
+                "RECALLED",
+                "CANCELLED"
+              ]
+            },
+            "recallCount": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revertedItemIds": {
+              "type": "array",
+              "items": {
+                "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+              }
+            },
+            "firedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "isTraining": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01937a40-0000-7000-8000-000000000008",
+      "type": "kitchen.ticket.recalled",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000002",
+      "aggregate": {
+        "type": "kitchen_ticket",
+        "id": "01937a30-5555-7000-8000-000000000501",
+        "version": 5
+      },
+      "occurredAt": "2027-01-10T13:36:00Z",
+      "publishedAt": "2027-01-10T13:36:00.350Z",
+      "correlationId": "01937a10-8888-7000-8000-000000000d01",
+      "causationId": "01937a10-7777-7000-8000-000000000b01",
+      "actor": {
+        "kind": "USER",
+        "userId": "01936f4e-0000-7000-8000-000000000501",
+        "deviceId": "01936f4e-0000-7000-8000-000000000111",
+        "channel": null
+      },
+      "payload": {
+        "ticketId": "01937a30-5555-7000-8000-000000000501",
+        "orderId": "01937a10-4444-7000-8000-000000000401",
+        "stationId": "01936f4e-0000-7000-8000-000000000601",
+        "fireNo": 1,
+        "status": "IN_PROGRESS",
+        "recallCount": 1,
+        "revertedItemIds": [
+          "01937a30-5555-7000-8000-000000000511"
+        ],
+        "firedAt": "2027-01-10T13:20:04Z",
+        "isTraining": false
+      }
+    }
+  ]
+}

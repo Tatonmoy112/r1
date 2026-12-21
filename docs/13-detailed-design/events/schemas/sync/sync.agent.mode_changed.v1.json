@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/sync.agent.mode_changed/v1",
+  "title": "Edge agent changed connectivity mode",
+  "description": "From agent telemetry (syn_reportAgentTelemetry) or from missing heartbeats (agent DOWN is reported by the cloud as previousMode → DEVICE_ONLY with reason HEARTBEAT_MISSING). Drives the BRANCH_OFFLINE alerts (LAN_ONLY > 15 min → manager, > 2 h → platform support). aggregate.version = per-agent mode-change sequence.",
+  "x-fr-ids": [
+    "FR-SYN-002",
+    "FR-SYN-004",
+    "FR-SYN-011"
+  ],
+  "x-producer": "sync",
+  "x-consumers": [
+    "notifications",
+    "platform",
+    "realtime"
+  ],
+  "x-aggregate": "edge_agent",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "sync.agent.mode_changed"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "edgeAgentId",
+            "previousMode",
+            "mode",
+            "reason",
+            "since"
+          ],
+          "properties": {
+            "edgeAgentId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "previousMode": {
+              "enum": [
+                "ONLINE",
+                "LAN_ONLY",
+                "DEVICE_ONLY"
+              ]
+            },
+            "mode": {
+              "enum": [
+                "ONLINE",
+                "LAN_ONLY",
+                "DEVICE_ONLY"
+              ]
+            },
+            "reason": {
+              "enum": [
+                "CLOUD_UNREACHABLE",
+                "CLOUD_RESTORED",
+                "HEARTBEAT_MISSING",
+                "AGENT_RESTARTED"
+              ]
+            },
+            "since": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Start of the current mode"
+            },
+            "upstreamQueueDepth": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01936f60-0000-7000-8000-0000000000e1",
+      "type": "sync.agent.mode_changed",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000011",
+      "aggregate": {
+        "type": "edge_agent",
+        "id": "01936f4e-0000-7000-8000-000000000401",
+        "version": 7
+      },
+      "occurredAt": "2026-12-21T16:05:30Z",
+      "publishedAt": "2026-12-21T16:05:30.350Z",
+      "correlationId": "01936f60-0000-7000-8000-0000000000c1",
+      "causationId": "01936f52-1c00-7d10-8a11-0b0c0d0e0f10",
+      "actor": {
+        "kind": "EDGE_AGENT",
+        "userId": null,
+        "deviceId": "01936f4e-0000-7000-8000-000000000109",
+        "channel": null
+      },
+      "payload": {
+        "edgeAgentId": "01936f4e-0000-7000-8000-000000000401",
+        "previousMode": "LAN_ONLY",
+        "mode": "ONLINE",
+        "reason": "CLOUD_RESTORED",
+        "since": "2026-12-21T16:05:30Z",
+        "upstreamQueueDepth": 412,
+        "isTraining": false
+      }
+    }
+  ]
+}

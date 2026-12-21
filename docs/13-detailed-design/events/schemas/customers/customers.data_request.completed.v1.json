@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/customers.data_request.completed/v1",
+  "title": "Personal-data request completed",
+  "description": "Erasure or export finished.",
+  "x-fr-ids": [
+    "FR-CUS-008"
+  ],
+  "x-producer": "customers",
+  "x-consumers": [
+    "notifications",
+    "audit"
+  ],
+  "x-aggregate": "data_subject_request",
+  "x-realtime-rooms": [
+    "none"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "customers.data_request.completed"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "requestId",
+            "requestType",
+            "status",
+            "dueAt"
+          ],
+          "properties": {
+            "requestId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "requestType": {
+              "enum": [
+                "ERASURE",
+                "EXPORT"
+              ]
+            },
+            "status": {
+              "enum": [
+                "RECEIVED",
+                "VERIFIED",
+                "IN_PROGRESS",
+                "COMPLETED",
+                "REJECTED"
+              ]
+            },
+            "dueAt": {
+              "type": "string",
+              "description": "date-time"
+            },
+            "customerId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events of a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a5b0-7e1c-7a00-8000-000000000234",
+      "type": "customers.data_request.completed",
+      "version": 1,
+      "tenantId": "0193a5b0-0000-7000-8000-00000000000a",
+      "branchId": null,
+      "aggregate": {
+        "type": "data_subject_request",
+        "id": "0193a5b0-7e1c-7a00-8000-000000000233",
+        "version": 4
+      },
+      "occurredAt": "2026-12-21T08:15:00Z",
+      "publishedAt": "2026-12-21T08:15:01Z",
+      "correlationId": "0193a5b0-7e1c-7a00-8000-000000000235",
+      "causationId": "0193a5b0-7e1c-7a00-8000-000000000236",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "deviceId": "0193a5b0-0000-7000-8000-0000000000d1",
+        "channel": "POS"
+      },
+      "payload": {
+        "requestId": "0193a5b0-7e1c-7a00-8000-000000000233",
+        "requestType": "ERASURE",
+        "status": "COMPLETED",
+        "dueAt": "2027-01-20T00:00:00Z",
+        "customerId": "0193a5b0-7e1c-7a00-8000-000000000237"
+      }
+    }
+  ]
+}

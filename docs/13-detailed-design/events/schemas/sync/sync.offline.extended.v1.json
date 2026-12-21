@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/sync.offline.extended/v1",
+  "title": "Maximum offline duration extended by a manager",
+  "description": "A manager extended a device's offline deadline (offline.max_hours) by ≤ 24 h, usually offline with a cached PIN verifier; replayed idempotently by command id (BR-SYN-011). Audited.",
+  "x-fr-ids": [
+    "FR-SYN-007",
+    "BR-SYN-011"
+  ],
+  "x-producer": "sync",
+  "x-consumers": [
+    "notifications",
+    "audit",
+    "realtime"
+  ],
+  "x-aggregate": "offline_extension",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "sync.offline.extended"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "extensionId",
+            "deviceId",
+            "previousMaxUntil",
+            "newMaxUntil",
+            "extendedByUserId",
+            "reasonCode",
+            "isOffline"
+          ],
+          "properties": {
+            "extensionId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "deviceId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "connectivityEpisodeId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "previousMaxUntil": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "newMaxUntil": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "extendedByUserId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "approvalId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "reasonCode": {
+              "type": "string"
+            },
+            "isOffline": {
+              "type": "boolean"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01936f60-0000-7000-8000-0000000000e1",
+      "type": "sync.offline.extended",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000011",
+      "aggregate": {
+        "type": "offline_extension",
+        "id": "01936f62-0000-7000-8000-0000000000b1",
+        "version": 1
+      },
+      "occurredAt": "2026-12-21T21:40:00Z",
+      "publishedAt": "2026-12-21T21:40:00.350Z",
+      "correlationId": "01936f60-0000-7000-8000-0000000000c1",
+      "causationId": "01936f52-1c00-7d10-8a11-0b0c0d0e0f10",
+      "actor": {
+        "kind": "USER",
+        "userId": "01936f4e-0000-7000-8000-000000000209",
+        "deviceId": "01936f4e-0000-7000-8000-000000000101",
+        "channel": "POS"
+      },
+      "payload": {
+        "extensionId": "01936f62-0000-7000-8000-0000000000b1",
+        "deviceId": "01936f4e-0000-7000-8000-000000000101",
+        "connectivityEpisodeId": "01936f62-0000-7000-8000-0000000000b0",
+        "previousMaxUntil": "2026-12-21T22:00:00Z",
+        "newMaxUntil": "2026-12-22T04:00:00Z",
+        "extendedByUserId": "01936f4e-0000-7000-8000-000000000209",
+        "approvalId": "01936f62-0000-7000-8000-0000000000b2",
+        "reasonCode": "ISP_OUTAGE",
+        "isOffline": true,
+        "isTraining": false
+      }
+    }
+  ]
+}

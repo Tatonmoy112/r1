@@ -1,0 +1,237 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/payments.payment.captured/v1",
+  "title": "Payment captured",
+  "description": "A payment was recorded on a check (cash, external card, manual MFS).",
+  "x-fr-ids": [
+    "FR-PAY-002",
+    "FR-PAY-003",
+    "FR-PAY-004",
+    "FR-PAY-007",
+    "FR-PAY-008",
+    "FR-RPT-004"
+  ],
+  "x-producer": "payments",
+  "x-consumers": [
+    "billing",
+    "cash",
+    "reporting",
+    "sync",
+    "realtime"
+  ],
+  "x-aggregate": "payment",
+  "x-realtime-rooms": [
+    "t:b",
+    "t:b:tbl"
+  ],
+  "x-replaces": "billing.payment.captured",
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "payments.payment.captured"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "paymentId",
+            "checkId",
+            "businessDayId",
+            "methodType",
+            "amount",
+            "status",
+            "connectivityMode",
+            "isVerificationRequired"
+          ],
+          "properties": {
+            "paymentId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "checkId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "businessDayId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "paymentMethodId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "methodType": {
+              "enum": [
+                "CASH",
+                "CARD_EXTERNAL",
+                "MFS_MANUAL",
+                "GATEWAY",
+                "OTHER"
+              ]
+            },
+            "provider": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "amount": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+            },
+            "status": {
+              "enum": [
+                "CAPTURED",
+                "VOIDED"
+              ]
+            },
+            "tendered": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "change": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tip": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "shiftId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "registerId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "splitPortion": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "no": {
+                      "type": "integer"
+                    },
+                    "count": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "connectivityMode": {
+              "enum": [
+                "ONLINE",
+                "LAN_ONLY",
+                "DEVICE_ONLY"
+              ]
+            },
+            "isVerificationRequired": {
+              "type": "boolean"
+            },
+            "providerTxnId": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events of a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a5b0-7e1c-7a00-8000-000000000152",
+      "type": "payments.payment.captured",
+      "version": 1,
+      "tenantId": "0193a5b0-0000-7000-8000-00000000000a",
+      "branchId": "0193a5b0-0000-7000-8000-0000000000b1",
+      "aggregate": {
+        "type": "payment",
+        "id": "0193a5b0-7e1c-7a00-8000-000000000151",
+        "version": 1
+      },
+      "occurredAt": "2026-12-21T08:15:00Z",
+      "publishedAt": "2026-12-21T08:15:01Z",
+      "correlationId": "0193a5b0-7e1c-7a00-8000-000000000153",
+      "causationId": "0193a5b0-7e1c-7a00-8000-000000000154",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "deviceId": "0193a5b0-0000-7000-8000-0000000000d1",
+        "channel": "POS"
+      },
+      "payload": {
+        "paymentId": "0193a5b0-7e1c-7a00-8000-000000000151",
+        "checkId": "0193a5b0-7e1c-7a00-8000-000000000155",
+        "businessDayId": "0193a5b0-7e1c-7a00-8000-000000000156",
+        "paymentMethodId": "0193a5b0-7e1c-7a00-8000-000000000157",
+        "methodType": "MFS_MANUAL",
+        "provider": "BKASH",
+        "amount": {
+          "amount": 50000,
+          "currency": "BDT"
+        },
+        "status": "CAPTURED",
+        "tendered": null,
+        "change": null,
+        "tip": null,
+        "shiftId": "0193a5b0-7e1c-7a00-8000-000000000158",
+        "registerId": "0193a5b0-7e1c-7a00-8000-000000000159",
+        "splitPortion": null,
+        "connectivityMode": "LAN_ONLY",
+        "isVerificationRequired": true,
+        "providerTxnId": "8N7A6B5C4D"
+      }
+    }
+  ]
+}

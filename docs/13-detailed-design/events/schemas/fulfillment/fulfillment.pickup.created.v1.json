@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/fulfillment.pickup.created/v1",
+  "title": "Pickup task created",
+  "description": "A takeaway or scheduled-pickup order was accepted (ordering.order.accepted) and joined the single pickup queue, whatever its channel (FR-TKW-001). Carries the token (unique per branch and business day, FR-TKW-002) and the promised time (FR-TKW-003). Customer data is the display name only. Producer: kit module.",
+  "x-fr-ids": [
+    "FR-TKW-001",
+    "FR-TKW-002",
+    "FR-TKW-003",
+    "FR-TKW-004"
+  ],
+  "x-producer": "kitchen",
+  "x-consumers": [
+    "realtime",
+    "sync"
+  ],
+  "x-aggregate": "pickup_task",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "fulfillment.pickup.created"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "pickupTaskId",
+            "orderId",
+            "orderNo",
+            "fulfillmentType",
+            "status",
+            "channel"
+          ],
+          "properties": {
+            "pickupTaskId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "orderId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "orderNo": {
+              "type": "string"
+            },
+            "pickupToken": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "fulfillmentType": {
+              "type": "string",
+              "enum": [
+                "TAKEAWAY",
+                "SCHEDULED_PICKUP"
+              ]
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "READY",
+                "COLLECTED",
+                "WRITTEN_OFF",
+                "CANCELLED"
+              ]
+            },
+            "channel": {
+              "type": "string",
+              "enum": [
+                "QR",
+                "KIOSK",
+                "POS",
+                "WAITER",
+                "ONLINE",
+                "PHONE",
+                "AGGREGATOR"
+              ]
+            },
+            "customerDisplayName": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "promisedAt": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "packingNote": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "paymentTiming": {
+              "type": "string",
+              "enum": [
+                "PREPAID_BEFORE_FIRE",
+                "PAY_ON_COLLECTION"
+              ]
+            },
+            "isTraining": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01937a40-0000-7000-8000-000000000016",
+      "type": "fulfillment.pickup.created",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000002",
+      "aggregate": {
+        "type": "pickup_task",
+        "id": "01937a30-7777-7000-8000-000000000701",
+        "version": 1
+      },
+      "occurredAt": "2027-01-10T13:20:05Z",
+      "publishedAt": "2027-01-10T13:20:05.350Z",
+      "correlationId": "01937a10-8888-7000-8000-000000000d01",
+      "causationId": "01937a10-7777-7000-8000-000000000b01",
+      "actor": {
+        "kind": "USER",
+        "userId": "01936f4e-0000-7000-8000-000000000501",
+        "deviceId": "01936f4e-0000-7000-8000-000000000101",
+        "channel": "POS"
+      },
+      "payload": {
+        "pickupTaskId": "01937a30-7777-7000-8000-000000000701",
+        "orderId": "01937a10-4444-7000-8000-000000000401",
+        "orderNo": "A-0152",
+        "pickupToken": "T-047",
+        "fulfillmentType": "TAKEAWAY",
+        "status": "PENDING",
+        "channel": "PHONE",
+        "customerDisplayName": "Rahim",
+        "promisedAt": "2027-01-10T13:45:00Z",
+        "packingNote": "separate sauces",
+        "paymentTiming": "PAY_ON_COLLECTION",
+        "isTraining": false
+      }
+    }
+  ]
+}

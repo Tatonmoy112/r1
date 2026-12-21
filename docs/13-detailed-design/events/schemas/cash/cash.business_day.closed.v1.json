@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/cash.business_day.closed/v1",
+  "title": "Business day closed",
+  "description": "The day is final (BR-RPT-002). New orders belong to the next day. Lists carried-over orders.",
+  "x-fr-ids": [
+    "FR-CSH-008",
+    "FR-RPT-001"
+  ],
+  "x-producer": "cash",
+  "x-consumers": [
+    "reporting",
+    "ordering",
+    "sync",
+    "notifications",
+    "realtime",
+    "catalog"
+  ],
+  "x-aggregate": "business_day",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "cash.business_day.closed"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "businessDayId",
+            "branchId",
+            "businessDate",
+            "status",
+            "carriedOverOrders"
+          ],
+          "properties": {
+            "businessDayId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "branchId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "businessDate": {
+              "type": "string",
+              "description": "YYYY-MM-DD"
+            },
+            "status": {
+              "enum": [
+                "OPEN",
+                "CLOSING",
+                "CLOSED"
+              ]
+            },
+            "isAutoClosed": {
+              "type": "boolean"
+            },
+            "carriedOverOrders": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "orderId",
+                  "kind"
+                ],
+                "properties": {
+                  "orderId": {
+                    "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                  },
+                  "kind": {
+                    "enum": [
+                      "AUTO_DINE_IN_SESSION",
+                      "MANUAL_TAKEAWAY",
+                      "MANUAL_OTHER"
+                    ]
+                  },
+                  "reasonCode": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events of a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a5b0-7e1c-7a00-8000-000000000014",
+      "type": "cash.business_day.closed",
+      "version": 1,
+      "tenantId": "0193a5b0-0000-7000-8000-00000000000a",
+      "branchId": "0193a5b0-0000-7000-8000-0000000000b1",
+      "aggregate": {
+        "type": "business_day",
+        "id": "0193a5b0-7e1c-7a00-8000-000000000013",
+        "version": 3
+      },
+      "occurredAt": "2026-12-21T08:15:00Z",
+      "publishedAt": "2026-12-21T08:15:01Z",
+      "correlationId": "0193a5b0-7e1c-7a00-8000-000000000015",
+      "causationId": "0193a5b0-7e1c-7a00-8000-000000000016",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "deviceId": "0193a5b0-0000-7000-8000-0000000000d1",
+        "channel": "POS"
+      },
+      "payload": {
+        "businessDayId": "0193a5b0-7e1c-7a00-8000-000000000013",
+        "branchId": "0193a5b0-0000-7000-8000-0000000000b1",
+        "businessDate": "2026-12-21",
+        "status": "CLOSED",
+        "isAutoClosed": false,
+        "carriedOverOrders": [
+          {
+            "orderId": "0193a5b0-7e1c-7a00-8000-000000000017",
+            "kind": "AUTO_DINE_IN_SESSION",
+            "reasonCode": null
+          }
+        ]
+      }
+    }
+  ]
+}

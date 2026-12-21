@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/org.device.paired/v1",
+  "title": "Device paired",
+  "description": "A device exchanged its pairing code and became ACTIVE; counts toward the device limit of its role mode.",
+  "x-fr-ids": [
+    "FR-ORG-007",
+    "FR-PLT-006"
+  ],
+  "x-producer": "org",
+  "x-consumers": [
+    "platform",
+    "sync",
+    "realtime"
+  ],
+  "x-aggregate": "device",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "org.device.paired"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "deviceId",
+            "branchId",
+            "roleMode",
+            "name"
+          ],
+          "properties": {
+            "deviceId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "branchId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "roleMode": {
+              "enum": [
+                "POS",
+                "WAITER",
+                "KDS",
+                "EXPO",
+                "ORDER_DISPLAY",
+                "KIOSK",
+                "EDGE_AGENT"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "appVersion": {
+              "type": "string"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-106f-7111-8111-000000000111",
+      "type": "org.device.paired",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": "0193a1b2-0002-7002-8002-000000000002",
+      "aggregate": {
+        "type": "device",
+        "id": "0193a1b2-11ff-7511-8511-000000000511",
+        "version": 2
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-132b-7811-8811-000000000811",
+      "causationId": "0193a1b2-138f-7911-8911-000000000911",
+      "actor": {
+        "kind": "DEVICE",
+        "userId": null,
+        "deviceId": "0193a1b2-0011-7011-8011-000000000011",
+        "channel": null
+      },
+      "payload": {
+        "deviceId": "0193a1b2-0011-7011-8011-000000000011",
+        "branchId": "0193a1b2-0002-7002-8002-000000000002",
+        "roleMode": "WAITER",
+        "name": "Waiter tablet 2",
+        "appVersion": "1.4.2"
+      }
+    }
+  ]
+}

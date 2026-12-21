@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/payments.payment.voided/v1",
+  "title": "Payment voided",
+  "description": "CAPTURED → VOIDED before invoice and shift close; the check balance is restored.",
+  "x-fr-ids": [
+    "FR-PAY-011",
+    "FR-RPT-004",
+    "FR-RPT-005"
+  ],
+  "x-producer": "payments",
+  "x-consumers": [
+    "billing",
+    "cash",
+    "reporting",
+    "audit",
+    "sync",
+    "realtime"
+  ],
+  "x-aggregate": "payment",
+  "x-realtime-rooms": [
+    "t:b",
+    "t:b:tbl"
+  ],
+  "x-replaces": "billing.payment.voided",
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "payments.payment.voided"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "paymentId",
+            "checkId",
+            "businessDayId",
+            "methodType",
+            "amount",
+            "status",
+            "reasonCode"
+          ],
+          "properties": {
+            "paymentId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "checkId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "businessDayId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "paymentMethodId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "methodType": {
+              "enum": [
+                "CASH",
+                "CARD_EXTERNAL",
+                "MFS_MANUAL",
+                "GATEWAY",
+                "OTHER"
+              ]
+            },
+            "provider": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "amount": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+            },
+            "status": {
+              "enum": [
+                "CAPTURED",
+                "VOIDED"
+              ]
+            },
+            "reasonCode": {
+              "type": "string"
+            },
+            "approvalId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "voidedByUserId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events of a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a5b0-7e1c-7a00-8000-000000000161",
+      "type": "payments.payment.voided",
+      "version": 1,
+      "tenantId": "0193a5b0-0000-7000-8000-00000000000a",
+      "branchId": "0193a5b0-0000-7000-8000-0000000000b1",
+      "aggregate": {
+        "type": "payment",
+        "id": "0193a5b0-7e1c-7a00-8000-000000000160",
+        "version": 2
+      },
+      "occurredAt": "2026-12-21T08:15:00Z",
+      "publishedAt": "2026-12-21T08:15:01Z",
+      "correlationId": "0193a5b0-7e1c-7a00-8000-000000000162",
+      "causationId": "0193a5b0-7e1c-7a00-8000-000000000163",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a5b0-0000-7000-8000-0000000000c1",
+        "deviceId": "0193a5b0-0000-7000-8000-0000000000d1",
+        "channel": "POS"
+      },
+      "payload": {
+        "paymentId": "0193a5b0-7e1c-7a00-8000-000000000160",
+        "checkId": "0193a5b0-7e1c-7a00-8000-000000000164",
+        "businessDayId": "0193a5b0-7e1c-7a00-8000-000000000165",
+        "paymentMethodId": "0193a5b0-7e1c-7a00-8000-000000000166",
+        "methodType": "MFS_MANUAL",
+        "provider": "BKASH",
+        "amount": {
+          "amount": 50000,
+          "currency": "BDT"
+        },
+        "status": "VOIDED",
+        "reasonCode": "WRONG_METHOD",
+        "approvalId": "0193a5b0-7e1c-7a00-8000-000000000167",
+        "voidedByUserId": "0193a5b0-0000-7000-8000-0000000000c1"
+      }
+    }
+  ]
+}

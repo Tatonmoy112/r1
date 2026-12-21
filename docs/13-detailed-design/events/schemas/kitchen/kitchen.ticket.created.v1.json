@@ -1,0 +1,420 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/kitchen.ticket.created/v1",
+  "title": "Kitchen ticket created at a station",
+  "description": "One ticket per (order, fireNo, station), created idempotently from ordering.item.fired (FR-KIT-011); the routing decision is frozen on each item (FR-KIT-001). Snapshot-style: the KDS renders it without a further read (FR-KIT-002). In LAN_ONLY the edge agent creates it (createdVia EDGE) and the cloud dedupes on replay. Kitchen queues a KOT print job for PRINT_ONLY / KDS_AND_PRINT stations (FR-KIT-006). Producer: kit module.",
+  "x-fr-ids": [
+    "FR-KIT-001",
+    "FR-KIT-002",
+    "FR-KIT-006",
+    "FR-KIT-007",
+    "FR-KIT-011",
+    "FR-KIT-015"
+  ],
+  "x-producer": "kitchen",
+  "x-consumers": [
+    "realtime",
+    "sync",
+    "reporting"
+  ],
+  "x-aggregate": "kitchen_ticket",
+  "x-realtime-rooms": [
+    "t:b:st",
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "kitchen.ticket.created"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "ticketId",
+            "orderId",
+            "stationId",
+            "fireNo",
+            "status",
+            "createdVia",
+            "priority",
+            "header",
+            "items",
+            "firedAt"
+          ],
+          "properties": {
+            "ticketId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "orderId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "stationId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "fireNo": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "NEW",
+                "IN_PROGRESS",
+                "DONE",
+                "RECALLED",
+                "CANCELLED"
+              ]
+            },
+            "stationTypeCode": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "createdVia": {
+              "type": "string",
+              "enum": [
+                "CLOUD",
+                "EDGE"
+              ]
+            },
+            "priority": {
+              "type": "string",
+              "enum": [
+                "NORMAL",
+                "RUSH"
+              ]
+            },
+            "header": {
+              "type": "object",
+              "required": [
+                "orderNo",
+                "channel",
+                "fulfillmentType"
+              ],
+              "properties": {
+                "orderNo": {
+                  "type": "string"
+                },
+                "pickupToken": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "tableLabel": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "channel": {
+                  "type": "string",
+                  "enum": [
+                    "QR",
+                    "KIOSK",
+                    "POS",
+                    "WAITER",
+                    "ONLINE",
+                    "PHONE",
+                    "AGGREGATOR"
+                  ]
+                },
+                "fulfillmentType": {
+                  "type": "string",
+                  "enum": [
+                    "DINE_IN",
+                    "TAKEAWAY",
+                    "SCHEDULED_PICKUP",
+                    "DELIVERY",
+                    "CURBSIDE",
+                    "ROOM_SERVICE"
+                  ]
+                },
+                "courseCode": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "guestCount": {
+                  "oneOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "promisedAt": {
+                  "oneOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "ticketItemId",
+                  "orderItemId",
+                  "quantity",
+                  "status",
+                  "display"
+                ],
+                "properties": {
+                  "ticketItemId": {
+                    "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                  },
+                  "orderItemId": {
+                    "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                  },
+                  "componentKey": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "FIRED",
+                      "PREPARING",
+                      "READY",
+                      "SERVED",
+                      "VOIDED"
+                    ]
+                  },
+                  "display": {
+                    "type": "object",
+                    "required": [
+                      "name"
+                    ],
+                    "properties": {
+                      "name": {
+                        "$ref": "https://schemas.r1.local/events/envelope#/$defs/I18nText"
+                      },
+                      "variantName": {
+                        "oneOf": [
+                          {
+                            "$ref": "https://schemas.r1.local/events/envelope#/$defs/I18nText"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "modifiers": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "https://schemas.r1.local/events/envelope#/$defs/I18nText"
+                        }
+                      },
+                      "note": {
+                        "oneOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "allergenCodes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "seatNo": {
+                        "oneOf": [
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "routingSource": {
+                    "type": "string",
+                    "enum": [
+                      "PRODUCT",
+                      "CATEGORY",
+                      "BRANCH_DEFAULT",
+                      "COMPONENT",
+                      "FALLBACK"
+                    ]
+                  },
+                  "isChange": {
+                    "type": "boolean"
+                  },
+                  "changeKind": {
+                    "enum": [
+                      "VOID",
+                      "CHANGE",
+                      null
+                    ]
+                  },
+                  "changeOfTicketItemId": {
+                    "oneOf": [
+                      {
+                        "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "isRemake": {
+                    "type": "boolean"
+                  },
+                  "requiresAck": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "minItems": 1
+            },
+            "firedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "isMonitored": {
+              "type": "boolean",
+              "description": "false = no active KDS and no printer (FR-KIT-001 AC-4)."
+            },
+            "isTraining": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01937a40-0000-7000-8000-000000000005",
+      "type": "kitchen.ticket.created",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000002",
+      "aggregate": {
+        "type": "kitchen_ticket",
+        "id": "01937a30-5555-7000-8000-000000000501",
+        "version": 1
+      },
+      "occurredAt": "2027-01-10T13:20:05Z",
+      "publishedAt": "2027-01-10T13:20:05.350Z",
+      "correlationId": "01937a10-8888-7000-8000-000000000d01",
+      "causationId": "01937a10-7777-7000-8000-000000000b01",
+      "actor": {
+        "kind": "SYSTEM"
+      },
+      "payload": {
+        "ticketId": "01937a30-5555-7000-8000-000000000501",
+        "orderId": "01937a10-4444-7000-8000-000000000401",
+        "stationId": "01936f4e-0000-7000-8000-000000000601",
+        "fireNo": 1,
+        "status": "NEW",
+        "stationTypeCode": "GRILL",
+        "createdVia": "CLOUD",
+        "priority": "NORMAL",
+        "header": {
+          "orderNo": "A-0147",
+          "pickupToken": null,
+          "tableLabel": "T05",
+          "channel": "QR",
+          "fulfillmentType": "DINE_IN",
+          "courseCode": "MAIN",
+          "guestCount": 4,
+          "promisedAt": null
+        },
+        "items": [
+          {
+            "ticketItemId": "01937a30-5555-7000-8000-000000000511",
+            "orderItemId": "01937a10-4444-7000-8000-000000000411",
+            "componentKey": null,
+            "quantity": 2,
+            "status": "FIRED",
+            "display": {
+              "name": {
+                "en": "Chicken Burger",
+                "bn": "চিকেন বার্গার"
+              },
+              "variantName": null,
+              "modifiers": [
+                {
+                  "en": "NO onion",
+                  "bn": "পেঁয়াজ ছাড়া"
+                },
+                {
+                  "en": "Extra cheese",
+                  "bn": "অতিরিক্ত চিজ"
+                }
+              ],
+              "note": "well done",
+              "allergenCodes": [
+                "GLUTEN",
+                "DAIRY"
+              ],
+              "seatNo": 2
+            },
+            "routingSource": "PRODUCT",
+            "isChange": false,
+            "changeKind": null,
+            "changeOfTicketItemId": null,
+            "isRemake": false,
+            "requiresAck": false
+          }
+        ],
+        "firedAt": "2027-01-10T13:20:04Z",
+        "isMonitored": true,
+        "isTraining": false
+      }
+    }
+  ]
+}

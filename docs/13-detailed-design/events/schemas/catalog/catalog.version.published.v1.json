@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/catalog.version.published/v1",
+  "title": "Catalog version published to a branch",
+  "description": "One event per branch that received a new catalog version (publish or rollback). In the same transaction prc rebuilt the branch pricing snapshot (pricing.snapshot.published follows). Devices download GET /api/v1/devices/catalog when contentSha256 differs from their cache; kitchen refreshes routing for new tickets only (live tickets keep their routing snapshot). Producer: cat module.",
+  "x-fr-ids": [
+    "FR-CAT-012",
+    "FR-CAT-001",
+    "FR-CAT-009",
+    "FR-KIT-001"
+  ],
+  "x-producer": "catalog",
+  "x-consumers": [
+    "sync",
+    "realtime",
+    "kitchen",
+    "ordering",
+    "reporting"
+  ],
+  "x-aggregate": "catalog_version",
+  "x-realtime-rooms": [
+    "t",
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "catalog.version.published"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "catalogVersionId",
+            "publicationId",
+            "versionNo",
+            "contentSha256",
+            "schemaVersion",
+            "isRollback"
+          ],
+          "properties": {
+            "catalogVersionId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "publicationId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "brandId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "versionNo": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "previousVersionId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "contentSha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "schemaVersion": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "isRollback": {
+              "type": "boolean"
+            },
+            "sourceVersionId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "effectiveAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "publishedByUserId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "isTraining": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01937a40-0000-7000-8000-000000000001",
+      "type": "catalog.version.published",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000002",
+      "aggregate": {
+        "type": "catalog_version",
+        "id": "01937900-0000-7000-8000-000000000901",
+        "version": 1
+      },
+      "occurredAt": "2027-01-10T04:00:02Z",
+      "publishedAt": "2027-01-10T04:00:02.350Z",
+      "correlationId": "01937a10-8888-7000-8000-000000000d01",
+      "causationId": "01937a10-7777-7000-8000-000000000b01",
+      "actor": {
+        "kind": "USER",
+        "userId": "01936f4e-0000-7000-8000-000000000502",
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "catalogVersionId": "01937900-0000-7000-8000-000000000901",
+        "publicationId": "01937900-0000-7000-8000-000000000911",
+        "brandId": "01936f4e-0000-7000-8000-000000000003",
+        "versionNo": 14,
+        "previousVersionId": "01937900-0000-7000-8000-000000000900",
+        "contentSha256": "9f2c4e1a7b3d5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8",
+        "schemaVersion": 1,
+        "isRollback": false,
+        "sourceVersionId": null,
+        "effectiveAt": "2027-01-10T04:00:00Z",
+        "publishedByUserId": "01936f4e-0000-7000-8000-000000000502",
+        "isTraining": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/audit.reason_code.changed/v1",
+  "title": "Reason code changed",
+  "description": "A reason code (including discount reasons) was created, changed or archived; devices refresh their pickers.",
+  "x-fr-ids": [
+    "FR-AUD-003",
+    "FR-PRC-008"
+  ],
+  "x-producer": "audit",
+  "x-consumers": [
+    "sync"
+  ],
+  "x-aggregate": "reason_code",
+  "x-realtime-rooms": [
+    "none"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "audit.reason_code.changed"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reasonCodeId",
+            "actionType",
+            "code",
+            "archived"
+          ],
+          "properties": {
+            "reasonCodeId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "actionType": {
+              "enum": [
+                "VOID_ITEM",
+                "VOID_ITEM_PREPARED",
+                "CANCEL_ORDER",
+                "REJECT_ORDER",
+                "REMAKE_COMP",
+                "DISCOUNT",
+                "SERVICE_CHARGE_WAIVE",
+                "PRICE_OVERRIDE",
+                "SCHEDULE_OVERRIDE",
+                "REFUND",
+                "PAYMENT_VOID",
+                "CHECK_VOID",
+                "NO_SALE",
+                "PAID_IN",
+                "PAID_OUT",
+                "SHIFT_VARIANCE",
+                "EARLY_HANDOVER",
+                "CHANNEL_CLOSURE",
+                "DEVICE_REVOKE",
+                "OFFLINE_EXTENSION",
+                "CONFLICT_RESOLUTION",
+                "SESSION_CANCEL",
+                "REPRINT",
+                "WRITE_OFF"
+              ]
+            },
+            "code": {
+              "type": "string"
+            },
+            "archived": {
+              "type": "boolean"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-1066-7102-8102-000000000102",
+      "type": "audit.reason_code.changed",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": null,
+      "aggregate": {
+        "type": "reason_code",
+        "id": "0193a1b2-11f6-7502-8502-000000000502",
+        "version": 2
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1322-7802-8802-000000000802",
+      "causationId": "0193a1b2-1386-7902-8902-000000000902",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "reasonCodeId": "0193a1b2-0031-7031-8031-000000000031",
+        "actionType": "VOID_ITEM",
+        "code": "GUEST_CHANGED_MIND",
+        "archived": false
+      }
+    }
+  ]
+}

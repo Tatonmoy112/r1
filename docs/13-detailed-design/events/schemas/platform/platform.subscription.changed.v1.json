@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/platform.subscription.changed/v1",
+  "title": "Subscription changed",
+  "description": "Plan, term or status of a subscription changed, including automatic TRIAL→PAST_DUE, GRACE and EXPIRED transitions by the scheduler (FR-PLT-004, FR-PLT-007).",
+  "x-fr-ids": [
+    "FR-PLT-004",
+    "FR-PLT-007"
+  ],
+  "x-producer": "platform",
+  "x-consumers": [
+    "platform",
+    "notifications"
+  ],
+  "x-aggregate": "subscription",
+  "x-realtime-rooms": [
+    "t"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "platform.subscription.changed"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "subscriptionId",
+            "planVersionId",
+            "status",
+            "previousStatus"
+          ],
+          "properties": {
+            "subscriptionId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "planVersionId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "term": {
+              "enum": [
+                "MONTHLY",
+                "ANNUAL"
+              ]
+            },
+            "status": {
+              "enum": [
+                "TRIAL",
+                "ACTIVE",
+                "PAST_DUE",
+                "GRACE",
+                "EXPIRED",
+                "CANCELLED"
+              ]
+            },
+            "previousStatus": {
+              "enum": [
+                "TRIAL",
+                "ACTIVE",
+                "PAST_DUE",
+                "GRACE",
+                "EXPIRED",
+                "CANCELLED",
+                null
+              ]
+            },
+            "graceEndsAt": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-1068-7104-8104-000000000104",
+      "type": "platform.subscription.changed",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": null,
+      "aggregate": {
+        "type": "subscription",
+        "id": "0193a1b2-11f8-7504-8504-000000000504",
+        "version": 2
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1324-7804-8804-000000000804",
+      "causationId": "0193a1b2-1388-7904-8904-000000000904",
+      "actor": {
+        "kind": "SYSTEM",
+        "userId": null,
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "subscriptionId": "0193a1b2-0005-7005-8005-000000000005",
+        "planVersionId": "0193a1b2-0004-7004-8004-000000000004",
+        "term": "MONTHLY",
+        "status": "GRACE",
+        "previousStatus": "PAST_DUE",
+        "graceEndsAt": "2027-01-22T08:00:00Z"
+      }
+    }
+  ]
+}

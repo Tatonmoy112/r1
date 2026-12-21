@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/sync.number_lease.allocated/v1",
+  "title": "Offline order-number block leased",
+  "description": "A block of display/kitchen order numbers was leased for a business day (cloud → agent or POS reserve, or an agent sub-lease replayed). Ordering's cloud counter skips leased ranges (BR-ORD-023). Never invoice numbers (BR-ORD-024).",
+  "x-fr-ids": [
+    "FR-SYN-006",
+    "FR-ORD-016",
+    "BR-SYN-009"
+  ],
+  "x-producer": "sync",
+  "x-consumers": [
+    "ordering"
+  ],
+  "x-aggregate": "number_lease",
+  "x-realtime-rooms": [
+    "none"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "sync.number_lease.allocated"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "leaseId",
+            "businessDayId",
+            "holderDeviceId",
+            "rangeStart",
+            "rangeEnd",
+            "displayPrefix"
+          ],
+          "properties": {
+            "leaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "businessDayId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "holderDeviceId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "parentLeaseId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "rangeStart": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "rangeEnd": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "displayPrefix": {
+              "type": "string",
+              "pattern": "^[A-Z0-9]{1,3}$"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01936f60-0000-7000-8000-0000000000e1",
+      "type": "sync.number_lease.allocated",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000011",
+      "aggregate": {
+        "type": "number_lease",
+        "id": "01936f64-0000-7000-8000-0000000000f1",
+        "version": 1
+      },
+      "occurredAt": "2026-12-21T05:00:02Z",
+      "publishedAt": "2026-12-21T05:00:02.350Z",
+      "correlationId": "01936f60-0000-7000-8000-0000000000c1",
+      "causationId": "01936f52-1c00-7d10-8a11-0b0c0d0e0f10",
+      "actor": {
+        "kind": "SYSTEM",
+        "userId": null,
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "leaseId": "01936f64-0000-7000-8000-0000000000f1",
+        "businessDayId": "01936f4e-0000-7000-8000-000000000301",
+        "holderDeviceId": "01936f4e-0000-7000-8000-000000000109",
+        "parentLeaseId": null,
+        "rangeStart": 5000,
+        "rangeEnd": 5999,
+        "displayPrefix": "A",
+        "isTraining": false
+      }
+    }
+  ]
+}

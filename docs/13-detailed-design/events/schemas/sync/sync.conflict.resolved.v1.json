@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/sync.conflict.resolved/v1",
+  "title": "Offline conflict case resolved or acknowledged",
+  "description": "A manager resolved (ACCEPTED, CORRECTED, MERGED, ESCALATED) or acknowledged (INFO only) a conflict case; audited. remainingOpen lets the day-close screen update without a refetch.",
+  "x-fr-ids": [
+    "FR-SYN-009",
+    "BR-SYN-019",
+    "FR-AUD-001"
+  ],
+  "x-producer": "sync",
+  "x-consumers": [
+    "notifications",
+    "realtime",
+    "cash"
+  ],
+  "x-aggregate": "conflict_case",
+  "x-realtime-rooms": [
+    "t:b"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "properties": {
+        "type": {
+          "const": "sync.conflict.resolved"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "conflictCaseId",
+            "kind",
+            "resolution",
+            "resolvedByUserId",
+            "resolvedAt",
+            "remainingOpen"
+          ],
+          "properties": {
+            "conflictCaseId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "kind": {
+              "enum": [
+                "AVAILABILITY_MISMATCH",
+                "PRICE_MISMATCH",
+                "CONCURRENT_EDIT",
+                "LIMIT_EXCEEDED",
+                "UNVERIFIED_PAYMENT",
+                "DUPLICATE_SUSPECT",
+                "REJECTED_COMMAND",
+                "REVOKED_ACTOR",
+                "SESSION_CONFLICT",
+                "NUMBER_COLLISION",
+                "SHIFT_RECONCILIATION"
+              ]
+            },
+            "resolution": {
+              "enum": [
+                "ACCEPTED",
+                "ACKNOWLEDGED",
+                "CORRECTED",
+                "MERGED",
+                "ESCALATED"
+              ]
+            },
+            "resolvedByUserId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "resolvedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "resolutionCommandId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "businessDayId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            },
+            "remainingOpen": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Open cases left for the branch business day."
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "01936f60-0000-7000-8000-0000000000e1",
+      "type": "sync.conflict.resolved",
+      "version": 1,
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000011",
+      "aggregate": {
+        "type": "conflict_case",
+        "id": "01936f61-0000-7000-8000-0000000000a1",
+        "version": 2
+      },
+      "occurredAt": "2026-12-21T14:02:10Z",
+      "publishedAt": "2026-12-21T14:02:10.350Z",
+      "correlationId": "01936f60-0000-7000-8000-0000000000c1",
+      "causationId": "01936f52-1c00-7d10-8a11-0b0c0d0e0f10",
+      "actor": {
+        "kind": "USER",
+        "userId": "01936f4e-0000-7000-8000-000000000209",
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "conflictCaseId": "01936f61-0000-7000-8000-0000000000a1",
+        "kind": "PRICE_MISMATCH",
+        "resolution": "ACCEPTED",
+        "resolvedByUserId": "01936f4e-0000-7000-8000-000000000209",
+        "resolvedAt": "2026-12-21T15:10:00Z",
+        "resolutionCommandId": null,
+        "businessDayId": "01936f4e-0000-7000-8000-000000000301",
+        "remainingOpen": 2,
+        "isTraining": false
+      }
+    }
+  ]
+}
