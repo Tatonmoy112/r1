@@ -17,9 +17,10 @@ export function loadFRs() {
     let cur = null;
     for (const line of read(path.join(dir, f)).split("\n")) {
       const h = line.match(/^### (FR-[A-Z]+-\d{3}) — (.+)$/);
-      if (h) { cur = { title: h[2].trim(), release: "", priority: "", acs: new Set(), file: f }; frs.set(h[1], cur); continue; }
+      if (h) { cur = { title: h[2].trim(), release: "", priority: "", acs: new Set(), file: f, text: "" }; frs.set(h[1], cur); continue; }
       if (line.startsWith("## ")) cur = null;
       if (!cur) continue;
+      cur.text += line + "\n";
       const r = line.match(/^`Release: (R[0-9][^·`]*?) · Priority: (P[0-9])/);
       if (r) { cur.release = r[1].trim(); cur.priority = r[2]; }
       const ac = line.match(/^ {2}- AC-(\d+)(?: \(CAND-\d+\))?:/);
@@ -103,4 +104,57 @@ export function writeMarker(file, name, body) {
   if (!re.test(txt)) throw new Error(`${rel(file)}: markers ${name} missing`);
   const next = txt.replace(re, `$1\n${body.trim()}\n$2`);
   if (next !== txt) fs.writeFileSync(file, next);
+}
+
+/** Test cases: { ids:Set, acCovered:Set("FR-X-nnn AC-n"), ecCovered:Set, byReq:Map(req → count) } */
+export function loadTCs() {
+  const dir = path.join(dd, "test-cases");
+  const out = { ids: new Set(), acCovered: new Set(), ecCovered: new Set(), byReq: new Map() };
+  if (!fs.existsSync(dir)) return out;
+  for (const f of fs.readdirSync(dir).filter((f) => /^TC-[A-Z]+\.md$/.test(f)))
+    for (const l of read(path.join(dir, f)).split("\n").filter((l) => l.startsWith("| TC-"))) {
+      const c = l.split("|").slice(1, -1).map((x) => x.trim());
+      out.ids.add(c[0]);
+      for (const part of (c[1] ?? "").split(";")) {
+        const m = part.trim().match(/^(N?FR-[A-Z0-9]+-\d{3})((?:\s+AC-\d+)*)/);
+        if (!m) continue;
+        out.byReq.set(m[1], (out.byReq.get(m[1]) ?? 0) + 1);
+        for (const a of m[2].match(/AC-\d+/g) ?? []) out.acCovered.add(`${m[1]} ${a}`);
+      }
+      for (const e of (c[2] ?? "").match(/EC-\d{3}/g) ?? []) out.ecCovered.add(e);
+    }
+  return out;
+}
+
+/** Expand an FR list cell like "FR-IAM-001..005, 007, 008; FR-SYN-001..012" into IDs. */
+export function expandIds(cell) {
+  const ids = [];
+  let prefix = null;
+  for (const m of cell.matchAll(/(N?FR-[A-Z0-9]+-)?(\d{3})(?:\s*(?:\.\.|–|-)\s*(\d{3}))?/g)) {
+    if (m[1]) prefix = m[1];
+    if (!prefix) continue;
+    const from = Number(m[2]), to = m[3] ? Number(m[3]) : from;
+    for (let n = from; n <= to; n++) ids.push(prefix + String(n).padStart(3, "0"));
+  }
+  return [...new Set(ids)];
+}
+
+/** WBS §2 features: [{ epic, feature, ids:[FR/NFR], size }] */
+export function loadWBSFeatures() {
+  const txt = read(path.join(docs, "12-project-management/wbs-and-mvp-backlog.md"));
+  const sec = txt.split(/^## 2\. /m)[1]?.split(/^## 3\. /m)[0] ?? "";
+  const out = [];
+  let epic = "";
+  for (const l of sec.split("\n").filter((l) => l.startsWith("| ") && !l.startsWith("| Epic") && !l.startsWith("|---"))) {
+    const c = l.split("|").slice(1, -1).map((x) => x.trim());
+    if (c[0]) epic = c[0].replaceAll("*", "");
+    out.push({ epic, feature: c[1], ids: expandIds(c[2] ?? ""), raw: c[2] ?? "", size: c[3] ?? "" });
+  }
+  return out;
+}
+
+/** Open questions that block R1: [{ id, text }] */
+export function loadOpenBlockingQs() {
+  const rows = tableRows(read(path.join(docs, "12-project-management/open-questions.md")), /^\| Q-\d{3} \|/);
+  return rows.filter((c) => c.length >= 8 && /^Y\b/.test(c[3]) && /^Open/.test(c[c.length - 1])).map((c) => ({ id: c[0], text: c.join(" ") }));
 }
