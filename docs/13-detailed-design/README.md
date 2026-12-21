@@ -6,7 +6,7 @@ Phase 2 turns Baseline v1.0 (APR-002) into **build-ready contracts** for R1. It 
 
 | Wave | Work packages | Approval | Status |
 |---|---|---|---|
-| **A — Core contracts** | D-02 [data model](data-model/README.md) · D-03 [API](api/api-guide.md) · D-04 [events](events/event-catalog.md) · D-05 [offline sync protocol](sync/offline-sync-protocol.md) | APR-007 | In progress |
+| **A — Core contracts** | D-02 [data model](data-model/README.md) · D-03 [API](api/api-guide.md) · D-04 [events](events/event-catalog.md) · D-05 [offline sync protocol](sync/offline-sync-protocol.md) | APR-007 | **Ready for approval** (pull request open) |
 | B — Experience & tests | D-06 UX flows, wireframes, HTML prototypes · D-07 design-system package · D-08 R1 test cases | APR-008 | Not started |
 | C — Operability & readiness | D-09 infra & CI/CD · D-10 hardware lab · D-11 threat model · pilot discovery kit · D-12 design baseline | APR-009 | Not started |
 
@@ -20,9 +20,19 @@ From `tools/doc-qa`: `npm ci`, then `npm run qa`. This runs:
 - the PostgreSQL DDL plus RLS tests in PGlite;
 - the OpenAPI build and Redocly lint;
 - JSON Schema compilation with example validation;
-- AsyncAPI validation.
+- AsyncAPI validation;
+- design coverage: every R1 FR is implemented by a table, operation, event or protocol section, or is listed under coverage exceptions; every operationId and event named in the design docs exists.
 
-`npm run gen` regenerates the [data dictionary](data-model/data-dictionary.md) and the traceability matrix.
+`npm run gen` regenerates the derived files: [data dictionary](data-model/data-dictionary.md), [RLS policies](data-model/rls-policies.md), [index plan](data-model/index-plan.md), `api/openapi.yaml` and the generated parts of the [API guide](api/api-guide.md) and [event catalog](events/event-catalog.md), [design coverage](design-coverage.md) and the *Design* column of the [traceability matrix](../12-project-management/traceability-matrix.md).
+
+## Wave A at a glance
+| Artefact | Size |
+|---|---|
+| Data model | 17 schemas, 175 tables (all tenant tables RLS-forced), 5 SQL test files |
+| API | 446 operations in 17 files, 232 context error codes |
+| Events | 154 event types (JSON Schema, each with a validated example) |
+| Offline sync | Protocol (13 sections, 10 sequence diagrams, 26-row conflict matrix), AsyncAPI for the edge agent, 20 sync operations |
+| Coverage | 217 / 217 R1 FRs (214 by artefacts, 3 UI-only exceptions) |
 
 ## Contents
 | Artefact | Purpose |
@@ -32,13 +42,16 @@ From `tools/doc-qa`: `npm ci`, then `npm run qa`. This runs:
 | [api/](api/api-guide.md) | OpenAPI 3.1 contract (`openapi.yaml` is generated from `openapi.root.yaml` + `paths/`), error catalog |
 | [events/](events/event-catalog.md) | Domain event envelope + per-event JSON Schemas, catalog of producers/consumers |
 | [sync/](sync/offline-sync-protocol.md) | Offline command envelope, replay/conflict protocol, edge-agent AsyncAPI |
+| [design-coverage](design-coverage.md) | Generated: R1 FR → tables, operations, events, protocol sections |
 
 ## Coverage exceptions
 R1 FRs that no data-model, API or event artefact implements, with the reason. A UI-only FR is covered in Wave B instead.
 
 | FR | Reason |
 |---|---|
-| — | *(filled at the end of Wave A)* |
+| FR-POS-009 | UI-only: keyboard shortcuts and touch layout of the POS app. Designed in Wave B (D-06 wireframes, D-07 design-system density). |
+| FR-WTR-012 | UI-only / NFR: the waiter app is an installable PWA (manifest, service worker, ADR-006). Designed in Wave B and D-09 build pipeline. |
+| FR-INT-003 | UI-only: keyboard-wedge barcode input is read by the POS app and looked up in the cached device catalog (`cat_getDeviceCatalog`, barcode field); no server operation is needed. |
 
 ## CR candidates found during Phase 2
 | # | Finding | Affected baseline items | Proposed change | Wave |
@@ -60,6 +73,14 @@ R1 FRs that no data-model, API or event artefact implements, with the reason. A 
 | CR-C15 | FR-CFG-009 document-template kinds lack CREDIT_NOTE (Mushak 6.7) and TEST print; FR-CFG lists theme as a setting but it is owned by the brand | FR-CFG-009, FR-CFG | Add the two kinds; state theme lives on `org.brand.theme` | A |
 | CR-C16 | Defaults the design had to propose (marked [Proposed] in the seed): order acceptance timeout 5 min, service-request escalation 120 s, ready escalation 3 min, cash rounding 0, SUPERVISOR/BRANCH_MANAGER discount limits 0 until set at onboarding, per-check maximum manual discount amount (new key), `retention.*` and `training.retention_days` (new keys) | FR-CFG-008, FR-PRC, NFR-AUD-001 | Confirm with the pilot client at onboarding (site survey); add the new keys to FR-CFG-008 | A |
 | CR-C17 | Conceptual names replaced physically: ORDER_NUMBER_RANGE → `syn.number_lease`; FR-KIT `round_no` → `fire_no`; R1 has no payment-to-check allocation (one payment pays one check; allocation and gateway tables are R2) | conceptual-erd, FR-KIT, FR-PAY | Update conceptual-erd and FR-KIT naming; note the R2 allocation | A |
+| CR-C18 | Further event renames to the owning-context prefix: `ordering.session.*`, `ordering.table.*`, `ordering.service_request.*` → `dining.*`; `kitchen.item.ready` → `kitchen.item.readied`; `kitchen.pickup.collected` → `fulfillment.pickup.collected`; `TenantCreated` → `platform.tenant.created`; `organization.table.cleaned` → `dining.table.state_changed` | realtime.md, state-machines, data-flow, FR prose | Update the baseline prose to the catalog names ([event-catalog §6](events/event-catalog.md#6-renames-from-the-baseline), generated from `x-replaces`) | A |
+| CR-C19 | Permissions the contract needs that the matrix lacks (the contract uses the nearest existing one for now): `dining.floor.view`, `dining.session.request_bill`, `cash.business_day.open`, `cash.movement.correct`, `billing.invoice_series.manage`, `billing.invoice_number.resolve`, `payments.refund.view`, `customers.data_request.manage`, `pricing.view`, `fulfillment.pickup.view`, `kitchen.print_queue.manage`, `platform.user.manage`, `platform.agent_release.manage` | permissions-matrix | Add them (with Sens/Reason/Ovr flags), then switch the operations to them | A |
+| CR-C20 | Error codes in FR acceptance criteria differ from the platform catalog: FR-ORD-002 AC-2 gives 409 for `IDEMPOTENCY_KEY_REUSED` (catalog: 422); FR-DIN-002 AC-4 says `FORBIDDEN` (catalog: `PERMISSION_DENIED`); FR-PLT-006 says `LIMIT_REACHED` where §7.1 implies `NOT_ENTITLED`; several ACs use un-prefixed codes (`CHANNEL_DISABLED`, `MODIFIER_REQUIRED`, `MENU_NOT_ACTIVE`, …) | FR-ORD-002, FR-DIN-002, FR-PLT-006, FR-ORD/QR ACs | Align ACs with the contract: 422; `PERMISSION_DENIED`; `LIMIT_REACHED` (403) = a numeric cap is reached, `NOT_ENTITLED` = the module is not in the plan; keep the existing un-prefixed codes as they are already unique | A |
+| CR-C21 | The platform error catalog (architecture-overview §7.1, 8 codes) is extended with `VALIDATION_FAILED`, `UNAUTHENTICATED`, `PERMISSION_DENIED`, `NOT_FOUND`, `RATE_LIMITED`, `SERVICE_UNAVAILABLE`, `INVALID_TRANSITION` | architecture-overview §7.1 | Add them to §7.1 ([api-guide §4.1](api/api-guide.md#41-platform-error-codes)) | A |
+| CR-C22 | Offline details: EC-063 says ordering continues past the offline limit, FR-SYN-007 AC-3 blocks new orders without a manager extension (design follows the FR); FR-SYN-002 lacks the 15 s timeout and 30 s hysteresis for returning online; EC-040 wants a REPRINT marker after a paper fault, BR-SYN-008 counts only explicit reprints; no requirement says the agent's TLS key is generated on the agent and never leaves it | EC-063, EC-040, FR-SYN-002, FR-SYN-007, BR-SYN-008, NFR-SEC | Align EC-063 to the FR; add the timings to FR-SYN-002; mark-but-not-count paper-fault reprints; add an NFR-SEC row for agent key custody ([sync protocol §13](sync/offline-sync-protocol.md)) | A |
+| CR-C23 | The realtime envelope in realtime.md §3 uses `entity`/`data`; the event envelope uses `aggregate`/`payload` | realtime.md §3 | Update realtime.md to the [envelope](events/envelope.schema.json) | A |
+| CR-C24 | QR and kitchen details: FR-QR-001's "revoke" is implemented as regenerating the table's QR token; new setting `kitchen.recall_window_minutes` (FR-KIT-004) and station `output_mode` (FR-KIT-006) were needed | FR-QR-001, FR-KIT-004, FR-KIT-006, FR-CFG-008 | Reword FR-QR-001; add the setting to FR-CFG-008 | A |
+| CR-C25 | An equal split is a split tender on one check; a guest who pays one portion gets a payment slip, the one invoice is issued when the check is fully paid | FR-BIL-002, FR-POS-006, Q-116, G-TAX | Confirm with the tax advisor at **G-TAX** that a per-portion slip without its own Mushak 6.3 is acceptable | A |
 
 Resolved in design (no CR needed):
 - **Purges of append-only data.** Training-data purge (FR-PLT-016) and retention purges use the audited `app_platform` purge path in `core.forbid_update_delete()` ([design-conventions §1.8](design-conventions.md)).
@@ -70,5 +91,12 @@ Resolved in design (no CR needed):
 - **Projections and training data.** `rpt.*` carry no `is_training` because training events are never projected (§1.8 clarified).
 - **Payment verification** of manual MFS / offline card payments is its own append-only record (`pay.payment_verification`), not a mutable flag. This is consistent with FR-PAY and needs no CR.
 - **Discount reason codes** use the single `aud.reason_code` list (kind DISCOUNT), not a second pricing list.
+- **Duplicate guest menu.** Two forks defined it; merged into one `cat_getGuestMenu` that works with a table token or a guest session.
+- **Shared headers.** `X-Approval-Token` and `X-Staff-Session` moved to `common.yaml`. The guest token is an HttpOnly cookie (FR-QR-005 AC-3), not a bearer header.
+- **Offline flags.** Aligned with offline-and-sync §3: item void and KDS bump are `device`, refund *request* is `lan`, refund execution and payment voids are `online-only`. The sync protocol now names only real operationIds; QA checks this.
+- **Event consumers.** Every consumer one context declared is listed on the producer's `x-consumers`, and only names from event-catalog §3 are allowed.
+- **Small DDL gaps** found by the API work: `org.dining_table.cleaning_since`, `org.station.output_mode`, print-job kind `DRAWER_KICK`, `ord.order.printed_order_no` (offline number collision), setting `kitchen.recall_window_minutes`.
+- **Actor kind.** The event envelope gained `PLATFORM_USER` to match `aud.audit_entry.actor_kind`.
+- **Read-only POST.** `prc_quote` is a safe POST (`x-safe`), so it needs no Idempotency-Key.
 
 Still open: Q-170 (PIN unique per branch). Salted PIN hashes cannot be uniqueness-checked by the database. A "yes" answer means name + PIN login, or a keyed index.
