@@ -1,0 +1,43 @@
+# Approval Log
+
+> Status: Baseline v1.0 · Lifecycle stage: 3 — Approve · Related: [delivery-lifecycle](delivery-lifecycle.md), [change-control](change-control.md), [open-questions](open-questions.md)
+
+This log is the **only valid record** that a lifecycle gate requiring approval (stage 3 Approve, release approval in stage 9, accepted risks in stage 7) has passed. An approval that is not recorded here did not happen. **[Proposed]**
+
+## 1. Log
+
+| ID | Item | Version | Date | Approver | Decision | Notes |
+|---|---|---|---|---|---|---|
+| APR-001 | Discovery plan and driving decisions D1–D4 (Bangladesh first; NestJS + PostgreSQL; cloud-first with offline POS/waiter/KDS; casual-dining pilot), restructured to the 10-stage delivery lifecycle | Plan v1 | 2026-12-21 | Product owner (user) | **Approved** | Approved in the planning session after the user asked for explicit alignment to Plan → Document → Approve → Execute → Test → Audit → Correct → Verify → Deploy → Maintain |
+| APR-002 | Discovery, requirements & architecture baseline (`docs/` v0.1 → Baseline v1.0), including answers to all 36 blocking R1 decisions and decisions on CAND-01..20 ([CR-001](change-control.md#3-cr-log)) | Baseline v1.0 | 2026-12-21 | Product owner (user) | **Approved — conditional** | The PO asked Claude to choose the best real-world answers and approved the resulting stage 3 plan. Answers recorded in the [open-questions](open-questions.md) answer log. Conditions: go-live gates APR-003..006 must be signed before the R1 pilot goes live ([delivery-lifecycle §2, stage 9](delivery-lifecycle.md)). ADRs 001–015 accepted with the baseline (ADR-015 conditional on G-LEGAL). |
+| APR-003 | Go-live gate **G-TAX**: tax and invoicing defaults (Q-007, Q-008, Q-112, Q-113, Q-114, Q-115, Q-116, Q-118, Q-155, Q-206, Q-251, Q-262) | Baseline v1.0 | — | Bangladesh VAT consultant + Product owner | **Pending** | Book during pilot discovery (weeks 1–2). Contradictions → CR. |
+| APR-004 | Go-live gate **G-LEGAL**: PDPO 2025, cross-border hosting, DPA, privacy notice (Q-351, ADR-015) | Baseline v1.0 | — | Legal counsel + Product owner | **Pending** | Required before R1 go-live and before any R2 customer-account feature. |
+| APR-005 | Go-live gate **G-SITE**: site survey and hardware (Q-003, Q-103, Q-180, Q-312, Q-353) | Baseline v1.0 | — | Tech lead + pilot client | **Pending** | Use [site-survey checklist](templates/site-survey-checklist.md). |
+| APR-006 | Go-live gate **G-ACCT**: report definitions and day close (Q-221, Q-404) | Baseline v1.0 | — | Accountant + Product owner | **Pending** | Checked during UAT (stage 8). |
+
+## 2. How to record an approval
+
+1. **Prepare** a review package: what is being approved (doc set, version, scope), what changed since the last approval, decisions needed, and the open questions/risks to accept.
+2. **Review:** the approver reviews it synchronously or asynchronously. Feedback becomes either a change to the Draft (back to stage 2) or a CR when it touches an already-approved baseline.
+3. **Record** one row per decision:
+   - **ID:** next `APR-nnn`. IDs are never reused.
+   - **Item:** exact scope, e.g. "R1 release scope", "FR-ORD-001..010 feature specs", "CR-004".
+   - **Version:** the document/baseline version approved.
+   - **Date:** absolute date (YYYY-MM-DD).
+   - **Approver:** role and name. For client approvals, the client's authorized representative.
+   - **Decision:** Approved · Approved with conditions · Changes requested · Rejected.
+   - **Notes:** conditions, accepted risks (R-IDs), answered questions (Q-IDs), CR IDs.
+4. **Apply:** on approval, bump the document status (e.g. Draft v0.3 → Baseline v1.0), tag the repository (`baseline-v1.0`) once version control is set up, and update the [traceability-matrix](traceability-matrix.md) status.
+
+## 3. What needs approval and by whom
+
+| Item | Approver | Lifecycle stage |
+|---|---|---|
+| Phase plans and phase baselines | Product owner | 1 → 3 |
+| Requirement baseline and changes (CR) | Product owner (+ client for client-visible scope) | 3 |
+| Architecture decisions (ADR acceptance) | Tech lead + architect; product owner informed (consulted if cost/scope impact) | 3 |
+| Feature specifications (Definition of Ready) | Tech lead + product owner | 3 |
+| Accepted risks / deferred findings | Product owner | 7 |
+| UAT acceptance | Client representative + product owner | 8 |
+| Release to pilot/production | Tech lead + product owner | 9 |
+| Emergency hotfix | Tech lead + product owner, recorded within 24 h | 3 (compressed) |

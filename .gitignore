@@ -1,0 +1,11 @@
+# separate repository (UI style reference, read-only)
+components-reference/
+# local tool state
+.claude/
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+node_modules/
+.env
+.env.*
