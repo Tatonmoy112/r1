@@ -8,6 +8,7 @@
     x-fr-ids: [FR-PLT-010]
     x-permission: public
     x-idempotent: false
+    x-audited: false
     responses:
       "200":
         description: Healthy
