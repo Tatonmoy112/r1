@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/iam.user.mfa_changed/v1",
+  "title": "Staff user MFA enrolled, reset or recovery codes changed",
+  "description": "Notifies the user (and the OWNER for resets) and feeds the security audit. Carries no seed, code or hash (FR-IAM-009, CR-007).",
+  "x-fr-ids": [
+    "FR-IAM-009"
+  ],
+  "x-producer": "iam",
+  "x-consumers": [
+    "notifications",
+    "audit"
+  ],
+  "x-aggregate": "app_user",
+  "x-realtime-rooms": [
+    "none"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "iam.user.mfa_changed"
+        },
+        "version": {
+          "const": 1
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "userId",
+            "change"
+          ],
+          "properties": {
+            "userId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "change": {
+              "type": "string",
+              "enum": [
+                "ENROLLED",
+                "RECOVERY_CODE_USED",
+                "RECOVERY_CODES_REGENERATED",
+                "RESET"
+              ]
+            },
+            "resetByUserId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid",
+              "description": "Set for RESET: the OWNER (or the platform user under an emergency support grant) who reset it."
+            },
+            "remainingRecoveryCodes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events from a branch in TRAINING mode; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a1b2-1068-7104-8104-000000000141",
+      "type": "iam.user.mfa_changed",
+      "version": 1,
+      "tenantId": "0193a1b2-0001-7001-8001-000000000001",
+      "branchId": null,
+      "aggregate": {
+        "type": "app_user",
+        "id": "0193a1b2-0003-7003-8003-000000000003",
+        "version": 3
+      },
+      "occurredAt": "2027-01-15T08:30:00Z",
+      "publishedAt": "2027-01-15T08:30:01Z",
+      "correlationId": "0193a1b2-1324-7804-8804-000000000841",
+      "causationId": "0193a1b2-1388-7904-8904-000000000941",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "userId": "0193a1b2-0003-7003-8003-000000000003",
+        "change": "ENROLLED",
+        "remainingRecoveryCodes": 10
+      }
+    }
+  ]
+}

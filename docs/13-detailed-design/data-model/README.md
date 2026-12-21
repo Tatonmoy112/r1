@@ -65,10 +65,10 @@ Test files run in a rolled-back transaction each. An expected failure only count
 ## Foundation (`core`)
 | Object | Purpose |
 |---|---|
-| Roles `app_runtime`, `app_platform` (BYPASSRLS), `app_readonly` | Least privilege; RLS applies to runtime and readonly |
+| Roles `app_runtime`, `app_platform` (BYPASSRLS), `app_readonly`, `app_migrator` | Least privilege; RLS applies to runtime, readonly and the migration owner `app_migrator` (no BYPASSRLS; FORCE RLS on tenant tables, so backfills set the tenant context; CR-007) |
 | `core.current_tenant()` / `core.current_branch()` | Tenant/branch context from `SET LOCAL app.tenant_id` / `app.branch_id`; fail-closed |
 | Domains `i18n_text`, `money_minor`, `currency_code`, `percent`, `channel`, `fulfillment_type` | Shared value types |
 | `core.touch_updated_at()`, `core.forbid_update_delete()`, `core.forbid_truncate()` | Triggers for `updated_at` and append-only tables (UPDATE/DELETE/TRUNCATE blocked; audited purge path only) |
 | `core.outbox_event`, `core.outbox_dead_letter` | Transactional outbox and dead letters (ADR-010, CAND-10) |
-| `core.idempotency_record` | Idempotency-Key store, ≥ 72 h (ADR-008, CAND-18) |
+| `core.idempotency_record` | Idempotency-Key store: ≥ 72 h for online keys, ≥ max offline + 7 days for sync command keys (ADR-008, BR-ORD-005, NFR-REL-002 v1.3) |
 | `core.consumer_inbox` | Processed-event ids per consumer, so at-least-once delivery has exactly-once effects (ADR-010, ADR-011); 30 days |

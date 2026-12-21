@@ -2,7 +2,7 @@
 
 > Status: Wave A approved (APR-007) · Wave B approved (APR-008) · Wave C approved (APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [roadmap](../12-project-management/roadmap-and-releases.md), [WBS §1](../12-project-management/wbs-and-mvp-backlog.md), [delivery-lifecycle](../12-project-management/delivery-lifecycle.md), [design-conventions](design-conventions.md)
 
-Phase 2 turns the baseline (v1.0, APR-002; v1.1 with CR-003; v1.2 with CR-005) into **build-ready contracts** for R1. It is delivered in three waves, each reviewed as one pull request and approved in the [approval-log](../12-project-management/approval-log.md):
+Phase 2 turns the baseline (v1.0, APR-002; v1.1 with CR-003; v1.2 with CR-005; v1.3 with CR-007) into **build-ready contracts** for R1. It is delivered in three waves, each reviewed as one pull request and approved in the [approval-log](../12-project-management/approval-log.md):
 
 | Wave | Work packages | Approval | Status |
 |---|---|---|---|
@@ -164,7 +164,7 @@ Noted, not a CR: TC-KIT-007-03 (auto-fire) depends on Q-200, still open. The QR 
 ### Wave C candidates (raised with APR-009)
 **Decision (2026-12-21, APR-009):** the product owner accepted all candidates CR-C36..C51 as proposed. They are applied to the baseline as **CR-007** (Baseline v1.3, see [change-control](../12-project-management/change-control.md#3-cr-log)).
 
-Found while writing the infrastructure design, hardware lab, pilot discovery kit and threat model.
+Found while writing the infrastructure design, hardware lab, pilot discovery kit and threat model. Applied with CR-007 (Baseline v1.3); the table keeps the original findings for the record.
 
 | # | Finding | Affected baseline items | Proposed change | Wave |
 |---|---|---|---|---|

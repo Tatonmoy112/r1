@@ -182,6 +182,13 @@ Each context declares its codes in `components/<ctx>.yaml` under `x-error-codes`
 | iam | `APPROVAL_TOKEN_INVALID` | 422 | The approval token is expired, already used, or bound to a different command. | FR-IAM-006 |
 | iam | `APPROVER_NOT_AUTHORIZED` | 403 | The approver does not hold the permission in scope, or the credential is wrong. | FR-IAM-006 |
 | iam | `SELF_APPROVAL_NOT_ALLOWED` | 422 | Approver = requester, and self-approval is not allowed for this role or tenant. | FR-IAM-006 |
+| iam | `PIN_TOO_SHORT_FOR_APPROVER` | 422 | A user who can approve sensitive actions needs a PIN of at least 6 digits (BR-IAM-019, CR-007). | FR-IAM-006, FR-IAM-002 |
+| iam | `PIN_CHANGE_REQUIRED` | 403 | The PIN was invalidated (its verifier was cached on a revoked device, BR-IAM-018, or the user became an approver with a short PIN); set a new PIN in the admin web or ask a manager to reset it. | FR-IAM-002, FR-ORG-009 |
+| iam | `MFA_ENROLMENT_REQUIRED` | 403 | The session is enrolment-only; an OWNER or ORG_ADMIN must enrol a TOTP factor before any other operation (FR-IAM-009 AC-2). | FR-IAM-009 |
+| iam | `MFA_CHALLENGE_EXPIRED` | 410 | The login challenge is older than 5 minutes, already used, or void after 5 wrong codes; sign in again. | FR-IAM-009 |
+| iam | `MFA_CODE_INVALID` | 422 | The TOTP code is wrong or already used in this 30-second step (enrolment confirmation, recovery-code regeneration). | FR-IAM-009 |
+| iam | `MFA_ALREADY_ENROLLED` | 409 | The user already has an active factor; reset or recover it before enrolling again. | FR-IAM-009 |
+| iam | `MFA_SELF_RESET_NOT_ALLOWED` | 422 | Nobody resets their own MFA; use a recovery code, or ask the OWNER (BR-IAM-020). | FR-IAM-009 |
 | intg | `EDGE_AGENT_REQUIRED` | 422 | The branch has no active edge agent; silent printing and drawer kicks always go through it (FR-INT-001 AC-5). | FR-INT-001, FR-INT-002 |
 | intg | `PRINTER_INACTIVE` | 422 | The printer is archived or inactive. | FR-INT-001 |
 | intg | `TEMPLATE_PAPER_MISMATCH` | 422 | The template's paper width does not match the printer (CR-C28). | FR-CFG-009 |
@@ -280,6 +287,7 @@ Each context declares its codes in `components/<ctx>.yaml` under `x-error-codes`
 | pay | `REFUND_APPROVER_LIMIT_EXCEEDED` | 403 | The amount is above the approver's refund limit (pilot: BRANCH_MANAGER ≤ ৳5,000) | FR-PAY-010 |
 | pay | `REFUND_INVALID_TRANSITION` | 409 | The refund is not in a state that allows this action | FR-PAY-010 |
 | pay | `REFUND_NO_OPEN_SHIFT` | 422 | A cash refund needs an OPEN shift on the device's register | FR-PAY-010 |
+| plt | `SUPPORT_STEP_UP_REQUIRED` | 403 | Entering a support grant needs an MFA verification of the platform session within the last 5 minutes (FR-PLT-011 AC-5, CR-007). | FR-PLT-011 |
 | plt | `SLUG_TAKEN` | 409 | The tenant slug is already used. | FR-PLT-001 |
 | plt | `TENANT_SUSPENDED` | 403 | The tenant is suspended: writes and customer ordering are rejected; reads and exports work. | FR-PLT-002 |
 | plt | `TENANT_INVALID_TRANSITION` | 409 | The tenant status does not allow this change (e.g. reactivating an ACTIVE tenant). | FR-PLT-002 |
@@ -326,6 +334,7 @@ Each context declares its codes in `components/<ctx>.yaml` under `x-error-codes`
 | syn | `LEASE_BUSINESS_DAY_NOT_OPEN` | 409 | Order-number leases are allocated only for an open business day of the branch | FR-SYN-006 |
 | syn | `LEASE_RANGE_UNAVAILABLE` | 409 | No free order-number block of the requested size remains for this branch and business day | FR-SYN-006, FR-ORD-016 |
 | syn | `LEASE_NOT_WITHIN_PARENT` | 422 | A sub-lease must lie inside the holder agent's active parent lease | FR-SYN-006, BR-SYN-009 |
+| syn | `LEASE_LIMIT_REACHED` | 429 | The device already holds 3 outstanding leases for this series (NFR-SEC-006, CR-007) | FR-SYN-006 |
 | syn | `LEASE_NOT_ACTIVE` | 409 | The lease is already EXHAUSTED or RELEASED | FR-SYN-006 |
 | syn | `SYNC_OFFLINE_EXTENSION_INVALID` | 422 | An offline extension must move the deadline forward by at most 24 hours from the previous deadline | FR-SYN-007, BR-SYN-011 |
 | syn | `CONFLICT_ALREADY_RESOLVED` | 409 | The conflict case is already RESOLVED | FR-SYN-009 |
@@ -354,7 +363,7 @@ Clients do not poll. State changes are pushed over Socket.IO rooms (`t:{tenant}:
 Generated from the contract by `tools/doc-qa/build-openapi.mjs`: one row per operation with method, path, operationId, permission and FRs.
 
 <!-- BEGIN GENERATED: operation-index -->
-Operations: **456**. Offline: `online-only`, `lan` (also via the edge agent in LAN_ONLY), `device` (also queued on the device in DEVICE_ONLY).
+Operations: **461**. Offline: `online-only`, `lan` (also via the edge agent in LAN_ONLY), `device` (also queued on the device in DEVICE_ONLY).
 
 | Method | Path | operationId | Permission | Idem. | Audited | Offline | FRs |
 |---|---|---|---|---|---|---|---|
@@ -519,12 +528,16 @@ Operations: **456**. Offline: `online-only`, `lan` (also via the edge agent in L
 | POST | `/api/v1/data-subject-requests/{requestId}:verify` | `cus_verifyDataSubjectRequest` | `customers.data_request.manage` | yes | yes | online-only | FR-CUS-008 |
 | POST | `/api/v1/approvals` | `iam_createApproval` | `authenticated` | yes | yes | device | FR-IAM-006, FR-AUD-003 |
 | POST | `/api/v1/auth/invitations:accept` | `iam_acceptInvitation` | `public` | yes | yes | online-only | FR-IAM-001, FR-IAM-013 |
-| POST | `/api/v1/auth/login` | `iam_login` | `public` | yes | yes | online-only | FR-IAM-001, FR-IAM-007 |
+| POST | `/api/v1/auth/login` | `iam_login` | `public` | yes | yes | online-only | FR-IAM-001, FR-IAM-007, FR-IAM-009 |
 | POST | `/api/v1/auth/logout` | `iam_logout` | `authenticated` | yes | yes | online-only | FR-IAM-008 |
+| POST | `/api/v1/auth/mfa:verify` | `iam_verifyLoginMfa` | `public` | yes | yes | online-only | FR-IAM-009, FR-IAM-007 |
+| POST | `/api/v1/auth/mfa/recovery-codes:regenerate` | `iam_regenerateMfaRecoveryCodes` | `authenticated` | yes | yes | online-only | FR-IAM-009 |
+| POST | `/api/v1/auth/mfa/totp:confirm` | `iam_confirmMfaEnrolment` | `authenticated` | yes | yes | online-only | FR-IAM-009 |
+| POST | `/api/v1/auth/mfa/totp:start` | `iam_startMfaEnrolment` | `authenticated` | yes | yes | online-only | FR-IAM-009 |
 | POST | `/api/v1/auth/password-resets` | `iam_requestPasswordReset` | `public` | yes | yes | online-only | FR-IAM-007 |
 | POST | `/api/v1/auth/password-resets:complete` | `iam_completePasswordReset` | `public` | yes | yes | online-only | FR-IAM-007 |
 | POST | `/api/v1/auth/password:change` | `iam_changePassword` | `authenticated` | yes | yes | online-only | FR-IAM-007 |
-| PUT | `/api/v1/auth/pin` | `iam_setOwnPin` | `authenticated` | yes | yes | online-only | FR-IAM-002 |
+| PUT | `/api/v1/auth/pin` | `iam_setOwnPin` | `authenticated` | yes | yes | online-only | FR-IAM-002, FR-IAM-006 |
 | GET | `/api/v1/auth/session` | `iam_getSession` | `authenticated` | no | no |  | FR-IAM-005, FR-IAM-004, FR-IAM-008 |
 | GET | `/api/v1/auth/sessions` | `iam_listMySessions` | `authenticated` | no | no |  | FR-IAM-008 |
 | POST | `/api/v1/auth/sessions:revokeAll` | `iam_signOutEverywhere` | `authenticated` | yes | yes | online-only | FR-IAM-008 |
@@ -549,7 +562,8 @@ Operations: **456**. Offline: `online-only`, `lan` (also via the edge agent in L
 | POST | `/api/v1/users/{userId}:reactivate` | `iam_reactivateUser` | `iam.user.manage` | yes | yes | online-only | FR-IAM-013 |
 | PUT | `/api/v1/users/{userId}/branches` | `iam_setUserBranches` | `iam.user.manage` | yes | yes | online-only | FR-IAM-013 |
 | POST | `/api/v1/users/{userId}/invitations` | `iam_sendInvitation` | `iam.user.manage` | yes | yes | online-only | FR-IAM-013, FR-IAM-001 |
-| POST | `/api/v1/users/{userId}/pin:reset` | `iam_resetPin` | `iam.user.reset_pin` | yes | yes | online-only | FR-IAM-002, FR-IAM-013 |
+| POST | `/api/v1/users/{userId}/mfa:reset` | `iam_resetUserMfa` | `iam.user.reset_mfa` | yes | yes | online-only | FR-IAM-009 |
+| POST | `/api/v1/users/{userId}/pin:reset` | `iam_resetPin` | `iam.user.reset_pin` | yes | yes | online-only | FR-IAM-002, FR-IAM-013, FR-IAM-006 |
 | GET | `/api/v1/users/{userId}/role-assignments` | `iam_listRoleAssignments` | `iam.role.assign` | no | yes |  | FR-IAM-004 |
 | POST | `/api/v1/users/{userId}/role-assignments` | `iam_assignRole` | `iam.role.assign` | yes | yes | online-only | FR-IAM-004 |
 | GET | `/api/v1/users/{userId}/sessions` | `iam_listUserSessions` | `iam.session.revoke` | no | yes |  | FR-IAM-008 |

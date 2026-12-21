@@ -1,6 +1,6 @@
 # Template — Branch Site Survey & Hardware Checklist (G-SITE)
 
-> Status: Baseline v1.0 · Lifecycle stage: 9 — Deploy (prerequisite) · Related: [delivery-lifecycle](../delivery-lifecycle.md) (go-live gate G-SITE), [integrations-and-hardware](../../07-architecture/integrations-and-hardware.md), [offline-and-sync](../../07-architecture/offline-and-sync.md), [ADR-007](../../11-adr/ADR-007-offline-edge-agent.md), [release-checklist](release-checklist.md)
+> Status: Baseline v1.3 · Lifecycle stage: 9 — Deploy (prerequisite) · Related: [delivery-lifecycle](../delivery-lifecycle.md) (go-live gate G-SITE), [integrations-and-hardware](../../07-architecture/integrations-and-hardware.md), [offline-and-sync](../../07-architecture/offline-and-sync.md), [ADR-007](../../11-adr/ADR-007-offline-edge-agent.md), [release-checklist](release-checklist.md)
 
 Use this checklist once per branch, during pilot discovery ([Confirmed Q-109]) and again at installation. A branch goes live only when every **Required** line is ticked; the signed checklist is the evidence for **G-SITE** (APR-005 for the R1 pilot). Values come from the stage 3 decisions ([open-questions](../open-questions.md) answer log).
 
@@ -38,6 +38,7 @@ A material difference from the reference → raise a change request (R-506).
 | C1 | One flat staff subnet for POS, waiter, KDS, printers and edge agent | Yes | ☐ |
 | C2 | Client (AP) isolation **off** on the staff SSID | Yes | ☐ |
 | C3 | Separate guest Wi-Fi, isolated from the staff subnet | Yes | ☐ |
+| C3a | **Tested from guest Wi-Fi:** no staff host reachable; a raw print and a drawer-kick sequence to the printer address do nothing; the agent port is unreachable (NFR-SEC-007, TC-NFR-SEC-007-54; G-SITE condition, CR-007) | Yes | ☐ |
 | C4 | DHCP reservations for the edge agent and every printer | Yes | ☐ |
 | C5 | Router resolves `<agent-id>.edge.<platform-domain>` to the agent's LAN IP (no DNS-rebinding block); otherwise exception configured (R-504) | Yes | ☐ |
 | C6 | Staff Wi-Fi coverage at every table, kitchen station and counter (signal ≥ −67 dBm) | Yes | ☐ |
@@ -61,6 +62,7 @@ A material difference from the reference → raise a change request (R-506).
 | E2 | Bangla receipt and KOT test print legible (raster via edge agent, NFR-L10N-003) | Yes | ☐ |
 | E3 | Cash drawer opens via the receipt printer (RJ11 kick) | Yes | ☐ |
 | E4 | Kitchen printers placed away from direct heat and grease | Recommended | ☐ |
+| E5 | Each kitchen printer sustains 30 KOTs per minute and fire → printed KOT ≤ 5 s p95 at the expected peak (NFR-SCAL-002, NFR-PERF-003; CR-007) | Yes | ☐ |
 
 ## F. Edge agent appliance ([Confirmed Q-353 · G-SITE], [Confirmed Q-201])
 
@@ -80,3 +82,9 @@ A material difference from the reference → raise a change request (R-506).
 | Pilot client representative | | | |
 
 Record the result as the G-SITE entry in the [approval-log](../approval-log.md).
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.3 | 2026-12-21 | CR-C36/C37 printer throughput and fire-to-print rows (E5); CR-C49 guest Wi-Fi isolation test (C3a) | CR-007 / APR-009 |

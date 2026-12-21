@@ -1,6 +1,6 @@
 # Permissions Matrix
 
-> Status: Baseline v1.2 · Lifecycle stage: 2 — Document · Related: [catalog](README.md) · [FR-IAM](functional/FR-IAM.md) · [stakeholders-and-roles](../03-business-domain/stakeholders-and-roles.md) · [security-architecture](../07-architecture/security-architecture.md) · [ADR-012](../11-adr/ADR-012-authentication-devices-pin.md)
+> Status: Baseline v1.3 · Lifecycle stage: 2 — Document · Related: [catalog](README.md) · [FR-IAM](functional/FR-IAM.md) · [stakeholders-and-roles](../03-business-domain/stakeholders-and-roles.md) · [security-architecture](../07-architecture/security-architecture.md) · [ADR-012](../11-adr/ADR-012-authentication-devices-pin.md)
 
 ## 1. Principles [Proposed]
 
@@ -48,6 +48,7 @@ Legend: **Sens** = sensitive (audited with before/after) · **Reason** = reason 
 | `iam.role.manage` | Create and edit roles and permissions | Y | Y | N |
 | `iam.role.assign` | Assign roles and scopes to users | Y | Y | N |
 | `iam.session.revoke` | Revoke user or device sessions | Y | Y | N |
+| `iam.user.reset_mfa` | Reset another user's MFA (lost authenticator); never one's own (FR-IAM-009, CR-007) | Y | Y | N |
 | `iam.override.grant` | Act as an approver for overrides (implicit for holders of the target permission) | Y | — | — |
 
 ### 2.4 Configuration (CFG)
@@ -307,6 +308,7 @@ Reason codes are always required for these actions (OSC-08). An OWNER may raise 
 - **Q-227 (+ Q-208, Q-211, Q-164) — Answered 2026-12-21:** pilot default limits as in §3.1.
 - **Q-228 — Answered 2026-12-21:** waiters request discounts only.
 - **Q-210 — Answered 2026-12-21:** waiter payment capture is config-off by default.
+- **CR-007 (CR-C51), decided 2026-12-21 with APR-009:** `iam.user.reset_mfa` is added; only OWNER holds it by default (OWNER holds every TENANT-realm R1 permission).
 - **Q-104 — Answered 2026-12-21:** owner/manager self-approval allowed by default, audited and flagged (SoD-1 exception).
 
 ## Change history
@@ -315,3 +317,4 @@ Reason codes are always required for these actions (OSC-08). An OWNER may raise 
 |---|---|---|---|
 | v1.1 | 2026-12-21 | CR-C12/C19 16 permissions added; catalog.publish and export grants decided | CR-003 / APR-007 |
 | v1.2 | 2026-12-21 | CR-C28 `billing.check.write_off`; CR-C35 PACKER collect | CR-005 / APR-008 |
+| v1.3 | 2026-12-21 | CR-C51 `iam.user.reset_mfa` | CR-007 / APR-009 |

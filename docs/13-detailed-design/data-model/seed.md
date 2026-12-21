@@ -11,9 +11,9 @@ It does **not** seed tenants, users, plans or prices. Plans wait for Q-168; tena
 | Table | Rows | Source |
 |---|---|---|
 | `plt.feature` | 30: 7 CHANNEL, 13 MODULE, 10 LIMIT | FR-CFG-004/005, FR-PLT-004, ADR-013 |
-| `iam.permission` | 145 R1 permissions: 136 TENANT realm, 9 PLATFORM realm (14 added by CR-003, `billing.check.write_off` by CR-005) | permissions-matrix §2.1–2.9 and the R1 rows of §2.10 |
+| `iam.permission` | 146 R1 permissions: 137 TENANT realm, 9 PLATFORM realm (14 added by CR-003, `billing.check.write_off` by CR-005, `iam.user.reset_mfa` by CR-007) | permissions-matrix §2.1–2.9 and the R1 rows of §2.10 |
 | `iam.role_template` | 15 | permissions-matrix §3 |
-| `iam.role_template_permission` | 508 grants | permissions-matrix §3; owning FRs where finer |
+| `iam.role_template_permission` | 509 grants | permissions-matrix §3; owning FRs where finer |
 | `cfg.setting_definition` | 74 keys (4 added by CR-005, CR-C27) | FR-CFG-008 and every other key named in the baseline (§4) |
 | `cfg.business_template` | 1: CASUAL_DINING v1, PUBLISHED | FR-CFG-010 AC-1, Q-227 pilot defaults |
 | `ntf.notification_type` | 19 | FR-NTF-001 and the producer FRs |
@@ -22,7 +22,7 @@ It does **not** seed tenants, users, plans or prices. Plans wait for Q-168; tena
 
 | Role | Grants | Role | Grants | Role | Grants |
 |---|---|---|---|---|---|
-| OWNER | 133 | HOST | 6 | EXPO | 7 |
+| OWNER | 134 | HOST | 6 | EXPO | 7 |
 | ORG_ADMIN | 56 | KITCHEN_MANAGER | 9 | PACKER | 4 |
 | BRANCH_MANAGER | 107 | KITCHEN_STAFF | 5 | ACCOUNTANT | 16 |
 | SUPERVISOR | 71 | BARTENDER | 3 | AUDITOR | 21 |
@@ -59,6 +59,7 @@ The seed can be re-run: every insert is `ON CONFLICT DO NOTHING`. Changing a see
   This keeps the owner's grant list complete when R1 permissions are added.
 - **PACKER** holds `fulfillment.pickup.collect`, so a packer can hand over a takeaway order (CR-005, CR-C35; permissions-matrix §3).
 - **`billing.check.write_off`** (CR-005, CR-C28) goes to BRANCH_MANAGER; OWNER holds it as a TENANT-realm R1 permission.
+- **`iam.user.reset_mfa`** (CR-007, CR-C51) is held by OWNER only (as a TENANT-realm R1 permission).
 - **No PLATFORM-realm permission is in any tenant template.** A seed check verifies it. Platform roles (SUPPORT_L1/L2, PLATFORM_ADMIN, …) map to permissions in code (`plt.platform_user.platform_role`), so there is no seeded platform role mapping (CR-003; recorded in permissions-matrix §3).
 - **Where the matrix and an owning FR differ**, the stricter source is used, as listed in §6.
 - **Limits are not permissions.** Discount, refund and paid-out limits are `ROLE_MAP` settings (cfg §4).

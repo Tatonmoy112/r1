@@ -1,6 +1,6 @@
 # Roadmap & Releases
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [scope-and-mvp](../01-overview/scope-and-mvp.md), [requirements catalog](../04-requirements/README.md), [wbs-and-mvp-backlog](wbs-and-mvp-backlog.md), [delivery-lifecycle](delivery-lifecycle.md), [risk-register](risk-register.md)
+> Status: Baseline v1.3 · Lifecycle stage: 2 — Document · Related: [scope-and-mvp](../01-overview/scope-and-mvp.md), [requirements catalog](../04-requirements/README.md), [wbs-and-mvp-backlog](wbs-and-mvp-backlog.md), [delivery-lifecycle](delivery-lifecycle.md), [risk-register](risk-register.md)
 
 ## 1. Principles
 
@@ -31,7 +31,7 @@ FR IDs are from the [requirements catalog](../04-requirements/README.md); the ca
 
 | Area | Included |
 |---|---|
-| Platform & foundation | FR-PLT-001..007, 011, 012, 016; FR-ORG-001..010; FR-IAM-001..008, 011..013; FR-CFG-001..011, 013, 014; FR-AUD-001..003, 005, 006 |
+| Platform & foundation | FR-PLT-001..007, 011, 012, 016; FR-ORG-001..010; FR-IAM-001..009, 011..013; FR-CFG-001..011, 013, 014; FR-AUD-001..003, 005, 006 |
 | Catalog & pricing | FR-CAT-001..005, 008..010, 012, 016; FR-PRC-001, 003..006, 008, 011..014 |
 | Ordering & dining | FR-ORD-001..017, 019..024, 026; FR-DIN-001..009 |
 | Kitchen & takeaway | FR-KIT-001..007, 009..012, 015; FR-TKW-001..004, 006, 008 |
@@ -56,7 +56,7 @@ FR IDs are from the [requirements catalog](../04-requirements/README.md); the ca
 - FR-ORD-018
 - FR-DIN-012
 - FR-CFG-012
-- FR-IAM-009, 010
+- FR-IAM-010 (FR-IAM-009 moved to R1 by CR-007; SMS fallback for MFA stays R2)
 - FR-EMP-001, 002, 004
 - FR-INT-004..007, 013, 015
 - FR-NTF-002..004, 006
@@ -160,3 +160,9 @@ gantt
 | [Open Q-406] | How long must the pilot run without S1/S2 incidents before R1 counts as complete and R2 rollout to more clients can begin? (Proposal: 4 consecutive trading weeks.) |
 | [Open Q-407] | What team size and composition are actually available? The timeline in §5 depends on it. |
 | [Assumption R-404] | The pilot client's hardware (printers, tablets, network) is procured and installed before Phase 5; procurement lead time could delay go-live. |
+
+## Change history
+
+| Version | Date | Change | Ref |
+|---|---|---|---|
+| v1.3 | 2026-12-21 | CR-C51 FR-IAM-009 (owner and org-admin MFA) moved from R2 to R1 | CR-007 / APR-009 |

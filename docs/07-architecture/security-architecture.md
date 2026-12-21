@@ -1,6 +1,6 @@
 # Security Architecture
 
-> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [ADR-003](../11-adr/ADR-003-postgresql-multitenancy-rls.md), [ADR-012](../11-adr/ADR-012-authentication-devices-pin.md), [multi-tenancy-and-config](multi-tenancy-and-config.md), [offline-and-sync](offline-and-sync.md), [integrations-and-hardware](integrations-and-hardware.md), [permissions-matrix](../04-requirements/permissions-matrix.md), [non-functional](../04-requirements/non-functional.md), [components-reference-analysis](../02-analysis/components-reference-analysis.md)
+> Status: Baseline v1.3 · Lifecycle stage: 2 — Document · Related: [ADR-003](../11-adr/ADR-003-postgresql-multitenancy-rls.md), [ADR-012](../11-adr/ADR-012-authentication-devices-pin.md), [multi-tenancy-and-config](multi-tenancy-and-config.md), [offline-and-sync](offline-and-sync.md), [integrations-and-hardware](integrations-and-hardware.md), [permissions-matrix](../04-requirements/permissions-matrix.md), [non-functional](../04-requirements/non-functional.md), [components-reference-analysis](../02-analysis/components-reference-analysis.md)
 
 All content is **[Proposed]**. Security is designed in from stage 2, not added at audit (stage 6).
 
@@ -66,7 +66,7 @@ flowchart LR
 
 | Principal | Flow | Credential storage | Lifetime |
 |---|---|---|---|
-| **Admin / back-office user** | Email or phone + password → server session. Optional/mandatory MFA (TOTP) by role (FR-IAM-009). | **HttpOnly, Secure, SameSite=Lax** session cookie (opaque ID; server-side session in Redis/DB). **CSRF token** for unsafe methods (double submit), compatible with the reference client's `X-CSRF-Token` header | Idle 30 min, absolute 12 h [Proposed] |
+| **Admin / back-office user** | Email or phone + password → server session. MFA (TOTP + recovery codes) mandatory for OWNER and ORG_ADMIN from R1, optional for other roles (FR-IAM-009, CR-007). | **HttpOnly, Secure, SameSite=Lax** session cookie (opaque ID; server-side session in Redis/DB). **CSRF token** for unsafe methods (double submit), compatible with the reference client's `X-CSRF-Token` header | Idle 30 min, absolute 12 h [Proposed] |
 | **Platform user** | Separate login realm + **mandatory MFA** | Separate cookie name/domain | Idle 15 min |
 | **Device** | Admin creates device → one-time **pairing code** (8 chars, 15 min TTL, BR-ORG-008) → device exchanges code + generated device key pair → receives **device token** (opaque, hashed server-side) bound to device ID, tenant and branch | Token in device storage. Public key registered for command signing. Pairing also grants Chrome's **Local Network Access** permission for the agent's LAN host [Confirmed Q-357]. Managed devices must have OS disk encryption on (Android FBE, BitLocker) [Confirmed Q-159]. | Rotated every 30 days and on demand; revocable instantly; revocation wipes the local store on next connection |
 | **Staff on shared device** | Staff enters a **PIN** (4–6 digits; ≥ 6 for managers [Proposed]) on a paired device → short **staff session** layered on the device token | PIN stored as argon2id hash server-side; offline verifier cached per [offline-and-sync](offline-and-sync.md#10-security-of-offline-data) | Auto-lock after inactivity (configurable, default 2 min on POS) |
@@ -180,10 +180,11 @@ Target verification level: **OWASP ASVS Level 2** for API and admin, with Level 
 ## 13. Open items
 
 - **[Open Q-309]** Is break-glass support access (without prior tenant approval, notified afterwards) acceptable for P1 incidents during service hours?
-- **[Open Q-310]** Which roles must use MFA at pilot (owner only, or also branch managers)?
+- **Q-310 — Answered 2026-12-21 (CR-007):** OWNER and ORG_ADMIN must use TOTP MFA from R1 (FR-IAM-009); other admin users may enrol; no SMS fallback in R1 (Q-171).
 
 ## Change history
 
 | Version | Date | Change | CR / APR |
 |---|---|---|---|
 | v1.1 | 2026-12-21 | CR-C01 pairing code 15 min; CR-C07 QR guest token 30 min idle | CR-003 / APR-007 |
+| v1.3 | 2026-12-21 | CR-C51 Q-310 answered: owner and org-admin MFA in R1 | CR-007 / APR-009 |

@@ -1,6 +1,6 @@
 # Operational Workflows (Day in the Life)
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [business-models](business-models.md), [channel-fulfillment-matrix](channel-fulfillment-matrix.md), [05-workflows](../05-workflows/README.md), [non-functional](../04-requirements/non-functional.md), [FR-CSH](../04-requirements/functional/FR-CSH.md)
+> Status: Baseline v1.3 · Lifecycle stage: 2 — Document · Related: [business-models](business-models.md), [channel-fulfillment-matrix](channel-fulfillment-matrix.md), [05-workflows](../05-workflows/README.md), [non-functional](../04-requirements/non-functional.md), [FR-CSH](../04-requirements/functional/FR-CSH.md)
 
 This document describes **how restaurants actually operate** across a trading day. It identifies today's pain points and defines **measurable operational success criteria**. The system-level sequence diagrams are in [05-workflows](../05-workflows/README.md). Descriptions of current practice are **[Assumption R-103]** until validated by pilot discovery interviews, scheduled for weeks 1–2 after baseline approval **[Confirmed Q-109]**.
 
@@ -100,6 +100,15 @@ Session opened/closed · order submitted/accepted/rejected · items fired/ready/
 | OSC-11 | Offline continuity | Orders taken during outages / outage minutes; lost orders | 0 lost orders (NFR-REL-001) |
 | OSC-12 | Staff onboarding time | Time for a new cashier/waiter to complete the core flows unaided | ≤ 1 hour (NFR-USAB-001) |
 
+### 5.1 Measurement rules [Proposed — confirm with the pilot client, Q-110] (CR-007)
+
+Applied to the before-system baseline ([baseline-measurements](../13-detailed-design/pilot-discovery-kit/baseline-measurements.md)) and to the UAT measurement after 4 weeks of use:
+- **Sample size:** at least the minimum per metric in the baseline forms (e.g. 20 orders over 2 peaks for OSC-01, 15 tickets per station and 60 in total for OSC-03, 20 tables with ≥ 5 per party band for OSC-04, 30 bills for OSC-05). A result from fewer rows is "indicative" and cannot fail UAT on its own.
+- **OSC-02 proxy:** pilots without QR ordering have no baseline; use the time from "seated" to "first order taken" as the comparison.
+- **OSC-03 tolerance:** the per-station p50 may not be worse than the baseline p50 by more than **+10 %**, which covers the change from a stopwatch to system timestamps.
+- **OSC-04 party bands:** 1–2, 3–4, 5–6 and 7+; the −10 % target applies per band that has enough samples.
+- **Peaks:** lunch 13:00–15:00 and dinner 19:30–22:30 unless the client's peaks differ (recorded on the observation sheet).
+
 ## 6. Open items and resolved decisions
 
 | ID | Item |
@@ -107,3 +116,9 @@ Session opened/closed · order submitted/accepted/rejected · items fired/ready/
 | Q-109 | **Answered 2026-12-21:** pilot discovery in weeks 1–2 after baseline approval. It is a 2-day on-site visit: interview the owner, manager, cashier, 2 waiters and the head chef; observe the lunch and dinner peaks; record baselines for OSC-03/04/05/06/09; run the site survey for G-SITE. Findings replace the reference pilot profile via change control. |
 | Q-110 | **Answered 2026-12-21:** OSC-01..12 are accepted as the R1 UAT exit criteria; baseline-relative targets use the Q-109 measurements. |
 | R-103 | Pain points and current practice are assumed from typical BD casual dining; the real pilot may differ, which would change priorities. |
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.3 | 2026-12-21 | CR-C39 OSC measurement rules (§5.1), pending pilot-client agreement (Q-110) | CR-007 / APR-009 |

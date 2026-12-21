@@ -62,7 +62,7 @@ Codes used in `x-realtime-rooms`; the full room names are in [realtime §2.1](..
 ## 5. Event index
 
 <!-- BEGIN GENERATED: event-index -->
-Events: **155** (18 contexts).
+Events: **156** (18 contexts).
 
 | Event | v | Producer | Consumers | Aggregate (ordering key) | Realtime rooms | Release | FRs | Summary |
 |---|---|---|---|---|---|---|---|---|
@@ -138,6 +138,7 @@ Events: **155** (18 contexts).
 | [`iam.user.changed`](schemas/iam/iam.user.changed.v1.json) | 1 | iam | sync | app_user | `none` | R1 | FR-IAM-013 | Staff user changed |
 | [`iam.user.created`](schemas/iam/iam.user.created.v1.json) | 1 | iam | platform, sync | app_user | `none` | R1 | FR-IAM-013, FR-PLT-006 | Staff user created |
 | [`iam.user.deactivated`](schemas/iam/iam.user.deactivated.v1.json) | 1 | iam | sync, realtime | app_user | `t` | R1 | FR-IAM-008, FR-IAM-013 | Staff user deactivated |
+| [`iam.user.mfa_changed`](schemas/iam/iam.user.mfa_changed.v1.json) | 1 | iam | notifications, audit | app_user | `none` | R1 | FR-IAM-009 | Staff user MFA enrolled, reset or recovery codes changed |
 | [`iam.user.pin_changed`](schemas/iam/iam.user.pin_changed.v1.json) | 1 | iam | sync | app_user | `none` | R1 | FR-IAM-002 | PIN changed or reset |
 | [`kitchen.item.readied`](schemas/kitchen/kitchen.item.readied.v1.json) | 1 | kitchen | ordering, notifications, realtime, sync, reporting | kitchen_ticket | `t:b:st` `t:b` `t:b:sess` | R1 | FR-KIT-003, FR-KIT-009, FR-KIT-012, FR-KIT-015 | Ticket item ready |
 | [`kitchen.item.started`](schemas/kitchen/kitchen.item.started.v1.json) | 1 | kitchen | ordering, realtime, sync, reporting | kitchen_ticket | `t:b:st` `t:b` | R1 | FR-KIT-003, FR-KIT-015 | Ticket item started (preparing) |

@@ -8,11 +8,14 @@
     description: |-
       Sets the HttpOnly, Secure, SameSite session cookie. Wrong password, unknown or deactivated user all return 401 UNAUTHENTICATED with the same message and similar timing (FR-IAM-001 AC-2/3). Suspended tenant: succeeds with readOnly = true. Platform users cannot log in here (FR-IAM-012).
 
+      MFA (FR-IAM-009, CR-007): a user with an active factor gets a StaffMfaChallenge and no cookie; complete it with iam_verifyLoginMfa. An OWNER or ORG_ADMIN without a factor gets an enrolment-only session (enrolmentOnly = true).
+
       Error codes: AUTH_ACCOUNT_LOCKED.
     security: []
     x-fr-ids:
       - FR-IAM-001
       - FR-IAM-007
+      - FR-IAM-009
     x-permission: public
     x-idempotent: true
     x-audited: true
@@ -36,7 +39,9 @@
                 - type: object
                   properties:
                     data:
-                      $ref: ../components/iam.yaml#/components/schemas/StaffSessionInfo
+                      oneOf:
+                        - $ref: ../components/iam.yaml#/components/schemas/StaffSessionInfo
+                        - $ref: ../components/iam.yaml#/components/schemas/StaffMfaChallenge
       "400":
         $ref: ../components/errors.yaml#/components/responses/BadRequest
       "401":
@@ -299,6 +304,190 @@
         $ref: ../components/errors.yaml#/components/responses/Forbidden
       "422":
         $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/auth/mfa:verify:
+  post:
+    tags:
+      - Identity
+    operationId: iam_verifyLoginMfa
+    summary: Complete an admin-web login with a TOTP code or a recovery code (FR-IAM-009)
+    description: |-
+      Sets the session cookie (mfa_verified_at recorded). A wrong code returns the generic 401 UNAUTHENTICATED and counts towards the FR-IAM-007 lockout; after 5 wrong codes the challenge is void. A used recovery code is spent and the user is notified.
+
+      Error codes: MFA_CHALLENGE_EXPIRED, AUTH_ACCOUNT_LOCKED.
+
+      Emits: iam.user.mfa_changed (RECOVERY_CODE_USED only).
+    security: []
+    x-fr-ids:
+      - FR-IAM-009
+      - FR-IAM-007
+    x-permission: public
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/iam.yaml#/components/schemas/VerifyLoginMfaRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/iam.yaml#/components/schemas/StaffSessionInfo
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "410":
+        $ref: ../components/errors.yaml#/components/responses/Gone
+      "423":
+        description: Locked (see context error codes).
+        content:
+          application/json:
+            schema:
+              $ref: ../components/errors.yaml#/components/schemas/ErrorResponse
+      "429":
+        $ref: ../components/errors.yaml#/components/responses/TooManyRequests
+/api/v1/auth/mfa/totp:start:
+  post:
+    tags:
+      - Identity
+    operationId: iam_startMfaEnrolment
+    summary: Start TOTP enrolment for the signed-in user (FR-IAM-009)
+    description: |-
+      Creates a PENDING factor and returns the seed once (otpauth URI for the QR code). Allowed in an enrolment-only session. A pending enrolment expires after 15 minutes.
+
+      Error codes: MFA_ALREADY_ENROLLED.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-009
+    x-permission: authenticated
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    responses:
+      "200":
+        description: Enrolment started
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/iam.yaml#/components/schemas/MfaEnrolment
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/auth/mfa/totp:confirm:
+  post:
+    tags:
+      - Identity
+    operationId: iam_confirmMfaEnrolment
+    summary: Confirm TOTP enrolment with a first code and receive recovery codes (FR-IAM-009)
+    description: |-
+      Activates the factor, returns 10 recovery codes once, ends the user's other sessions and upgrades the current session to a full session (enrolmentOnly = false).
+
+      Error codes: MFA_CODE_INVALID, MFA_ALREADY_ENROLLED.
+
+      Emits: iam.user.mfa_changed, iam.session.revoked.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-009
+    x-permission: authenticated
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/iam.yaml#/components/schemas/ConfirmMfaEnrolmentRequest
+    responses:
+      "200":
+        description: Enrolled
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/iam.yaml#/components/schemas/MfaRecoveryCodes
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/auth/mfa/recovery-codes:regenerate:
+  post:
+    tags:
+      - Identity
+    operationId: iam_regenerateMfaRecoveryCodes
+    summary: Replace own recovery codes; needs a current TOTP code (FR-IAM-009 AC-3)
+    description: |-
+      Revokes every unused code and returns 10 new ones once.
+
+      Error codes: MFA_CODE_INVALID.
+
+      Emits: iam.user.mfa_changed.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-009
+    x-permission: authenticated
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/iam.yaml#/components/schemas/TotpCodeRequest
+    responses:
+      "200":
+        description: New codes
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/iam.yaml#/components/schemas/MfaRecoveryCodes
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
 /api/v1/auth/sessions:
   get:
     tags:
@@ -371,11 +560,17 @@
       - Identity
     operationId: iam_setOwnPin
     summary: Set or change own device PIN
-    description: "Emits: iam.user.pin_changed."
+    description: |-
+      Approvers need at least 6 digits (BR-IAM-019); also clears PIN_CHANGE_REQUIRED (BR-IAM-018).
+
+      Error codes: PIN_TOO_SHORT_FOR_APPROVER.
+
+      Emits: iam.user.pin_changed.
     security:
       - staffSession: []
     x-fr-ids:
       - FR-IAM-002
+      - FR-IAM-006
     x-permission: authenticated
     x-idempotent: true
     x-audited: true
@@ -417,7 +612,9 @@
     description: |-
       Offline the device verifies the PIN against the cached verifier (FR-IAM-002 AC-3) and queues this command; the server re-checks on replay. 5 wrong PINs lock the user on the device and notify the manager.
 
-      Error codes: PIN_LOCKED, PIN_NOT_ALLOWED_ON_BRANCH.
+      A PIN invalidated by a device revoke (BR-IAM-018) or too short for an approver (BR-IAM-019) is refused with PIN_CHANGE_REQUIRED, online and offline (the refreshed verifier carries the flag).
+
+      Error codes: PIN_LOCKED, PIN_NOT_ALLOWED_ON_BRANCH, PIN_CHANGE_REQUIRED.
 
       Emits: iam.device_pin.locked_out.
     security:
@@ -974,7 +1171,9 @@
     operationId: iam_resetPin
     summary: Reset a staff member's PIN
     description: |-
-      Clears the device PIN lockouts of the user.
+      Clears the device PIN lockouts of the user. A new PIN for an approver needs at least 6 digits (BR-IAM-019).
+
+      Error codes: PIN_TOO_SHORT_FOR_APPROVER.
 
       Emits: iam.user.pin_changed.
     security:
@@ -982,6 +1181,7 @@
     x-fr-ids:
       - FR-IAM-002
       - FR-IAM-013
+      - FR-IAM-006
     x-permission: iam.user.reset_pin
     x-idempotent: true
     x-audited: true
@@ -999,6 +1199,61 @@
         application/json:
           schema:
             $ref: ../components/iam.yaml#/components/schemas/ResetPinRequest
+    responses:
+      "200":
+        description: Done
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/common.yaml#/components/schemas/AcceptedCommand
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/users/{userId}/mfa:reset:
+  post:
+    tags:
+      - Identity
+    operationId: iam_resetUserMfa
+    summary: Reset another user's MFA after a lost authenticator (FR-IAM-009 AC-4)
+    description: |-
+      Revokes the user's factor and recovery codes and ends all their sessions (MFA_RESET); a mandatory user enrols again at the next sign-in. Reason required; the user is notified. Nobody resets their own MFA. Platform support uses it only under the emergency path of FR-PLT-011 for a sole OWNER.
+
+      Error codes: MFA_SELF_RESET_NOT_ALLOWED.
+
+      Emits: iam.user.mfa_changed, iam.session.revoked.
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-IAM-009
+    x-permission: iam.user.reset_mfa
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          $ref: ../components/common.yaml#/components/schemas/Uuid
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/iam.yaml#/components/schemas/ResetUserMfaRequest
     responses:
       "200":
         description: Done

@@ -570,7 +570,7 @@
     operationId: rpt_createExport
     summary: Export a report as CSV, XLSX or PDF
     description: |-
-      Runs as a background job and notifies the requester on completion (FR-RPT-013 AC-1); audited (AC-2). Personal-data columns are dropped unless the caller has `customers.data.export` (AC-3).
+      Runs as a background job and notifies the requester on completion (FR-RPT-013 AC-1); audited (AC-2). Personal-data columns are dropped unless the caller has `customers.data.export` (AC-3). Per tenant at most 2 exports run at once and 10 start per hour (NFR-SEC-006, CR-007); more are queued or refused with 429.
 
       Context errors: `REPORT_RANGE_TOO_LARGE`, `REPORT_BRANCH_OUT_OF_SCOPE` ([api-guide §4.2](../api-guide.md)).
     security: *a1

@@ -2,7 +2,7 @@
 
 > Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · **Generated** by `tools/doc-qa/dor-check.mjs` — do not edit by hand · Related: [dor-dod §1.1](../12-project-management/dor-dod.md#11-feature-level-one-fr-or-a-cohesive-fr-group), [design-baseline](design-baseline.md), [WBS §2](../12-project-management/wbs-and-mvp-backlog.md#2-r1-epics-and-features), [traceability-matrix](../12-project-management/traceability-matrix.md)
 
-R1 features: 36 · ready: 36 · not ready: 0 · R1 FRs planned: 216 · DoR exceptions listed: 4.
+R1 features: 36 · ready: 36 · not ready: 0 · R1 FRs planned: 217 · DoR exceptions listed: 4.
 
 Each WBS §2 feature is checked FR by FR against the feature-level Definition of Ready. ✓ = every R1 FR of the feature meets the criterion, ✗ = at least one does not, E = met through a listed [DoR exception](design-baseline.md#dor-exceptions). How each criterion is checked:
 
@@ -31,8 +31,8 @@ Each WBS §2 feature is checked FR by FR against the feature-level Definition of
 | E1 Tenancy & platform | Tenants, plans, subscriptions, entitlements, limits, expiry | 7 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 127 | XL | XL | Yes |
 | E1 Tenancy & platform | Support access & onboarding template | 2 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 43 | M | M | Yes |
 | E1 Tenancy & platform | Training/sandbox mode & go-live checklist | 1 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 30 | M | M | Yes |
-| E2 Identity & access | Web auth, device PIN, roles/permissions, scoping, server enforcement | 9 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 173 | XL | XL | Yes |
-| E2 Identity & access | Manager override | 1 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 14 | S | S | Yes |
+| E2 Identity & access | Web auth (with owner and org-admin MFA, CR-007), device PIN, roles/permissions, scoping, server enforcement | 10 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 200 | XL | XL | Yes |
+| E2 Identity & access | Manager override | 1 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 17 | S | S | Yes |
 | E2 Identity & access | Guest customer identity | 1 | ✓ | ✓ | ✓ | ✓ | E | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 3 | S | S | Yes |
 | E3 Configuration | Hierarchical settings, locks, effective view, enablement, dependencies, safe drain | 9 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 108 | L | L | Yes |
 | E3 Configuration | Templates, theming, localization, document templates | 4 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 37 | M | M | Yes |

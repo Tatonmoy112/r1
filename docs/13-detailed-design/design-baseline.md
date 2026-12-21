@@ -12,7 +12,7 @@ D-12 closes Phase 2. It checks that every R1 feature meets the feature-level [De
 | B — experience and tests | APR-008 (approved) | D-06, D-07, D-08 | [Screen flows and wireframes](ux/README.md) for all 88 R1 screens, [clickable prototypes](prototypes/index.html) of 5 core flows, [design-system package](design-system-package.md), [R1 test cases](test-cases/README.md) |
 | C — operable and safe | APR-009 (approved) | D-09, D-10, D-11, pilot kit, D-12 | [Infrastructure and CI/CD](infra/README.md) with 6 runbooks, [hardware lab](hardware-lab.md), [threat model](threat-model/README.md) (11 flows, 128 threats) and [security test plan](threat-model/security-test-plan.md), [pilot discovery kit](pilot-discovery-kit/README.md), this review and the [DoR report](dor-report.md) |
 
-Baseline changes in Phase 2 went through change control only: CR-003 (Wave A candidates, v1.1) and CR-005 (Wave B candidates, v1.2). CR-002, CR-004 and CR-006 are tracking-only.
+Baseline changes in Phase 2 went through change control only: CR-003 (Wave A candidates, v1.1), CR-005 (Wave B candidates, v1.2) and CR-007 (Wave C candidates, v1.3). CR-002, CR-004 and CR-006 are tracking-only.
 
 All checks in `tools/doc-qa` (`npm run qa`) pass on this branch: documents and links, mermaid, SQL and RLS tests, OpenAPI lint, event schemas, AsyncAPI, design coverage, UX coverage and HTML validity, test coverage, colour contrast, threat coverage and DoR.
 
@@ -78,15 +78,15 @@ All decided by the product owner on 2026-12-21 (APR-009).
 
 ## 5. Residual risks
 
-The threat model rates 128 threats. Before controls 32 are High; after controls 2 stay High and 16 Medium. They are recorded in the [risk register](../12-project-management/risk-register.md) with APR-009:
+The threat model rates 128 threats. Before controls 32 are High; after controls 2 stay High and 14 Medium (16 before CR-007 brought owner MFA into R1). They are recorded in the [risk register](../12-project-management/risk-register.md) with APR-009:
 
 | Risk | Threat | Residual | Treatment |
 |---|---|---|---|
 | R-507 | THR-KIT-01: any host on the branch LAN can send raw ESC/POS commands, including a drawer kick | High | Network segmentation (guest Wi-Fi isolated from printers, drawer and agent) as a G-SITE condition (CR-C49) |
-| R-508 | THR-DEV-05: offline guessing of cached PIN verifiers on a stolen device | High | Forced PIN reset for users cached on a lost device; manager PIN ≥ 6 digits (CR-C48) |
+| R-508 | THR-DEV-05: offline guessing of cached PIN verifiers on a stolen device | High | Forced PIN reset for users cached on a lost device; manager PIN ≥ 6 digits (CR-C48, applied in CR-007: BR-IAM-018, BR-IAM-019). Stays High until prompt revoke is part of the site procedure |
 | R-509 | THR-QR-12: volumetric flood of public QR pages | Medium | CDN/WAF rate rules; relies on the hosting provider |
 | R-510 | THR-SYN-06: physical takeover of the edge-agent box | Medium | Disk encryption (decision 3), sealed enclosure, revoke and swap runbook |
-| R-511 | THR-AUTH-01, THR-ADM-01: owner accounts without MFA in R1 | Medium | CR-C51 (owner MFA in R1) |
+| R-511 | THR-AUTH-01, THR-ADM-01: owner accounts without MFA in R1 | Low (was Medium) | Mitigated by CR-007: TOTP MFA with recovery codes is mandatory for OWNER and ORG_ADMIN in R1 (FR-IAM-009, BR-IAM-013) |
 | R-512 | THR-SUP-01, THR-SUP-02: support-account takeover or over-broad grants | Medium | Platform MFA (CR-003), step-up for grants (CR-C50), audit visible to tenant |
 | R-513 | THR-PAY-02: card approval codes keyed in from a non-integrated terminal | Medium | Reconciliation in day close; integrated terminals in R2 (Q-318) |
 

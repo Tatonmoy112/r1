@@ -32,6 +32,9 @@ erDiagram
   APP_USER ||--o{ DEVICE_USER_SESSION : "signs in on device"
   APP_USER ||--o{ DEVICE_PIN_LOCKOUT : "locked on device"
   APP_USER ||--o{ USER_ACTION_TOKEN : "invite / reset"
+  APP_USER ||--o{ MFA_FACTOR : "TOTP (CR-007)"
+  MFA_FACTOR ||--o{ MFA_RECOVERY_CODE : "recovery codes"
+  APP_USER ||--o{ LOGIN_CHALLENGE : "MFA login step"
   APP_USER ||--o{ APPROVAL : "approves / requests"
   PERMISSION ||--o{ APPROVAL : "for"
 ```
@@ -45,6 +48,9 @@ erDiagram
 | `iam.pin_credential` | tenant · RLS | mutable | argon2id PIN verifier (cached on devices for offline sign-in) |
 | `iam.device_pin_lockout` | tenant · RLS | mutable | Failed PIN attempts per user and device |
 | `iam.user_action_token` | tenant · RLS | mutable (used_at) | Invite (≤ 7 d) and password reset (≤ 30 min) tokens |
+| `iam.mfa_factor` | tenant · RLS | mutable | TOTP factor (KMS-encrypted seed) of an admin-web user; mandatory for OWNER and ORG_ADMIN (FR-IAM-009, CR-007) |
+| `iam.mfa_recovery_code` | tenant · RLS | mutable (used_at, revoked_at) | Ten single-use recovery codes per enrolment (argon2id hashes) |
+| `iam.login_challenge` | tenant · RLS | mutable | MFA step of a login: 5 minutes, void after 5 wrong codes |
 | `iam.staff_profile` | tenant · RLS | mutable | Full and display name, employee code, photo |
 | `iam.staff_branch_assignment` | tenant · RLS | mutable | Branches a user works at (PIN sign-in scope) |
 | `iam.permission` | PLATFORM-GLOBAL | seeded | Code-defined permission catalog |
@@ -73,7 +79,7 @@ erDiagram
 | DEVICE_CREDENTIAL | in `org` ([org](org.md)) | Owned next to the device |
 | APPROVAL (`action_code`, `at`) | `iam.approval` (`permission_code`, `command_id`, `command_type`, `command_hash`, `is_self_approved`, `occurred_at`) | Bound to the exact command (BR-IAM-010) |
 | ATTENDANCE_ENTRY (R2) | — | EMP R2, not in R1 |
-| (FR-IAM-009 MFA, R2) | — | Tenant-user MFA is R2. Platform MFA (R1) is `plt.platform_mfa_factor`. |
+| (FR-IAM-009 SMS fallback, R2) | — | Tenant-user TOTP MFA is R1 since CR-007 (`iam.mfa_factor`); SMS OTP as a second factor is R2 (Q-171). Platform MFA is `plt.platform_mfa_factor`. |
 
 ## 4. Design notes
 
@@ -110,6 +116,9 @@ erDiagram
 | SI-IAM-13 | Session idle and absolute timeouts stay within the configured bounds; device auto-lock follows `device.auto_lock_minutes` | FR-IAM-008 |
 | SI-IAM-14 | A `device_user_session` device's branch is one of the user's assigned branches | BR-IAM-003 |
 | SI-IAM-15 | Action tokens are single-use: `used_at` is set in the same transaction as the action | FR-IAM-007 |
+| SI-IAM-16 | A login for a user with an ACTIVE `mfa_factor` creates a `login_challenge`, never a session; the session gets `mfa_verified_at` only after a valid TOTP or unused recovery code. OWNER and ORG_ADMIN without a factor get `enrolment_only` sessions. A TOTP step is accepted once (`last_used_step`) | FR-IAM-009, BR-IAM-013 |
+| SI-IAM-17 | Recovery codes are single-use; regenerating codes or resetting MFA revokes every unused code; a user never resets their own MFA, and a reset revokes all their sessions (`MFA_RESET`) | BR-IAM-020 |
+| SI-IAM-18 | Revoking a device sets `pin_credential.must_change` for every user whose verifier was cached on it; approvers need a PIN of ≥ 6 digits | BR-IAM-018, BR-IAM-019 |
 
 ## 6. Indexes, retention and partitioning
 
@@ -121,4 +130,7 @@ erDiagram
 | `staff_session` | `uq_staff_session_token`, `ix_staff_session_user` (partial) | 90 days after expiry or revocation (`app_platform` purge) | none |
 | `device_user_session` | `ix_device_user_session_open`, `ix_device_user_session_user` (partial) | 2 years (attribution evidence) | Candidate for monthly range partitioning on `started_at` at scale |
 | `user_action_token` | `uq_user_action_token_hash` | 30 days after expiry | none |
+| `mfa_factor` | `uq_mfa_factor_active` (partial) | Life of the user; REVOKED rows 1 year (security evidence) | none |
+| `mfa_recovery_code` | `ix_mfa_recovery_code_user` (partial) | Revoked or used codes 1 year | none |
+| `login_challenge` | none | 24 h after expiry | none |
 | `approval` | `uq_approval_command`, `ix_approval_approver`, `ix_approval_self` (partial) | 6 years (same as financial records it authorizes) | Candidate for yearly partitioning |

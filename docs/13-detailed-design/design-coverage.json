@@ -176,14 +176,14 @@
  },
  "FR-IAM-006": {
   "tables": 1,
-  "operations": 3,
+  "operations": 5,
   "events": 1,
   "protocol": 0,
   "exception": false
  },
  "FR-IAM-007": {
-  "tables": 3,
-  "operations": 5,
+  "tables": 4,
+  "operations": 6,
   "events": 1,
   "protocol": 0,
   "exception": false
@@ -192,6 +192,13 @@
   "tables": 4,
   "operations": 9,
   "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-IAM-009": {
+  "tables": 5,
+  "operations": 6,
+  "events": 1,
   "protocol": 0,
   "exception": false
  },

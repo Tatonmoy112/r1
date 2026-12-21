@@ -2601,7 +2601,9 @@
     description: |-
       Every later request with the credential gets DEVICE_REVOKED, except the final outbox upload and the wipe confirmation (BR-ORG-011, CR-C02). Sockets are force-disconnected.
 
-      Emits: org.device.revoked.
+      Every user whose PIN verifier was cached on the device must set a new PIN; their old PIN gets PIN_CHANGE_REQUIRED on all devices (BR-IAM-018, FR-ORG-009 AC-4, CR-007). The revoke audit entry lists the affected users.
+
+      Emits: org.device.revoked, iam.user.pin_changed.
     security:
       - staffSession: []
     x-fr-ids:

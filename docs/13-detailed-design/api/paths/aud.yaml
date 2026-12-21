@@ -140,7 +140,7 @@
     operationId: aud_createAuditExport
     summary: Request a CSV export of filtered audit entries
     description: |-
-      Built asynchronously; the requester is notified when it completes.
+      Built asynchronously; the requester is notified when it completes. Counts towards the tenant export cap (2 running, 10 per hour; NFR-SEC-006, CR-007).
 
       Error codes: AUDIT_RANGE_TOO_LARGE.
 

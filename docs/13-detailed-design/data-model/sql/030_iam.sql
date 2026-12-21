@@ -1,7 +1,7 @@
 -- =============================================================================
 -- 030_iam.sql — IAM + EMP Identity, access and staff (schema iam)
 -- Phase 2 / D-02 · Conventions: ../../design-conventions.md · Doc: ../iam.md
--- Owns: tenant users, credentials (password, PIN), staff profile and branch assignment,
+-- Owns: tenant users, credentials (password, PIN, MFA factor and recovery codes, CR-007), staff profile and branch assignment,
 --       permission catalog, role templates, tenant roles, scoped role assignments,
 --       web and device sessions, PIN lockouts, action tokens, approvals (append-only).
 -- Platform users live in plt (separate realm, BR-IAM-016).
@@ -75,7 +75,7 @@ create table iam.pin_credential (
   constraint fk_pin_credential_user foreign key (tenant_id, user_id) references iam.app_user (tenant_id, id),
   constraint fk_pin_credential_set_by foreign key (tenant_id, set_by_user_id) references iam.app_user (tenant_id, id)
 );
-comment on table iam.pin_credential is '[FR-IAM-002, BR-IAM-003, BR-IAM-004, FR-SYN-001] Device PIN verifier (4–6 digits) as a slow salted argon2id hash. The verifier (never the PIN) is cached on ACTIVE devices of the user''s branches for offline sign-in. PIN uniqueness across users is not enforced (Q-170 open; salted hashes cannot be compared). Not readable by app_readonly.';
+comment on table iam.pin_credential is '[FR-IAM-002, BR-IAM-003, BR-IAM-004, FR-SYN-001] Device PIN verifier (4–6 digits) as a slow salted argon2id hash. The verifier (never the PIN) is cached on ACTIVE devices of the user''s branches for offline sign-in. PIN uniqueness across users is not enforced (Q-170 open; salted hashes cannot be compared). Revoking a device sets must_change for every user whose verifier was cached on it and their old PIN is refused (BR-IAM-018); approvers need ≥ 6 digits (BR-IAM-019, service-checked). Not readable by app_readonly.';
 alter table iam.pin_credential enable row level security;
 alter table iam.pin_credential force row level security;
 create policy tenant_isolation on iam.pin_credential
@@ -122,6 +122,71 @@ comment on table iam.user_action_token is '[FR-IAM-007, FR-PLT-001, FR-NTF-003] 
 alter table iam.user_action_token enable row level security;
 alter table iam.user_action_token force row level security;
 create policy tenant_isolation on iam.user_action_token
+  using (tenant_id = core.current_tenant()) with check (tenant_id = core.current_tenant());
+
+create table iam.mfa_factor (
+  id                 uuid        not null,
+  tenant_id          uuid        not null,
+  user_id            uuid        not null,
+  kind               text        not null default 'TOTP' check (kind in ('TOTP')),
+  status             text        not null default 'PENDING' check (status in ('PENDING','ACTIVE','REVOKED')),
+  totp_secret_enc    bytea       not null,
+  last_used_step     bigint,
+  created_at         timestamptz not null default now(),
+  confirmed_at       timestamptz,
+  revoked_at         timestamptz,
+  revoke_reason      text        check (revoke_reason in ('RESET_BY_OWNER','RESET_BY_SUPPORT','RE_ENROLLED','ENROLMENT_EXPIRED','USER_DEACTIVATED')),
+  constraint pk_mfa_factor primary key (id),
+  constraint uq_mfa_factor_tenant_id unique (tenant_id, id),
+  constraint fk_mfa_factor_user foreign key (tenant_id, user_id) references iam.app_user (tenant_id, id),
+  constraint chk_mfa_factor_active check ((status = 'ACTIVE') = (confirmed_at is not null and revoked_at is null)),
+  constraint chk_mfa_factor_revoked check ((status = 'REVOKED') = (revoked_at is not null) and (revoked_at is null) = (revoke_reason is null))
+);
+comment on table iam.mfa_factor is '[FR-IAM-009, BR-IAM-013, BR-IAM-020] TOTP factor of a tenant admin-web user (CR-007): mandatory for OWNER and ORG_ADMIN from R1, optional for others. PENDING until the first code is confirmed (enrolment expires after 15 min); at most one ACTIVE factor per user. last_used_step blocks replay of a code within its 30 s step. Not readable by app_readonly.';
+comment on column iam.mfa_factor.totp_secret_enc is 'TOTP seed encrypted with a KMS data key (envelope encryption, as plt.platform_mfa_factor); the plaintext seed is shown once at enrolment and never stored.';
+create unique index uq_mfa_factor_active on iam.mfa_factor (tenant_id, user_id) where status = 'ACTIVE';
+alter table iam.mfa_factor enable row level security;
+alter table iam.mfa_factor force row level security;
+create policy tenant_isolation on iam.mfa_factor
+  using (tenant_id = core.current_tenant()) with check (tenant_id = core.current_tenant());
+
+create table iam.mfa_recovery_code (
+  id                 uuid        not null,
+  tenant_id          uuid        not null,
+  user_id            uuid        not null,
+  factor_id          uuid        not null,
+  code_hash          text        not null check (code_hash like '$argon2id$%'),
+  created_at         timestamptz not null default now(),
+  used_at            timestamptz,
+  revoked_at         timestamptz,
+  constraint pk_mfa_recovery_code primary key (id),
+  constraint fk_mfa_recovery_code_user foreign key (tenant_id, user_id) references iam.app_user (tenant_id, id),
+  constraint fk_mfa_recovery_code_factor foreign key (tenant_id, factor_id) references iam.mfa_factor (tenant_id, id),
+  constraint chk_mfa_recovery_code_once check (used_at is null or revoked_at is null)
+);
+comment on table iam.mfa_recovery_code is '[FR-IAM-009, BR-IAM-020] Ten single-use recovery codes per enrolment, stored as argon2id hashes (the codes are shown once). Regenerating or resetting MFA revokes every unused code of the user. Not readable by app_readonly.';
+create index ix_mfa_recovery_code_user on iam.mfa_recovery_code (tenant_id, user_id) where used_at is null and revoked_at is null;
+alter table iam.mfa_recovery_code enable row level security;
+alter table iam.mfa_recovery_code force row level security;
+create policy tenant_isolation on iam.mfa_recovery_code
+  using (tenant_id = core.current_tenant()) with check (tenant_id = core.current_tenant());
+
+create table iam.login_challenge (
+  id                 uuid        not null,
+  tenant_id          uuid        not null,
+  user_id            uuid        not null,
+  created_at         timestamptz not null default now(),
+  expires_at         timestamptz not null,
+  failed_count       integer     not null default 0 check (failed_count between 0 and 5),
+  completed_at       timestamptz,
+  constraint pk_login_challenge primary key (id),
+  constraint fk_login_challenge_user foreign key (tenant_id, user_id) references iam.app_user (tenant_id, id),
+  constraint chk_login_challenge_ttl check (expires_at > created_at and expires_at <= created_at + interval '5 minutes')
+);
+comment on table iam.login_challenge is '[FR-IAM-009, FR-IAM-007] Second login step after a correct password for a user with ACTIVE MFA: valid 5 minutes, void after 5 wrong codes (each also counts towards the FR-IAM-007 lockout). Single use. Retention: deleted 24 h after expiry.';
+alter table iam.login_challenge enable row level security;
+alter table iam.login_challenge force row level security;
+create policy tenant_isolation on iam.login_challenge
   using (tenant_id = core.current_tenant()) with check (tenant_id = core.current_tenant());
 
 -- ---------------------------------------------------------------------------
@@ -322,7 +387,9 @@ create table iam.staff_session (
   idle_expires_at       timestamptz not null,
   absolute_expires_at   timestamptz not null,
   revoked_at            timestamptz,
-  revoke_reason         text        check (revoke_reason in ('LOGOUT','SIGN_OUT_EVERYWHERE','USER_DEACTIVATED','PASSWORD_RESET','ADMIN_REVOKED')),
+  revoke_reason         text        check (revoke_reason in ('LOGOUT','SIGN_OUT_EVERYWHERE','USER_DEACTIVATED','PASSWORD_RESET','ADMIN_REVOKED','MFA_RESET')),
+  mfa_verified_at       timestamptz,
+  enrolment_only        boolean     not null default false,
   ip                    inet,
   user_agent            text,
   constraint pk_staff_session primary key (id),
@@ -333,7 +400,7 @@ create table iam.staff_session (
     and idle_expires_at <= absolute_expires_at),
   constraint chk_staff_session_revoked check ((revoked_at is null) = (revoke_reason is null))
 );
-comment on table iam.staff_session is '[FR-IAM-001, FR-IAM-008, BR-IAM-002, BR-IAM-012] Admin-web session behind an HttpOnly, Secure, SameSite cookie (only the SHA-256 of the token stored). Idle timeout 30 min, absolute 12 h by default (configurable within bounds, hard cap 24 h). The cookie is scoped to the tenant subdomain, so lookup runs in the tenant context. Permissions are resolved server-side per request, never stored in the client.';
+comment on table iam.staff_session is '[FR-IAM-001, FR-IAM-008, BR-IAM-002, BR-IAM-012] Admin-web session behind an HttpOnly, Secure, SameSite cookie (only the SHA-256 of the token stored). Idle timeout 30 min, absolute 12 h by default (configurable within bounds, hard cap 24 h). The cookie is scoped to the tenant subdomain, so lookup runs in the tenant context. Permissions are resolved server-side per request, never stored in the client. mfa_verified_at is set when the login passed the MFA step (FR-IAM-009); enrolment_only = true limits a mandatory-MFA user without a factor to the enrolment operations (MFA_ENROLMENT_REQUIRED elsewhere).';
 create index ix_staff_session_user on iam.staff_session (tenant_id, user_id) where revoked_at is null;
 alter table iam.staff_session enable row level security;
 alter table iam.staff_session force row level security;
@@ -438,5 +505,6 @@ grant select, insert, update on all tables in schema iam to app_runtime;
 revoke insert, update on iam.permission, iam.role_template, iam.role_template_permission from app_runtime;  -- platform catalogs
 revoke update on iam.approval from app_runtime;                                                            -- append-only
 grant select on all tables in schema iam to app_readonly;
-revoke select on iam.password_credential, iam.pin_credential, iam.user_action_token, iam.staff_session from app_readonly;  -- secrets
+revoke select on iam.password_credential, iam.pin_credential, iam.user_action_token, iam.staff_session,
+  iam.mfa_factor, iam.mfa_recovery_code, iam.login_challenge from app_readonly;  -- secrets
 grant all on all tables in schema iam to app_platform;

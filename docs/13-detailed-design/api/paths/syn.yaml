@@ -14,6 +14,7 @@
       (authorization as of `createdAt`, device price snapshot wins) and records every command in syn.device_command_log.
       A batch is never rejected as a whole for business reasons: each command gets its own outcome (offline-sync-protocol §4).
       In LAN_ONLY the edge agent accepts the same call from devices that return from DEVICE_ONLY.
+      Rate limit: 120 commands per minute per device (NFR-SEC-006, CR-007); above it 429 with Retry-After, and the device keeps the commands in its outbox.
     security: [ { deviceToken: [] } ]
     x-fr-ids: [FR-SYN-003, FR-SYN-004, FR-SYN-008, FR-SYN-009, FR-ORD-002]
     x-permission: device
@@ -220,6 +221,7 @@
       The cloud allocates blocks to the edge agent (default 1000) and a DEVICE_ONLY reserve to each POS (default 200) at business-day open
       and when a block runs below 20 %. In LAN_ONLY the agent allocates sub-leases (default 50) inside its own block and replays them.
       Order numbers are display/kitchen numbers only, never invoice numbers (BR-ORD-024).
+      A device holds at most 3 outstanding leases per series (NFR-SEC-006, CR-007); more are refused with LEASE_LIMIT_REACHED.
     security: [ { deviceToken: [] } ]
     x-fr-ids: [FR-SYN-006, FR-ORD-016]
     x-permission: device
@@ -250,6 +252,7 @@
       "403": { $ref: "../components/errors.yaml#/components/responses/Forbidden" }
       "409": { $ref: "../components/errors.yaml#/components/responses/Conflict" }
       "422": { $ref: "../components/errors.yaml#/components/responses/UnprocessableEntity" }
+      "429": { $ref: "../components/errors.yaml#/components/responses/TooManyRequests" }
 
 /api/v1/sync/number-leases/{leaseId}:release:
   post:
@@ -592,6 +595,8 @@
     tags: [Sync]
     operationId: syn_getAgentUpdateOffer
     summary: The signed release this agent should install next, if any (null when up to date)
+    description: |
+      Never offers a release older than the installed one; the agent also refuses an older signed release unless a platform-signed rollback instruction names it (NFR-SEC-008 anti-rollback, CR-007).
     security: [ { deviceToken: [] } ]
     x-fr-ids: [FR-SYN-012]
     x-permission: device

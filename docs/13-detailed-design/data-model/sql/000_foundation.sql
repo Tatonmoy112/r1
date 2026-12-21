@@ -18,6 +18,9 @@ begin
   if not exists (select 1 from pg_roles where rolname = 'app_readonly') then
     create role app_readonly nologin;         -- reporting replica reads, subject to RLS
   end if;
+  if not exists (select 1 from pg_roles where rolname = 'app_migrator') then
+    create role app_migrator nologin;         -- migration job: owns the schemas and tables, NO BYPASSRLS (CR-007);
+  end if;                                     -- FORCE ROW LEVEL SECURITY applies to it, so backfills set app.tenant_id
 end $$;
 
 create schema if not exists core;

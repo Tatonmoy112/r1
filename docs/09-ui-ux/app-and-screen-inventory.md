@@ -1,6 +1,6 @@
 # Application & Screen Inventory
 
-> Status: Baseline v1.2 · Lifecycle stage: 2 — Document · Related: [design-system](design-system.md), [stakeholders-and-roles](../03-business-domain/stakeholders-and-roles.md), [requirements catalog](../04-requirements/README.md), [05-workflows](../05-workflows/README.md), [ADR-005](../11-adr/ADR-005-monorepo-and-app-split.md), [ADR-006](../11-adr/ADR-006-nextjs-frontends-static-pwa.md)
+> Status: Baseline v1.3 · Lifecycle stage: 2 — Document · Related: [design-system](design-system.md), [stakeholders-and-roles](../03-business-domain/stakeholders-and-roles.md), [requirements catalog](../04-requirements/README.md), [05-workflows](../05-workflows/README.md), [ADR-005](../11-adr/ADR-005-monorepo-and-app-split.md), [ADR-006](../11-adr/ADR-006-nextjs-frontends-static-pwa.md)
 
 This inventory lists every application and screen needed for the full product vision, tagged by release. Screen IDs use the namespace `SCR-<APP>-nnn`. Wireframes and prototypes come in the **detailed design phase**, after baseline approval (guideline §14). This is the screen list they will cover. **[Proposed]**
 
@@ -43,7 +43,7 @@ This inventory lists every application and screen needed for the full product vi
 
 | ID | Screen | Purpose | Roles | FR refs | Rel |
 |---|---|---|---|---|---|
-| SCR-ADM-001 | Sign-in, password reset | Staff authentication | All tenant staff | FR-IAM-001, FR-IAM-007 | R1 |
+| SCR-ADM-001 | Sign-in, MFA, password reset | Staff authentication; MFA for OWNER and ORG_ADMIN (TOTP, recovery codes) | All tenant staff | FR-IAM-001, FR-IAM-007, FR-IAM-009 | R1 |
 | SCR-ADM-002 | Owner dashboard | Today's sales, orders, channel mix, open tables, alerts | OWNER, BRANCH_MANAGER | FR-RPT-011 | R1 |
 | SCR-ADM-003 | Brands | Brand profile, logo, theme | ORG_ADMIN | FR-ORG-001, FR-CFG-011 | R1 |
 | SCR-ADM-004 | Branches | Address, BIN, hours, holidays, temporary closure | ORG_ADMIN, BRANCH_MANAGER | FR-ORG-002, FR-ORG-003 | R1 |
@@ -52,7 +52,7 @@ This inventory lists every application and screen needed for the full product vi
 | SCR-ADM-007 | Stations & routing | Stations, KDS/printer binding | KITCHEN_MANAGER, BRANCH_MANAGER | FR-ORG-006, FR-KIT-001 | R1 |
 | SCR-ADM-008 | Devices | Pair (code), profile, status, revoke | BRANCH_MANAGER | FR-ORG-007, FR-ORG-008, FR-ORG-009 | R1 |
 | SCR-ADM-009 | Printers & peripherals | Printer registry, test print | BRANCH_MANAGER | FR-ORG-010, FR-INT-001 | R1 |
-| SCR-ADM-010 | Users & staff | Staff profiles, PIN reset, branch assignment | ORG_ADMIN, HR_MANAGER | FR-IAM-013, FR-IAM-002 | R1 |
+| SCR-ADM-010 | Users & staff | Staff profiles, PIN reset, MFA reset (OWNER), branch assignment | ORG_ADMIN, HR_MANAGER, OWNER | FR-IAM-013, FR-IAM-002, FR-IAM-009 | R1 |
 | SCR-ADM-011 | Roles & permissions | Templates, custom roles, scopes | OWNER, ORG_ADMIN | FR-IAM-003, FR-IAM-004 | R1 |
 | SCR-ADM-012 | Menus & categories | Menus with schedules, category order | ORG_ADMIN | FR-CAT-001, FR-CAT-002 | R1 |
 | SCR-ADM-013 | Products | Product editor: bilingual, variants, modifiers, tax category, routing, course, allergens, availability | ORG_ADMIN | FR-CAT-003, FR-CAT-004, FR-CAT-008, FR-CAT-009, FR-CAT-016 | R1 |
@@ -254,3 +254,4 @@ flowchart TD
 |---|---|---|---|
 | v1.1 | 2026-12-21 | CR-C04 platform-staff MFA in R1 | CR-003 / APR-007 |
 | v1.2 | 2026-12-21 | CR-C35 SCR-EDG-003 release stage instead of update channel | CR-005 / APR-008 |
+| v1.3 | 2026-12-21 | CR-C51 tenant MFA on SCR-ADM-001 and MFA reset on SCR-ADM-010 (FR-IAM-009) | CR-007 / APR-009 |

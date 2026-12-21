@@ -43,6 +43,7 @@ export const answers = {
   "Q-228": ["Waiters request discounts only", null, "permissions-matrix, FR-WTR"],
   "Q-253": ["Remake/comp item at zero price with manager approval (FR-ORD-026); no recall after SERVED", null, "FR-ORD-026"],
   "Q-268": ["Training/sandbox mode required for R1 (FR-PLT-016)", null, "FR-PLT-016"],
+  "Q-310": ["OWNER and ORG_ADMIN must use TOTP MFA with recovery codes from R1; other admin users may enrol; no SMS OTP fallback in R1 (R2 may add it)", null, "FR-IAM-009, BR-IAM-013, security-architecture", "CR-007"],
   "Q-313": ["No separate pilot stack: the pilot runs in the prod estate as an entitlement-gated pilot cohort", null, "infra/README §4, design-baseline §4", "APR-009"],
 };
 // risk re-scoring after decisions: id -> [L, I, mitigation suffix]
@@ -54,4 +55,5 @@ export const riskUpdates = {
 export const riskStatus = {
   "R-405": "Closed — re-estimated in D-12 (APR-009)",
   "R-514": "Mitigated — cross-region backup replication approved (APR-009)",
+  "R-511": "Mitigated — owner and org-admin MFA in R1 (CR-007)",
 };

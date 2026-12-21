@@ -8,6 +8,8 @@
 
 **Accessibility.** WCAG 2.2 AA applies to every screen (NFR-A11Y-001): usable at 200 % zoom, screen-reader labels on every control, and `lang` switching between `en` and `bn`.
 
+**Privacy notice (CR-007).** Every QR page has a "Privacy" link in the footer (above the bottom nav on menu pages). It opens the tenant's privacy notice in the selected language, BN or EN, before the guest enters a name or phone (FR-QR-002 AC-5, NFR-PRIV-001). The wording is [Pending G-LEGAL].
+
 **Online only.** QR is online-required (inventory §1). Guests reach the cloud only, never the branch LAN. When the branch is offline, guests see SCR-QR-010.
 
 **Guest session.** After the first exchange (`ord_startGuestSession`), the guest token lives in an HttpOnly cookie `__Host-guest` and is never put in a URL (FR-QR-005 AC-3). Guest operations use the pseudo-permissions `public` or `guest-session` ([design-conventions §2](../../design-conventions.md)).
@@ -109,6 +111,7 @@
 | 5 | Sold out | Shown as unavailable and cannot be added (FR-QR-002 AC-2); updated live | `cat_getGuestMenu` · `catalog.availability.changed` |
 | 6 | Cart bar | Item count and preview total; hidden in MENU_ONLY | UI-only |
 | 7 | Bottom nav | Menu · My orders · Bill | UI-only |
+| 8 | Privacy link | Footer link to the privacy notice in the selected language (FR-QR-002 AC-5, CR-007) | UI-only |
 
 | State | Behaviour |
 |---|---|

@@ -1,6 +1,6 @@
 # Work Breakdown Structure & MVP (R1) Backlog
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [roadmap-and-releases](roadmap-and-releases.md), [requirements catalog](../04-requirements/README.md), [bounded-contexts](../06-domain-model/bounded-contexts.md), [dor-dod](dor-dod.md), [delivery-lifecycle](delivery-lifecycle.md)
+> Status: Baseline v1.3 · Lifecycle stage: 2 — Document · Related: [roadmap-and-releases](roadmap-and-releases.md), [requirements catalog](../04-requirements/README.md), [bounded-contexts](../06-domain-model/bounded-contexts.md), [dor-dod](dor-dod.md), [delivery-lifecycle](delivery-lifecycle.md)
 
 The WBS goes **epic → feature → FR IDs**. Complexity uses T-shirt sizes:
 - **S** ≈ ≤ 1 dev-week
@@ -38,7 +38,7 @@ Epics are listed in **dependency order**. An epic can start only when the epics 
 | **E1 Tenancy & platform** | Tenants, plans, subscriptions, entitlements, limits, expiry | FR-PLT-001..007 | XL | E0 |
 | | Support access & onboarding template | FR-PLT-011, 012 | M | E1, E3 |
 | | Training/sandbox mode & go-live checklist | FR-PLT-016 | M | E1, E3, E11 |
-| **E2 Identity & access** | Web auth, device PIN, roles/permissions, scoping, server enforcement | FR-IAM-001..005, 007, 008, 012, 013 | XL | E1 |
+| **E2 Identity & access** | Web auth (with owner and org-admin MFA, CR-007), device PIN, roles/permissions, scoping, server enforcement | FR-IAM-001..005, 007, 008, 009, 012, 013 | XL | E1 |
 | | Manager override | FR-IAM-006 | S | E2 |
 | | Guest customer identity | FR-IAM-011 | S | E2 |
 | **E3 Configuration** | Hierarchical settings, locks, effective view, enablement, dependencies, safe drain | FR-CFG-001..008, 014 | L | E1 |
@@ -106,7 +106,7 @@ Ordered by dependency. The catalog is the source of truth for priority (P0).
 | # | Epic | P0 FR IDs |
 |---|---|---|
 | 1 | E1 Tenancy | FR-PLT-001, 002, 003, 004, 005, 006, 007, 011 |
-| 2 | E2 IAM | FR-IAM-001, 002, 003, 004, 005, 006, 007, 008, 011, 012, 013 |
+| 2 | E2 IAM | FR-IAM-001, 002, 003, 004, 005, 006, 007, 008, 009, 011, 012, 013 |
 | 3 | E3 Configuration | FR-CFG-001, 002, 004, 005, 006, 008, 009, 013, 014 |
 | 4 | E4 Organization | FR-ORG-001, 002, 003, 004, 005, 006, 007, 008, 009, 010 |
 | 5 | E5 Audit | FR-AUD-001, 002, 003, 005, 006 |
@@ -144,3 +144,9 @@ Ordered by dependency. The catalog is the source of truth for priority (P0).
 - FR-RPT-011
 
 **R1 P2:** FR-INT-003.
+
+## Change history
+
+| Version | Date | Change | Ref |
+|---|---|---|---|
+| v1.3 | 2026-12-21 | CR-C51 FR-IAM-009 (owner and org-admin MFA) planned in E2 web auth and the R1 P0 backlog | CR-007 / APR-009 |

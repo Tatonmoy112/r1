@@ -1,6 +1,6 @@
 # Non-Functional Requirements
 
-> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](README.md) · [architecture-overview](../07-architecture/architecture-overview.md) · [test-strategy](../10-quality/test-strategy.md) · [deployment-and-infrastructure](../07-architecture/deployment-and-infrastructure.md)
+> Status: Baseline v1.3 · Lifecycle stage: 2 — Document · Related: [catalog](README.md) · [architecture-overview](../07-architecture/architecture-overview.md) · [test-strategy](../10-quality/test-strategy.md) · [deployment-and-infrastructure](../07-architecture/deployment-and-infrastructure.md)
 
 All targets are **[Proposed]**. They must be confirmed at baseline approval, because they drive architecture, infrastructure cost and test effort. Unless stated otherwise:
 - **p95/p75** are measured over a rolling 7-day window during trading hours (10:00–24:00 branch time).
@@ -13,33 +13,33 @@ All targets are **[Proposed]**. They must be confirmed at baseline approval, bec
 |---|---|---|---|
 | NFR-PERF-001 | QR/online menu first load | FCP ≤ 2.5 s p75; menu interactive ≤ 4 s p75 | R1 |
 | NFR-PERF-002 | Order submission API latency | p95 ≤ 500 ms; p99 ≤ 1.5 s (server-side) | R1 |
-| NFR-PERF-003 | Ticket on KDS after submission; guest-facing status | ≤ 2 s p95 online; ≤ 1 s p95 LAN_ONLY; guest status ≤ 5 s p95 | R1 |
+| NFR-PERF-003 | Ticket on KDS after submission; guest-facing status | ≤ 2 s p95 online; ≤ 1 s p95 LAN_ONLY; guest status ≤ 5 s p95; fire → printed KOT ≤ 5 s p95 | R1 |
 | NFR-PERF-004 | POS UI response to tap | ≤ 100 ms p95 | R1 |
 | NFR-PERF-005 | Standard report generation | ≤ 5 s p95 for 1 branch × 1 month | R1 |
 | NFR-AVL-001 | Cloud availability | ≥ 99.9 % monthly (core ordering/payment APIs) | R1 |
 | NFR-AVL-002 | Maintenance windows | outside trading hours; ≤ 4 h/month planned | R1 |
 | NFR-REL-001 | No lost accepted orders | 0 lost orders | R1 |
-| NFR-REL-002 | No duplicate financial transactions | 0 duplicates; idempotency keys retained ≥ 72 h | R1 |
+| NFR-REL-002 | No duplicate financial transactions | 0 duplicates; idempotency keys retained ≥ 72 h online, ≥ max offline window + 7 days for sync commands | R1 |
 | NFR-REL-003 | Exactly-once callback effect | 0 double-applied callbacks | R2 (R1 for internal events) |
 | NFR-OFF-001 | Offline operating duration | ≥ 8 h (config max 12–48 h) | R1 |
 | NFR-OFF-002 | Resync time | 1,000 commands ≤ 5 min | R1 |
 | NFR-SCAL-001 | Capacity horizon | 1,000 tenants / 3,000 branches / 15,000 devices | R1 design, validated R2 |
-| NFR-SCAL-002 | Peak branch throughput | 60 orders/min/branch; 300 concurrent devices per tenant | R1 |
+| NFR-SCAL-002 | Peak branch throughput | 60 orders/min/branch; 30 KOTs/min per kitchen printer; 300 concurrent devices per tenant | R1 |
 | NFR-SEC-001 | Tenant isolation | 0 cross-tenant data exposures | R1 |
 | NFR-SEC-002 | Security verification level | OWASP ASVS 4.x/5.x Level 2 [Verify version] | R1 |
 | NFR-SEC-003 | Encryption | TLS 1.2+ in transit; AES-256 at rest | R1 |
 | NFR-SEC-004 | Secrets management | 0 secrets in code/repo; rotation ≤ 90 days | R1 |
 | NFR-SEC-005 | Credential storage | Argon2id (or bcrypt cost ≥ 12) | R1 |
-| NFR-SEC-006 | Abuse/rate limiting | per-IP/per-token/per-tenant limits on all public endpoints | R1 |
-| NFR-SEC-007 | Secure context on the branch LAN | 100 % of device↔agent traffic over WSS/HTTPS with a publicly trusted certificate; 0 plain HTTP/WS | R1 |
-| NFR-SEC-008 | Edge-agent key custody | agent TLS private key generated on the agent; 0 private keys leave it | R1 |
-| NFR-PRIV-001 | Data minimization | only documented purposes; PII masked by default | R1 |
+| NFR-SEC-006 | Abuse/rate limiting | per-IP/per-token/per-tenant/per-device limits on public endpoints, guest PINs, exports, sync uploads and number leases | R1 |
+| NFR-SEC-007 | Secure context on the branch LAN | 100 % of device↔agent traffic over WSS/HTTPS with a publicly trusted certificate; 0 plain HTTP/WS; guest Wi-Fi isolated from printers, drawer and agent | R1 |
+| NFR-SEC-008 | Edge-agent key custody | agent TLS private key generated on the agent; 0 private keys leave it; no downgrade to an older signed release | R1 |
+| NFR-PRIV-001 | Data minimization | only documented purposes; PII masked by default; privacy notice shown where data is collected | R1 |
 | NFR-PRIV-002 | Data subject requests | fulfilled ≤ 30 days | R1 |
 | NFR-PRIV-003 | Data classification | 100 % of tables/entities tagged with a data class | R1 |
 | NFR-AUD-001 | Retention | nothing deleted in R1; default ≥ 6 years, configurable upward | R1 |
 | NFR-OBS-001 | Correlated telemetry | 100 % of requests with trace + tenant/branch/device IDs | R1 |
 | NFR-OBS-002 | Alerting | critical alerts ≤ 5 min to on-call | R1 |
-| NFR-DR-001 | RPO / RTO | RPO ≤ 5 min; RTO ≤ 4 h | R1 |
+| NFR-DR-001 | RPO / RTO | RPO ≤ 5 min (also for region loss, cross-region backup replication); RTO ≤ 4 h | R1 |
 | NFR-DR-002 | Restore drills | quarterly, documented | R1 |
 | NFR-A11Y-001 | Accessibility | WCAG 2.2 AA customer UIs; AA-aligned staff UIs | R1 |
 | NFR-L10N-001 | Bangla + English | 100 % of UI strings and printed documents | R1 |
@@ -73,6 +73,7 @@ All targets are **[Proposed]**. They must be confirmed at baseline approval, bec
 
 ### NFR-PERF-003 — Kitchen ticket appears on KDS after submission (online and LAN)
 - **Target:** From accepted/fired command commit to ticket rendered on the KDS: ≤ 2 s p95 online; ≤ 1 s p95 in LAN_ONLY via edge agent. The same budget applies to service-request and ready notifications to staff devices.
+- **Fire → printed KOT [CR-007]:** from the fire command commit to the KOT fully printed at the station printer (cloud or edge-agent spooler): ≤ 5 s p95 at peak (NFR-SCAL-002 load), measured in the hardware lab (P7) and at site acceptance.
 - **Guest-facing order status** (QR order tracking, FR-QR-009; order-ready display): a state change (accepted, preparing, ready) is visible on the guest's screen ≤ 5 s p95 after the commit (CAND-13, accepted at baseline approval).
 - **Measurement:** Synthetic end-to-end probe per environment, plus timestamps (commit time, delivered time, rendered ack) logged by the KDS.
 - **Scope:** Realtime pipeline (outbox relay → WebSocket), edge agent, KDS app.
@@ -119,7 +120,7 @@ All targets are **[Proposed]**. They must be confirmed at baseline approval, bec
 
 ### NFR-REL-002 — No duplicate financial transaction from retries/duplicates
 - **Target:** 0 duplicate orders, payments, refunds or kitchen tickets caused by retries, double taps, replays or concurrent submissions (idempotency, FR-ORD-002, FR-PAY-008).
-- **Idempotency-key retention:** the server keeps each key, request hash and response for **≥ 72 h** (≥ the maximum offline window plus margin), so a late replay still deduplicates (CAND-18, [ADR-008](../11-adr/ADR-008-uuidv7-idempotency.md)).
+- **Idempotency-key retention:** the server keeps each key, request hash and response for **≥ 72 h** for online requests (CAND-18, [ADR-008](../11-adr/ADR-008-uuidv7-idempotency.md)). **Sync command keys** (offline outbox, FR-ORD-002) are kept for **≥ the maximum offline window + 7 days**, so a late replay still deduplicates [CR-007].
 - **Measurement:** Automated idempotency test suite (concurrent duplicate submissions, replay after timeout, replay at 71 h); daily duplicate-detection query in production.
 - **Rationale:** Financial correctness.
 - **Release:** R1.
@@ -151,7 +152,7 @@ All targets are **[Proposed]**. They must be confirmed at baseline approval, bec
 - **Release:** Design in R1; validated in R2.
 
 ### NFR-SCAL-002 — Peak branch throughput
-- **Target:** Per branch: 60 order submissions per minute peak (e.g. food-court kiosks), 300 realtime events per minute, 50 concurrently connected devices. Per tenant: 300 devices. Platform peak (Friday dinner): 5,000 orders/min ([Assumption R-309]).
+- **Target:** Per branch: 60 order submissions per minute peak (e.g. food-court kiosks), 300 realtime events per minute, 50 concurrently connected devices. **Per kitchen printer: 30 KOTs per minute** sustained [CR-007]; branches that need more add a printer per station. Per tenant: 300 devices. Platform peak (Friday dinner): 5,000 orders/min ([Assumption R-309]).
 - **Measurement:** Load test profile derived from these numbers.
 - **Release:** R1.
 
@@ -187,17 +188,23 @@ All targets are **[Proposed]**. They must be confirmed at baseline approval, bec
   - OTP send: 3 per hour per phone.
   - Login: 10 per minute per IP.
   - Coupon validation: 10 per minute per customer.
+  - **[CR-007, Proposed]** Optional QR session PIN: 5 wrong guesses per dining session across all browsers, then the PIN is locked for 15 minutes and the waiter is alerted.
+  - **[CR-007, Proposed]** Exports (reports, audit, data-subject): 2 running and 10 started per tenant per hour; more are queued or refused with 429.
+  - **[CR-007, Proposed]** Sync upload: 120 commands per minute per device (bursts after reconnect are paced with `Retry-After`, nothing is dropped).
+  - **[CR-007, Proposed]** Number leases: at most 3 outstanding leases per device and series.
 - **Measurement:** Limits verified by automated tests; 429 rates monitored.
 - **Release:** R1.
 
 ### NFR-SEC-007 — Secure context on the branch LAN
 - **Target:** All device↔edge-agent traffic uses `https://` / `wss://` to `<agent-id>.edge.<platform-domain>` with a **publicly trusted certificate** obtained by the cloud via ACME DNS-01 and delivered to the agent; a public DNS record points to the agent's LAN IP. No plain HTTP/WS and no local CA on the LAN. PWAs keep one origin (the cloud HTTPS origin, service-worker cache for offline start). Device pairing grants Chrome's Local Network Access permission [Confirmed Q-357].
-- **Measurement:** Automated check that the agent refuses non-TLS connections; certificate expiry monitoring (renewal ≥ 14 days before expiry); site-survey test that the router resolves the agent hostname to the private IP (DNS-rebinding protection off or excepted, R-504); pairing test grants LNA permission (R-505).
+- **Network segmentation [CR-007]:** guest Wi-Fi cannot reach printers, the cash-drawer port or the edge agent. This is a **G-SITE condition** checked at site acceptance.
+- **Measurement:** Automated check that the agent refuses non-TLS connections; site test from guest Wi-Fi (no staff host reachable, nothing prints, no drawer opens); certificate expiry monitoring (renewal ≥ 14 days before expiry); site-survey test that the router resolves the agent hostname to the private IP (DNS-rebinding protection off or excepted, R-504); pairing test grants LNA permission (R-505).
 - **Rationale:** Service workers and secure-context browser APIs require HTTPS; device tokens and PIN sessions must not travel in clear text on restaurant Wi-Fi.
 - **Release:** R1 (CAND-08).
 
 ### NFR-SEC-008 — Edge-agent key custody
 - **Target:** The edge agent generates its TLS key pair on the appliance and sends only a certificate signing request to the cloud. The private key never leaves the agent: it is not in the cloud, in backups or in logs. A replaced appliance gets a new key.
+- **Anti-rollback [CR-007]:** the agent refuses a validly signed release older than the installed one. A downgrade happens only as the local auto-rollback after a failed health check, or through a platform-signed rollback instruction naming the target release.
 - **Measurement:** Certificate-request test (the cloud receives only the CSR); secret scan of agent backups, support bundles and logs; penetration-test check.
 - **Release:** R1 (CR-003; [offline sync protocol §13](../13-detailed-design/sync/offline-sync-protocol.md#13-design-decisions-and-cr-candidates)).
 
@@ -206,6 +213,7 @@ All targets are **[Proposed]**. They must be confirmed at baseline approval, bec
 ### NFR-PRIV-001 — Personal-data minimization and purpose limitation
 - **Target:** Personal data is collected only for documented purposes (order contact, account, marketing with consent). Phone numbers are masked in UIs unless the role has `customers.profile.view_pii`. No customer PII in logs. Card data is never stored (hosted gateways only).
 - **Measurement:** Data inventory reviewed per release; log scanning for PII patterns.
+- **Privacy notice [CR-007, Pending G-LEGAL wording]:** shown in BN and EN where personal data is collected: a footer link on every QR page (FR-QR-002 AC-5), next to the optional name/phone on takeaway orders (read out or printed on the token slip by the cashier), and in staff onboarding (invitation page, SCR-ADM-001).
 - **R1 scope** [Confirmed Q-351 · G-LEGAL]: QR guests are anonymous; no customer accounts until R2; the only customer personal data is an optional name and phone for takeaway and an optional buyer name/BIN on invoices.
 - **Rationale:** Bangladesh Personal Data Protection Ordinance 2025; cross-border hosting proceeds with DPA, privacy notice and legal sign-off at G-LEGAL [Confirmed Q-177 · G-LEGAL]; good practice regardless.
 - **Release:** R1.
@@ -241,7 +249,7 @@ All targets are **[Proposed]**. They must be confirmed at baseline approval, bec
 - **Release:** R1.
 
 ### NFR-DR-001 — Recovery point / recovery time objectives
-- **Target:** RPO ≤ 5 min (continuous WAL archiving / point-in-time recovery); RTO ≤ 4 h for full regional recovery; ≤ 30 min for single-node failure (managed failover). Branch operations continue offline during cloud recovery (NFR-OFF-001).
+- **Target:** RPO ≤ 5 min (continuous WAL archiving / point-in-time recovery), **also for region loss** through cross-region automated-backup replication to the DR region (approved at APR-009, CR-007); RTO ≤ 4 h for full regional recovery; ≤ 30 min for single-node failure (managed failover). Branch operations continue offline during cloud recovery (NFR-OFF-001).
 - **Release:** R1.
 
 ### NFR-DR-002 — Restore drills
@@ -342,3 +350,4 @@ All targets are **[Proposed]**. They must be confirmed at baseline approval, bec
 | Version | Date | Change | CR / APR |
 |---|---|---|---|
 | v1.1 | 2026-12-21 | CR-C22 new NFR-SEC-008 edge-agent key custody | CR-003 / APR-007 |
+| v1.3 | 2026-12-21 | CR-C36 per-printer throughput (NFR-SCAL-002); CR-C37 fire → printed KOT (NFR-PERF-003); CR-C40 privacy-notice placement (NFR-PRIV-001); CR-C44 sync-command key retention (NFR-REL-002); CR-C47 region-loss RPO (NFR-DR-001); CR-C49 LAN segmentation (NFR-SEC-007); CR-C50 security limits (NFR-SEC-006) and agent anti-rollback (NFR-SEC-008) | CR-007 / APR-009 |

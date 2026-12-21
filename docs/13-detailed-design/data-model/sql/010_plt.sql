@@ -217,7 +217,7 @@ create table plt.platform_mfa_factor (
     (kind = 'TOTP' and totp_secret_enc is not null)
     or (kind = 'WEBAUTHN' and webauthn_credential_id is not null and webauthn_public_key is not null))
 );
-comment on table plt.platform_mfa_factor is '[FR-IAM-012, BR-IAM-013] PLATFORM-GLOBAL: MFA factors of platform users (platform realm, no tenant). Tenant-user MFA is R2 (FR-IAM-009) and will be added to iam then.';
+comment on table plt.platform_mfa_factor is '[FR-IAM-012, BR-IAM-013] PLATFORM-GLOBAL: MFA factors of platform users (platform realm, no tenant). Tenant-user MFA (OWNER and ORG_ADMIN from R1, FR-IAM-009, CR-007) is iam.mfa_factor.';
 comment on column plt.platform_mfa_factor.totp_secret_enc is 'TOTP seed encrypted with a KMS data key (envelope encryption); the plaintext seed is never stored.';
 
 create table plt.platform_session (

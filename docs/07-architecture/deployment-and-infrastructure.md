@@ -1,6 +1,6 @@
 # Deployment & Infrastructure
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [ADR-015](../11-adr/ADR-015-hosting-region.md), [ADR-005](../11-adr/ADR-005-monorepo-and-app-split.md), [architecture-overview](architecture-overview.md), [offline-and-sync](offline-and-sync.md), [security-architecture](security-architecture.md), [tech-stack](../08-tech-stack/tech-stack.md), [engineering-standards](../12-project-management/engineering-standards.md), [delivery-lifecycle](../12-project-management/delivery-lifecycle.md)
+> Status: Baseline v1.3 · Lifecycle stage: 2 — Document · Related: [ADR-015](../11-adr/ADR-015-hosting-region.md), [ADR-005](../11-adr/ADR-005-monorepo-and-app-split.md), [architecture-overview](architecture-overview.md), [offline-and-sync](offline-and-sync.md), [security-architecture](security-architecture.md), [tech-stack](../08-tech-stack/tech-stack.md), [engineering-standards](../12-project-management/engineering-standards.md), [delivery-lifecycle](../12-project-management/delivery-lifecycle.md)
 
 All content is **[Proposed]** unless tagged otherwise. **Provider decided [Confirmed Q-350]:** AWS, primary region Singapore (ap-southeast-1), backups in Mumbai (ap-south-1), Cloudflare CDN ([ADR-015](../11-adr/ADR-015-hosting-region.md)). The diagrams use neutral terms (managed Postgres, managed Redis/Valkey, object storage); the AWS mapping is in the component table in section 3.
 
@@ -14,7 +14,7 @@ All content is **[Proposed]** unless tagged otherwise. **Provider decided [Confi
 | `pilot` | Production-grade, restricted to pilot tenants (D4) | Real | Approved release (stage 9) | Pilot clients |
 | `prod` | General availability | Real | Approved release | Clients |
 
-`pilot` can be the production environment with an entitlement-gated pilot cohort instead of a separate stack, which avoids a second production estate **[Open Q-313]**. Production data is never copied to lower environments.
+`pilot` can be the production environment with an entitlement-gated pilot cohort instead of a separate stack, which avoids a second production estate **[Confirmed Q-313 · APR-009]**: the pilot runs in the prod estate as an entitlement-gated pilot cohort. Production data is never copied to lower environments.
 
 ## 2. Hosting and region
 
@@ -106,7 +106,7 @@ flowchart LR
 1. Write the migration (SQL/Drizzle kit) plus RLS policies for new tables (a CI check fails if a tenant table lacks RLS).
 2. CI applies all migrations on an ephemeral DB and runs the integration suite.
 3. Staging: apply; run the regression and performance smoke.
-4. Production: run a separate **migration job** before the app rollout with role `app_migrator`; use lock timeouts; add large indexes concurrently; backfills as batched jobs.
+4. Production: run a separate **migration job** before the app rollout with role `app_migrator` (schema owner, **no BYPASSRLS**; tenant tables force RLS, so backfills set the tenant context like the app; defined in `000_foundation.sql`, CR-007); use lock timeouts; add large indexes concurrently; backfills as batched jobs.
 5. Verify: schema checksum, smoke tests; record in the release record.
 
 ## 7. Edge agent distribution and updates
@@ -115,8 +115,8 @@ flowchart LR
 |---|---|
 | Packaging | **Platform-managed appliance**: a fanless mini-PC with an Ubuntu Server LTS image, the agent as a systemd service, disk encryption and remote management. Pre-imaged spare appliance per city/cluster for fast swap [Confirmed Q-306 · G-SITE]. A Windows installer is not built in R1. |
 | Provisioning | Image flashed and paired in our workshop (pairing code, EDGE_AGENT role) → shipped → plugged into UPS and LAN → reports its LAN IP → cloud creates the DNS record and issues the DNS-01 certificate → devices at the branch are paired and grant Local Network Access permission [Confirmed Q-357] |
-| Channels | `stable`, `beta` (pilot branches), `pinned` (frozen version for a branch during an incident) |
-| Update flow | Agent polls the cloud for its channel; downloads a signed package; verifies the signature; installs at a **quiet time** (no open orders, or within a configured maintenance window); health check; **auto-rollback** to the previous version if the health check fails |
+| Release stages | **CANARY → PILOT → STABLE** (lab and internal branches, then pilot branches, then all), plus a **per-branch hold** that freezes a branch on its current release during an incident (`syn.agent_release`, SCR-EDG; CR-007) |
+| Update flow | Agent polls the cloud for the release of its stage; downloads a signed package; verifies the signature; installs at a **quiet time** (no open orders, or within a configured maintenance window); health check; **auto-rollback** to the previous version if the health check fails |
 | Compatibility | Agent version N must support the cloud API N and N-1; the cloud supports agent N-1 (NFR-UPG-002) |
 | Static bundles | The agent keeps the matching `ops`/`kiosk` bundle versions as a **recovery path only**; devices normally run from the service-worker cache of the cloud origin ([ADR-006](../11-adr/ADR-006-nextjs-frontends-static-pwa.md)) [Confirmed Q-357] |
 | Inventory | Platform dashboard shows agent versions per branch (FR-PLT-010) |
@@ -153,7 +153,7 @@ flowchart LR
 | Item | Target / practice |
 |---|---|
 | RPO / RTO | Per NFR-DR-001: proposed **RPO ≤ 5 min, RTO ≤ 4 h** for the cloud platform [Proposed — confirm in [non-functional](../04-requirements/non-functional.md)] |
-| Postgres | Continuous WAL archiving / PITR (≥ 14 days) + daily snapshots retained 35 days + monthly retained 12 months; cross-region copy of daily snapshots to **ap-south-1 (Mumbai)** [Confirmed Q-350] |
+| Postgres | Continuous WAL archiving / PITR (≥ 14 days) + daily snapshots retained 35 days + monthly retained 12 months; cross-region copy of daily snapshots to **ap-south-1 (Mumbai)** [Confirmed Q-350]; **cross-region automated-backup replication** keeps PITR in the DR region, so RPO ≤ 5 min also holds for region loss (approved at APR-009, CR-007) |
 | Redis | Not a system of record. Queues are recoverable from the outbox, so a Redis loss means delayed jobs, not lost data. |
 | Object storage | Versioning + cross-region replication for menu assets; exports are regenerable |
 | Edge agent | Local queue persisted on disk; the cloud is authoritative after sync. Agent replacement = swap in the pre-imaged spare, pair + resync; POS invoice counters resume from max(cloud, agent, device) ([offline-and-sync](offline-and-sync.md#91-invoice-numbering-per-register-series-fr-syn-006-fr-bil-005-br-bil-012)). |
@@ -178,5 +178,11 @@ Scaling decisions follow load tests and production metrics, not anticipation (gu
 
 ## 13. Open items
 
-- **[Open Q-313]** Separate `pilot` environment, or production with a pilot cohort?
+- **Q-313 — Answered 2026-12-21 [Confirmed Q-313 · APR-009]:** no separate `pilot` stack; the pilot runs in the prod estate as an entitlement-gated pilot cohort ([infra §4](../13-detailed-design/infra/README.md#4-q-313-separate-pilot-environment-or-production-with-a-pilot-cohort)).
 - **Q-314 — Answered 2026-12-21:** cross-border hosting proceeds with safeguards; legal sign-off at G-LEGAL (section 2) [Confirmed Q-314 · G-LEGAL].
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.3 | 2026-12-21 | Q-313 answered (APR-009); CR-C42 `app_migrator` without BYPASSRLS; CR-C43 agent release stages; CR-C47 cross-region backup replication | CR-007 / APR-009 |

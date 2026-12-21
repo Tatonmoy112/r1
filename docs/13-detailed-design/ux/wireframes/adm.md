@@ -23,13 +23,13 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 
 ---
 
-## SCR-ADM-001 — Sign-in, password reset
+## SCR-ADM-001 — Sign-in, MFA, password reset
 
 | | |
 |---|---|
 | App · density | admin (back office) · admin |
 | Roles · permissions | All tenant staff with an admin login · `public` (sign-in, reset, invitation), `authenticated` (session, change password) |
-| FRs | FR-IAM-001, FR-IAM-007, FR-IAM-008, FR-IAM-013 |
+| FRs | FR-IAM-001, FR-IAM-007, FR-IAM-008, FR-IAM-009, FR-IAM-013 |
 | Edge cases | EC-025, EC-067, EC-070 |
 | Entry | Direct URL; redirect when the session has expired; invitation or reset link from SMS or email |
 | Exits | SCR-ADM-002 (OWNER, BRANCH_MANAGER) or the first permitted page; reset flow; invitation flow |
@@ -48,6 +48,13 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 │  Reset: Phone/email [_____] [Send code] → Code [____]        │[7]
 │         New password [______] Confirm [______] [Save]        │
 │  Invitation: Set password [______] Set PIN [____] [Activate] │[8]
+│  Privacy notice (BN | EN) · Terms                            │[9]
+│ ─ MFA step (OWNER, ORG_ADMIN) ─────────────────────────────  │
+│  Code from your authenticator app [______] [Verify]          │[10]
+│  Use a recovery code instead                                 │
+│ ─ MFA set-up (first sign-in) ──────────────────────────────  │
+│  [QR code]  key: ABCD EFGH …   Code [______] [Confirm]       │[11]
+│  Recovery codes: 10 × xxxx-xxxx [Download] [I saved them]    │[12]
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -60,7 +67,11 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 | 5 | Forgot password | Opens the reset steps (7) | UI-only |
 | 6 | Error line | The same generic text for every failure; locked: "Try again in 15 minutes" (AUTH_ACCOUNT_LOCKED, FR-IAM-007 AC-3) | UI-only |
 | 7 | Reset steps | Request a code by SMS or email; complete with a new password. Common passwords are rejected (PASSWORD_TOO_WEAK); completing a reset ends all sessions (FR-IAM-007 AC-2) | `iam_requestPasswordReset`, `iam_completePasswordReset` |
-| 8 | Invitation | New staff set a password (admin users) and a PIN for devices | `iam_acceptInvitation`, `iam_setOwnPin` |
+| 8 | Invitation | New staff set a password (admin users) and a PIN for devices. An approver role (manager, owner) needs a PIN of at least 6 digits (PIN_TOO_SHORT_FOR_APPROVER, BR-IAM-019) | `iam_acceptInvitation`, `iam_setOwnPin` |
+| 9 | Privacy notice | Link to the privacy notice in Bangla and English on the invitation page, where staff data is collected (NFR-PRIV-001, CR-C40). Wording [Pending G-LEGAL] | UI-only |
+| 10 | MFA step | Shown when sign-in returns an MFA challenge (OWNER, ORG_ADMIN; FR-IAM-009 AC-1). Accepts a 6-digit TOTP code or one recovery code. The challenge lasts 5 minutes; after 5 wrong codes it ends (MFA_CHALLENGE_EXPIRED) and the account lockout counts the failures (FR-IAM-009 AC-5). A used recovery code can't be used again (AC-3) | `iam_verifyLoginMfa` |
+| 11 | MFA set-up | An OWNER or ORG_ADMIN without a factor gets an enrolment-only session: every other call answers MFA_ENROLMENT_REQUIRED (FR-IAM-009 AC-2). Shows the QR code and the text key; the first valid code confirms the factor | `iam_startMfaEnrolment`, `iam_confirmMfaEnrolment` |
+| 12 | Recovery codes | 10 single-use codes, shown once after set-up; the user must tick "I saved them". Regenerating them (in the profile menu) voids the old set (FR-IAM-009 AC-3) | `iam_regenerateMfaRecoveryCodes` |
 
 | State | Behaviour |
 |---|---|
@@ -75,6 +86,7 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 - The reset request always answers "If the account exists, a code was sent", so it never shows whether an account exists.
 - Bangla labels are about 30 % longer: the card is 420 px wide with labels above the fields.
 - `autocomplete="username"` and `"current-password"`; the error is announced with `aria-live="assertive"`.
+- MFA (CR-007): the code field uses `autocomplete="one-time-code"` and `inputmode="numeric"`. No SMS option in R1 (Q-171 → R2). A user who lost the authenticator and the recovery codes asks the OWNER to reset MFA (SCR-ADM-010); a sole OWNER is recovered through the platform emergency path (FR-PLT-011).
 
 ---
 
@@ -489,8 +501,8 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 | | |
 |---|---|
 | App · density | admin (back office) · admin |
-| Roles · permissions | ORG_ADMIN, HR_MANAGER, OWNER, BRANCH_MANAGER (own branch) · `iam.user.manage`, `iam.user.reset_pin`, `iam.session.revoke` |
-| FRs | FR-IAM-013, FR-IAM-002, FR-IAM-008, FR-PLT-006 |
+| Roles · permissions | ORG_ADMIN, HR_MANAGER, OWNER, BRANCH_MANAGER (own branch) · `iam.user.manage`, `iam.user.reset_pin`, `iam.session.revoke`, `iam.user.reset_mfa` (OWNER) |
+| FRs | FR-IAM-013, FR-IAM-002, FR-IAM-008, FR-IAM-009, FR-PLT-006 |
 | Edge cases | EC-069, EC-070 |
 | Entry | Sidebar Staff & roles → Staff |
 | Exits | SCR-ADM-011 (role assignment) |
@@ -517,7 +529,7 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 | 2 | Staff list | Filters by branch, role, status | `iam_listUsers` · `iam.user.changed`, `iam.user.deactivated` |
 | 3 | PIN lockout | A user locked on a device after 5 wrong PINs shows LOCKED with the device (EC-069) | `iam_getUser` · `iam.device_pin.locked_out` |
 | 4 | Profile drawer | Edit profile and branch assignment. "Admin login" off = device PIN only (FR-IAM-013 AC-1). Duplicate phone or email: USER_LOGIN_TAKEN | `iam_getUser`, `iam_updateUser`, `iam_setUserBranches` |
-| 5 | Actions | Invitation by SMS or email; Reset PIN (the user sets a new one at next device sign-in); sign out all sessions; deactivate (ends sessions at once, history keeps the name, FR-IAM-013 AC-2). The owner can't be deactivated (USER_OWNER_PROTECTED) | `iam_sendInvitation`, `iam_resetPin`, `iam_listUserSessions`, `iam_revokeUserSessions`, `iam_deactivateUser`, `iam_reactivateUser` · `iam.user.pin_changed`, `iam.session.revoked` |
+| 5 | Actions | Invitation by SMS or email; Reset PIN (the user sets a new one at next device sign-in); sign out all sessions; Reset MFA for an OWNER or ORG_ADMIN who lost the authenticator (OWNER only, needs a reason; the user sets up MFA again at next sign-in; not for yourself, MFA_SELF_RESET_NOT_ALLOWED; FR-IAM-009 AC-4); deactivate (ends sessions at once, history keeps the name, FR-IAM-013 AC-2). The owner can't be deactivated (USER_OWNER_PROTECTED) | `iam_sendInvitation`, `iam_resetPin`, `iam_resetUserMfa`, `iam_listUserSessions`, `iam_revokeUserSessions`, `iam_deactivateUser`, `iam_reactivateUser` · `iam.user.pin_changed`, `iam.session.revoked` |
 
 | State | Behaviour |
 |---|---|

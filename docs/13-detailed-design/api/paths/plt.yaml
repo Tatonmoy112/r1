@@ -1315,7 +1315,9 @@
     description: |-
       Binds the grant to the platform session. Every following request runs with the grant's tenant context, access level and branch scope, and every action is audited with the grant id (FR-AUD-006). Requests after expiresAt fail.
 
-      Error codes: SUPPORT_GRANT_NOT_ACTIVE.
+      Step-up (FR-PLT-011 AC-5, CR-007): the platform session's last MFA verification must be at most 5 minutes old; otherwise re-verify with plt_verifyMfa and retry.
+
+      Error codes: SUPPORT_GRANT_NOT_ACTIVE, SUPPORT_STEP_UP_REQUIRED.
     security:
       - platformSession: []
     x-fr-ids:

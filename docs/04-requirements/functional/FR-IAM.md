@@ -1,6 +1,6 @@
 # FR-IAM — Identity & Access
 
-> Status: Baseline v1.2 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [permissions-matrix](../permissions-matrix.md) · [stakeholders-and-roles](../../03-business-domain/stakeholders-and-roles.md) · [security-architecture](../../07-architecture/security-architecture.md) · [ADR-012](../../11-adr/ADR-012-authentication-devices-pin.md) · [FR-EMP](FR-EMP.md)
+> Status: Baseline v1.3 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [permissions-matrix](../permissions-matrix.md) · [stakeholders-and-roles](../../03-business-domain/stakeholders-and-roles.md) · [security-architecture](../../07-architecture/security-architecture.md) · [ADR-012](../../11-adr/ADR-012-authentication-devices-pin.md) · [FR-EMP](FR-EMP.md)
 
 ## 1. Scope
 
@@ -43,13 +43,16 @@
   - PIN: 4–6 digits, unique per user, not unique across users ([Open Q-170]: per-branch uniqueness).
   - Stored as a slow salted hash. Offline verification uses the cached verifier (FR-SYN-001).
   - 5 failed attempts lock that user on that device for 5 min and alert the manager.
+  - **Lost or stolen device [CR-007]:** revoking a device (FR-ORG-009) forces a PIN reset for every user whose verifier was cached on it; the old PIN stops working on every device of the tenant (BR-IAM-018).
+  - Users who can approve sensitive actions use a PIN of **at least 6 digits** (BR-IAM-019, FR-IAM-006).
   - Auto-lock after `device.auto_lock_minutes` of inactivity. Switching user keeps the current order on screen only if the setting allows it.
 - **Acceptance criteria:**
   - AC-1: Given the POS is locked, when cashier A enters their PIN, then the POS unlocks as A and subsequent orders record A.
   - AC-2: Given 5 wrong PINs, then that user is locked on the device and the manager is notified.
   - AC-3: Given LAN_ONLY, when a PIN is entered, then it is verified locally against the cached verifier.
   - AC-4: Given a user without any role on this branch, then the PIN is rejected.
-- **Business rules:** BR-IAM-003, BR-IAM-004
+  - AC-5: Given a waiter tablet revoked as lost, then every user whose verifier was cached on it must set a new PIN at their next device sign-in, and their old PIN is refused on every other device (`PIN_CHANGE_REQUIRED`).
+- **Business rules:** BR-IAM-003, BR-IAM-004, BR-IAM-018
 - **Depends on:** FR-ORG-007, FR-SYN-001, FR-POS-015
 
 ### FR-IAM-003 — Role templates per business type plus custom roles with granular permissions
@@ -109,7 +112,8 @@
   - AC-3: Given an approval token reused for a different command, then it is rejected.
   - AC-4: Given LAN_ONLY, then the approval is verified locally (cached verifier) and re-verified on sync.
   - AC-5: Given a BRANCH_MANAGER on a shift alone applies a 25% discount above the cashier limit, then they may approve it with their own PIN and a reason; the approval is flagged `self_approved` and appears in the next daily exceptions report.
-- **Business rules:** BR-IAM-009, BR-IAM-010
+  - AC-6: Given a user who holds `iam.override.grant` or any permission an approval can be asked for, when they set or are given a PIN shorter than 6 digits, then it is refused with `PIN_TOO_SHORT_FOR_APPROVER`; a user who gains such a role with a shorter PIN must set a 6-digit PIN at the next device sign-in (CR-007).
+- **Business rules:** BR-IAM-009, BR-IAM-010, BR-IAM-019
 - **Depends on:** FR-AUD-003, FR-SYN-001
 
 ### FR-IAM-007 — Password policy, reset via verified channel, lockout after failed attempts
@@ -140,13 +144,23 @@
 - **Depends on:** FR-ORG-009
 
 ### FR-IAM-009 — Multi-factor authentication for tenant owners and platform users
-`Release: R2 · Priority: P1 · Status: [Proposed]`
+`Release: R1 · Priority: P0 · Status: [Proposed]`
 - **Story:** As an OWNER, I want MFA on my account, because it controls money and data.
-- **Details:** TOTP authenticator apps, SMS OTP as a fallback ([Open Q-171] SMS cost), recovery codes. Mandatory for platform users from R1 (FR-IAM-012, CR-003), and for OWNER and ORG_ADMIN in R2. Detail when planned.
+- **Details [CR-007, CR-C51]:**
+  - **Mandatory in R1** for OWNER and ORG_ADMIN, and for platform users (FR-IAM-012). Any other admin-web user may enrol voluntarily; once enrolled, MFA is always asked.
+  - Factor: TOTP authenticator app (RFC 6238, 6 digits, 30 s, ±1 step), plus **10 single-use recovery codes** shown once at enrolment. SMS OTP is not offered in R1 (Q-171, answered with Q-310); R2 may add it.
+  - Login: password first (FR-IAM-001); if MFA is enrolled the server returns a short-lived challenge (5 min) instead of a session, and the session cookie is set only after a valid code. Five wrong codes void the challenge and count towards the account lockout (FR-IAM-007).
+  - A mandatory user without MFA gets an **enrolment-only session**: every other operation returns `MFA_ENROLMENT_REQUIRED` until the factor is confirmed.
+  - Lost authenticator: sign in with a recovery code, then re-enrol. An OWNER resets another user's MFA (`iam.user.reset_mfa`, reason). A sole OWNER without a factor or codes is recovered by platform support under the emergency path of FR-PLT-011 (second platform approver, owner notified).
+  - The TOTP seed is stored encrypted (KMS envelope); recovery codes are stored as slow hashes. Enrolment, use of a recovery code and resets are audited and notify the user.
 - **Acceptance criteria:**
-  - AC-1: Given MFA enrolled, then login requires a valid TOTP.
-- **Business rules:** BR-IAM-013
-- **Depends on:** FR-IAM-001
+  - AC-1: Given an OWNER with MFA enrolled and a correct password, then no session is issued until a valid TOTP code or an unused recovery code is entered; a wrong code returns the generic `UNAUTHENTICATED`.
+  - AC-2: Given an ORG_ADMIN without MFA, when they sign in, then they get an enrolment-only session; every other operation returns `MFA_ENROLMENT_REQUIRED` until they confirm a TOTP code and receive 10 recovery codes.
+  - AC-3: Given a recovery code used once, then it is refused the second time; regenerating the codes (with a valid TOTP code) invalidates all earlier codes.
+  - AC-4: Given an OWNER resets the MFA of an ORG_ADMIN with a reason, then that user's factor and recovery codes are removed, all their sessions end and they must enrol at the next sign-in; a user cannot reset their own MFA (`MFA_SELF_RESET_NOT_ALLOWED`).
+  - AC-5: Given five wrong codes on one login challenge, then the challenge is void (`MFA_CHALLENGE_EXPIRED` on the next attempt) and the failures count towards the FR-IAM-007 lockout.
+- **Business rules:** BR-IAM-013, BR-IAM-020
+- **Depends on:** FR-IAM-001, FR-IAM-007, FR-AUD-001
 
 ### FR-IAM-010 — Customer accounts via phone OTP (online, QR)
 `Release: R2 · Priority: P0 · Status: [Proposed]`
@@ -179,7 +193,7 @@
 - **Story:** As a PLATFORM_SUPER_ADMIN, I want platform staff accounts managed separately, so that they can never accidentally act as tenant users.
 - **Details:**
   - Separate user store and login domain (platform console). Roles: PLATFORM_SUPER_ADMIN, PLATFORM_SUPPORT, PLATFORM_FINANCE.
-  - MFA (TOTP) mandatory for every platform user from R1 [Confirmed CR-003]; tenant-user MFA stays R2 (FR-IAM-009).
+  - MFA (TOTP) mandatory for every platform user from R1 [Confirmed CR-003]; tenant OWNER and ORG_ADMIN also use MFA from R1 (FR-IAM-009, CR-007).
   - No tenant data access without a support grant (FR-PLT-011).
   - A PLATFORM_SUPER_ADMIN lists, invites, changes the role of, resets the MFA of, deactivates and signs out platform users (`platform.user.manage`, audited; CR-005). Nobody acts on their own account, and the last active PLATFORM_SUPER_ADMIN cannot be demoted or deactivated.
 - **Acceptance criteria:**
@@ -217,11 +231,14 @@
 | BR-IAM-010 | Approvals are single-use and bound to the command hash. | [Proposed] | FR-IAM-006 |
 | BR-IAM-011 | Password: ≥10 chars, blocklist check, lockout after 5 failures. | [Proposed] | FR-IAM-007 |
 | BR-IAM-012 | Deactivating a user revokes all their sessions. | [Proposed] | FR-IAM-008 |
-| BR-IAM-013 | MFA mandatory for platform users from R1 (FR-IAM-012) and for tenant owners from R2 (FR-IAM-009). | [Confirmed CR-003] | FR-IAM-009, FR-IAM-012 |
+| BR-IAM-013 | MFA (TOTP) mandatory from R1 for platform users (FR-IAM-012) and for tenant OWNER and ORG_ADMIN accounts (FR-IAM-009); other admin users may enrol. | [Confirmed CR-007] | FR-IAM-009, FR-IAM-012 |
 | BR-IAM-014 | OTP: 6 digits, 5-minute validity, 3 attempts, send rate-limited. | [Proposed] | FR-IAM-010 |
 | BR-IAM-015 | Guest identity is limited to the session/order; no account without opt-in. | [Proposed] | FR-IAM-011 |
 | BR-IAM-016 | Platform and tenant identities are separate realms. | [Proposed] | FR-IAM-012 |
 | BR-IAM-017 | Staff records are deactivated, never deleted, once referenced by transactions. | [Proposed] | FR-IAM-013 |
+| BR-IAM-018 | Revoking a device forces a PIN reset for every user whose PIN verifier was cached on it; their old PIN is refused tenant-wide. | [Confirmed CR-007] | FR-IAM-002, FR-ORG-009 |
+| BR-IAM-019 | A user who can approve sensitive actions (manager PIN) has a PIN of at least 6 digits. | [Confirmed CR-007] | FR-IAM-002, FR-IAM-006 |
+| BR-IAM-020 | MFA recovery codes are single-use; nobody resets their own MFA; a reset ends all the user's sessions. | [Confirmed CR-007] | FR-IAM-009 |
 
 ## 4. Data touched
 
@@ -238,6 +255,7 @@
 | `iam.user.manage` (scope-bound) | OWNER, ORG_ADMIN, BRANCH_MANAGER (own branch), HR_MANAGER |
 | `iam.role.manage` | OWNER, ORG_ADMIN |
 | `iam.user.reset_pin` | BRANCH_MANAGER, SUPERVISOR |
+| `iam.user.reset_mfa` | OWNER (CR-007) |
 | `iam.session.revoke` | OWNER, ORG_ADMIN, BRANCH_MANAGER |
 | `iam.audit.view_security` | OWNER, ORG_ADMIN, AUDITOR |
 
@@ -246,7 +264,7 @@
 | ID | Question |
 |---|---|
 | Q-170 | Must staff PINs be unique within a branch (enables "PIN-only" login without selecting a name), or do staff select their name first and then enter a PIN? |
-| Q-171 | Is SMS OTP acceptable as an MFA fallback given cost, or authenticator app only? |
+| Q-171 | **Answered 2026-12-21 with Q-310 (CR-007):** authenticator app plus recovery codes only in R1; SMS OTP may be added in R2. |
 
 ## Change history
 
@@ -254,3 +272,4 @@
 |---|---|---|---|
 | v1.1 | 2026-12-21 | CR-C04 platform-staff MFA in R1; CR-C20 ACs aligned to the error catalog | CR-003 / APR-007 |
 | v1.2 | 2026-12-21 | CR-C29 FR-IAM-006 AC order; CR-C28 platform-user operations (FR-IAM-012) | CR-005 / APR-008 |
+| v1.3 | 2026-12-21 | CR-C51 FR-IAM-009 owner and org-admin MFA in R1 (BR-IAM-013, BR-IAM-020, `iam.user.reset_mfa`); CR-C48 PIN reset after device revoke (FR-IAM-002 AC-5, BR-IAM-018) and 6-digit approver PIN (FR-IAM-006 AC-6, BR-IAM-019) | CR-007 / APR-009 |

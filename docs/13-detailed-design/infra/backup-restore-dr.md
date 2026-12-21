@@ -8,11 +8,13 @@
 |---|---|---|
 | RPO, single-AZ or instance failure | ~0 | RDS Multi-AZ synchronous standby; automatic failover in 1–2 min |
 | RPO, data corruption or bad migration | ≤ 5 min (NFR-DR-001) | RDS PITR (transaction logs every 5 min) kept 14 days |
-| RPO, region loss | ≤ 5 min target; **≤ 24 h guaranteed for the pilot** (cross-region snapshot copy). The gap is closed by the branches' offline queues (§4). | Cross-region automated-backup replication to ap-south-1 (continuous, PITR in DR region) is the target; see §2 |
+| RPO, region loss | ≤ 5 min (NFR-DR-001 v1.3, CR-007) | Cross-region automated-backup replication to ap-south-1 (continuous, PITR in the DR region), approved at APR-009; daily snapshot copies stay as a second line (≤ 24 h). Offline queues cover branch-side orders (§4) |
 | RTO, cloud | ≤ 4 h (NFR-DR-001) | AZ failure: automatic. Corruption: PITR restore + cut-over in ≤ 2 h. Region loss: rebuild from IaC in ap-south-1 in ≤ 4 h ([region-failover](runbooks/region-failover.md)) |
 | Branch continuity | Trading never stops | Branches switch to LAN_ONLY (or DEVICE_ONLY) for up to `offline.max_hours` (NFR-OFF-001) |
 
-**Why the region RPO has two values.** RDS cross-region automated-backup replication keeps PITR in the destination region with minutes of lag, which meets the 5-min RPO. It costs more, so it is **recommended for prod from go-live** [Verify engine-version support for PostgreSQL 18 in ap-south-1]. If it is not available, daily snapshot copies give a 24 h data RPO.
+**Why the region RPO has two values.** RDS cross-region automated-backup replication keeps PITR in the destination region with minutes of lag, which meets the 5-min RPO. It costs more, so it is **recommended for prod from go-live** [Verify engine-version support for PostgreSQL 18 in ap-south-1 — E0 step, CR-C45].
+
+**Cost note (CR-007, CR-C47) [Estimate]:** replication bills the copied transaction logs and backup storage in ap-south-1 plus inter-region transfer. At pilot size (one small Multi-AZ instance, a few GB of data) this is a small monthly line next to the instance cost; it is tracked in the cost dashboard and re-estimated before scaling beyond the pilot (R-310). If it is not available, daily snapshot copies give a 24 h data RPO.
 - Orders taken by branches during a regional outage are not lost: they sit in agent and device queues until a cloud is reachable again (NFR-REL-001).
 - Orders accepted by the cloud in the last minutes before a region failure can still be lost in the snapshot-copy-only case. **Decided at APR-009:** cross-region automated-backup replication is approved for prod from go-live, so this loss is limited to the replication lag (R-514, CR-C47).
 

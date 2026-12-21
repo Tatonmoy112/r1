@@ -2,7 +2,7 @@
 
 > Status: Draft v0.1 · Lifecycle stage: 2 — Document (Phase 2, D-02) · **Generated** from the DDL in [sql/](sql/) by `tools/doc-qa/gen-data-dictionary.mjs`. Do not edit by hand: change the `COMMENT ON` in the SQL and regenerate.
 
-Tables: **175** · with row-level security: **156**.
+Tables: **178** · with row-level security: **159**.
 
 ## Schema `aud`
 
@@ -1465,6 +1465,53 @@ Tables: **175** · with row-level security: **156**.
 | `created_at` | timestamp with time zone | NOT NULL | `now()` |  |
 | `updated_at` | timestamp with time zone | NOT NULL | `now()` |  |
 
+### `iam.login_challenge` · RLS
+
+[FR-IAM-009, FR-IAM-007] Second login step after a correct password for a user with ACTIVE MFA: valid 5 minutes, void after 5 wrong codes (each also counts towards the FR-IAM-007 lockout). Single use. Retention: deleted 24 h after expiry.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | uuid | NOT NULL |  |  |
+| `tenant_id` | uuid | NOT NULL |  |  |
+| `user_id` | uuid | NOT NULL |  |  |
+| `created_at` | timestamp with time zone | NOT NULL | `now()` |  |
+| `expires_at` | timestamp with time zone | NOT NULL |  |  |
+| `failed_count` | integer | NOT NULL | `0` |  |
+| `completed_at` | timestamp with time zone | null |  |  |
+
+### `iam.mfa_factor` · RLS
+
+[FR-IAM-009, BR-IAM-013, BR-IAM-020] TOTP factor of a tenant admin-web user (CR-007): mandatory for OWNER and ORG_ADMIN from R1, optional for others. PENDING until the first code is confirmed (enrolment expires after 15 min); at most one ACTIVE factor per user. last_used_step blocks replay of a code within its 30 s step. Not readable by app_readonly.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | uuid | NOT NULL |  |  |
+| `tenant_id` | uuid | NOT NULL |  |  |
+| `user_id` | uuid | NOT NULL |  |  |
+| `kind` | text | NOT NULL | `'TOTP'::text` |  |
+| `status` | text | NOT NULL | `'PENDING'::text` |  |
+| `totp_secret_enc` | bytea | NOT NULL |  | TOTP seed encrypted with a KMS data key (envelope encryption, as plt.platform_mfa_factor); the plaintext seed is shown once at enrolment and never stored. |
+| `last_used_step` | bigint | null |  |  |
+| `created_at` | timestamp with time zone | NOT NULL | `now()` |  |
+| `confirmed_at` | timestamp with time zone | null |  |  |
+| `revoked_at` | timestamp with time zone | null |  |  |
+| `revoke_reason` | text | null |  |  |
+
+### `iam.mfa_recovery_code` · RLS
+
+[FR-IAM-009, BR-IAM-020] Ten single-use recovery codes per enrolment, stored as argon2id hashes (the codes are shown once). Regenerating or resetting MFA revokes every unused code of the user. Not readable by app_readonly.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | uuid | NOT NULL |  |  |
+| `tenant_id` | uuid | NOT NULL |  |  |
+| `user_id` | uuid | NOT NULL |  |  |
+| `factor_id` | uuid | NOT NULL |  |  |
+| `code_hash` | text | NOT NULL |  |  |
+| `created_at` | timestamp with time zone | NOT NULL | `now()` |  |
+| `used_at` | timestamp with time zone | null |  |  |
+| `revoked_at` | timestamp with time zone | null |  |  |
+
 ### `iam.password_credential` · RLS
 
 [FR-IAM-001, FR-IAM-007, BR-IAM-011] Password verifier of a web user (argon2id PHC string). Length ≥ 10 and blocklist are checked by the service before hashing; no forced rotation (NIST-aligned). Not readable by app_readonly.
@@ -1494,7 +1541,7 @@ Tables: **175** · with row-level security: **156**.
 
 ### `iam.pin_credential` · RLS
 
-[FR-IAM-002, BR-IAM-003, BR-IAM-004, FR-SYN-001] Device PIN verifier (4–6 digits) as a slow salted argon2id hash. The verifier (never the PIN) is cached on ACTIVE devices of the user's branches for offline sign-in. PIN uniqueness across users is not enforced (Q-170 open; salted hashes cannot be compared). Not readable by app_readonly.
+[FR-IAM-002, BR-IAM-003, BR-IAM-004, FR-SYN-001] Device PIN verifier (4–6 digits) as a slow salted argon2id hash. The verifier (never the PIN) is cached on ACTIVE devices of the user's branches for offline sign-in. PIN uniqueness across users is not enforced (Q-170 open; salted hashes cannot be compared). Revoking a device sets must_change for every user whose verifier was cached on it and their old PIN is refused (BR-IAM-018); approvers need ≥ 6 digits (BR-IAM-019, service-checked). Not readable by app_readonly.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
@@ -1620,7 +1667,7 @@ Tables: **175** · with row-level security: **156**.
 
 ### `iam.staff_session` · RLS
 
-[FR-IAM-001, FR-IAM-008, BR-IAM-002, BR-IAM-012] Admin-web session behind an HttpOnly, Secure, SameSite cookie (only the SHA-256 of the token stored). Idle timeout 30 min, absolute 12 h by default (configurable within bounds, hard cap 24 h). The cookie is scoped to the tenant subdomain, so lookup runs in the tenant context. Permissions are resolved server-side per request, never stored in the client.
+[FR-IAM-001, FR-IAM-008, BR-IAM-002, BR-IAM-012] Admin-web session behind an HttpOnly, Secure, SameSite cookie (only the SHA-256 of the token stored). Idle timeout 30 min, absolute 12 h by default (configurable within bounds, hard cap 24 h). The cookie is scoped to the tenant subdomain, so lookup runs in the tenant context. Permissions are resolved server-side per request, never stored in the client. mfa_verified_at is set when the login passed the MFA step (FR-IAM-009); enrolment_only = true limits a mandatory-MFA user without a factor to the enrolment operations (MFA_ENROLMENT_REQUIRED elsewhere).
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
@@ -1634,6 +1681,8 @@ Tables: **175** · with row-level security: **156**.
 | `absolute_expires_at` | timestamp with time zone | NOT NULL |  |  |
 | `revoked_at` | timestamp with time zone | null |  |  |
 | `revoke_reason` | text | null |  |  |
+| `mfa_verified_at` | timestamp with time zone | null |  |  |
+| `enrolment_only` | boolean | NOT NULL | `false` |  |
 | `ip` | inet | null |  |  |
 | `user_agent` | text | null |  |  |
 
@@ -3016,7 +3065,7 @@ Tables: **175** · with row-level security: **156**.
 
 ### `plt.platform_mfa_factor`
 
-[FR-IAM-012, BR-IAM-013] PLATFORM-GLOBAL: MFA factors of platform users (platform realm, no tenant). Tenant-user MFA is R2 (FR-IAM-009) and will be added to iam then.
+[FR-IAM-012, BR-IAM-013] PLATFORM-GLOBAL: MFA factors of platform users (platform realm, no tenant). Tenant-user MFA (OWNER and ORG_ADMIN from R1, FR-IAM-009, CR-007) is iam.mfa_factor.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|

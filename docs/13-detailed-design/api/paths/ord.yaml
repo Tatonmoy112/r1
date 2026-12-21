@@ -2529,7 +2529,7 @@
       - Dining
     operationId: ord_verifyGuestPin
     summary: Verify the session PIN
-    description: "Five wrong PINs lock this browser out and alert the waiter (FR-QR-005 AC-2). Errors: GUEST_PIN_INVALID, GUEST_PIN_LOCKED."
+    description: "Five wrong PINs lock this browser out and alert the waiter (FR-QR-005 AC-2). Across all browsers of the dining session, 5 wrong PINs lock the PIN for 15 minutes and alert the waiter (NFR-SEC-006, CR-007). Errors: GUEST_PIN_INVALID, GUEST_PIN_LOCKED."
     security:
       - guestSession: []
     x-fr-ids:

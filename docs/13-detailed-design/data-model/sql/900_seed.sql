@@ -88,6 +88,7 @@ from (values
   -- IAM
   ('iam.user.manage',                     'Create and deactivate staff users, reset PIN'),
   ('iam.user.reset_pin',                  'Reset a staff PIN'),
+  ('iam.user.reset_mfa',                  'Reset another user''s MFA (lost authenticator); CR-007'),
   ('iam.role.manage',                     'Create and edit roles and permissions'),
   ('iam.role.assign',                     'Assign roles and scopes to users'),
   ('iam.session.revoke',                  'Revoke user or device sessions'),

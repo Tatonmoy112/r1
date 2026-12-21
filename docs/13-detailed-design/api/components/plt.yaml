@@ -1,6 +1,11 @@
 # PLT — platform, tenants, plans, subscriptions, entitlements, support access (D-03, fork A1).
 # x-error-codes feed api-guide §4.2 (tools/doc-qa/build-openapi.mjs).
 x-error-codes:
+  - code: SUPPORT_STEP_UP_REQUIRED
+    http: 403
+    meaning: Entering a support grant needs an MFA verification of the platform session within the last 5 minutes (FR-PLT-011 AC-5, CR-007).
+    fr:
+      - FR-PLT-011
   - code: SLUG_TAKEN
     http: 409
     meaning: The tenant slug is already used.

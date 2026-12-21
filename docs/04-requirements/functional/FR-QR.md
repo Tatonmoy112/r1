@@ -1,6 +1,6 @@
 # FR-QR — QR Table Ordering (Channel)
 
-> Status: Baseline v1.2 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-ORD](FR-ORD.md) · [FR-DIN](FR-DIN.md) · [FR-BIL](FR-BIL.md) · [FR-PAY](FR-PAY.md) · [security-architecture](../../07-architecture/security-architecture.md) · [01-qr-dine-in](../../05-workflows/01-qr-dine-in.md) · [ADR-012](../../11-adr/ADR-012-authentication-devices-pin.md)
+> Status: Baseline v1.3 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-ORD](FR-ORD.md) · [FR-DIN](FR-DIN.md) · [FR-BIL](FR-BIL.md) · [FR-PAY](FR-PAY.md) · [security-architecture](../../07-architecture/security-architecture.md) · [01-qr-dine-in](../../05-workflows/01-qr-dine-in.md) · [ADR-012](../../11-adr/ADR-012-authentication-devices-pin.md)
 
 ## 1. Scope
 
@@ -37,6 +37,7 @@
   - AC-2: A sold-out item is shown as unavailable and cannot be added.
   - AC-3: Bangla text renders with the Bengali-capable font (ADR-014).
   - AC-4: Given the tenant's price mode is VAT-exclusive (the default), then the menu shows the configured notice "Prices exclude 5% VAT" in the selected language on every menu page and in the cart **[Confirmed Q-114 · G-TAX]**.
+  - AC-5: Given any QR page, then a "Privacy" link in the footer opens the tenant's privacy notice in the selected language (BN or EN) before the guest enters a name or phone (NFR-PRIV-001, CR-007) [Pending G-LEGAL wording].
 - **Depends on:** FR-CAT-008, FR-CAT-009, FR-CAT-010, FR-PRC-003, NFR-PERF-001, NFR-L10N-001
 
 ### FR-QR-003 — QR mode per branch: menu-only, order-enabled, pay-enabled
@@ -220,3 +221,4 @@ TableQrCode (table_id, token_version, issued_at, revoked_at), GuestSessionToken 
 |---|---|---|---|
 | v1.1 | 2026-12-21 | CR-C13 QR mode names; CR-C24 revoke = regenerate; CR-C07 30 min idle | CR-003 / APR-007 |
 | v1.2 | 2026-12-21 | CR-C26 token codes; CR-C27 caps and rate-limit keys; CR-C32 call waiter before a session; CR-C33 BR-QR-002 | CR-005 / APR-008 |
+| v1.3 | 2026-12-21 | CR-C40 privacy-notice link on QR pages (FR-QR-002 AC-5) | CR-007 / APR-009 |

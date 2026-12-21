@@ -22,7 +22,7 @@
 | `core` | 4 | 8 | 4 | 1 |
 | `csh` | 9 | 34 | 28 | 8 |
 | `cus` | 3 | 7 | 5 | 2 |
-| `iam` | 17 | 44 | 37 | 11 |
+| `iam` | 20 | 50 | 42 | 13 |
 | `intg` | 3 | 10 | 9 | 2 |
 | `kit` | 5 | 27 | 17 | 7 |
 | `ntf` | 3 | 13 | 9 | 4 |
@@ -33,7 +33,7 @@
 | `prc` | 11 | 31 | 26 | 5 |
 | `rpt` | 14 | 27 | 16 | 0 |
 | `syn` | 10 | 27 | 20 | 5 |
-| **Total** | **175** | **535** | **402** | **133** |
+| **Total** | **178** | **541** | **407** | **135** |
 
 ## 3. Indexes by table
 
@@ -224,6 +224,9 @@ Primary keys are omitted.
 | `device_user_session` | `ix_device_user_session_open` | index | tenant_id, device_id) | `(ended_at IS NULL)` |
 | `device_user_session` | `ix_device_user_session_user` | index | tenant_id, user_id) | `(ended_at IS NULL)` |
 | `device_user_session` | `uq_device_user_session_tenant_id` | unique | tenant_id, id |  |
+| `mfa_factor` | `uq_mfa_factor_active` | unique | tenant_id, user_id) | `(status = 'ACTIVE'::text)` |
+| `mfa_factor` | `uq_mfa_factor_tenant_id` | unique | tenant_id, id |  |
+| `mfa_recovery_code` | `ix_mfa_recovery_code_user` | index | tenant_id, user_id) | `((used_at IS NULL) AND (revoked_at IS NULL))` |
 | `permission` | `uq_permission_code` | unique | code |  |
 | `role` | `uq_role_code` | unique | tenant_id, code |  |
 | `role` | `uq_role_owner` | unique | tenant_id | `is_owner_role` |
@@ -493,13 +496,13 @@ Primary keys are omitted.
 
 PostgreSQL does not index FK columns automatically. An FK counts as covered when an index's leading columns include its key column(s); `tenant_id`/`branch_id` are ignored because the referenced uuid is unique on its own. Parents are never deleted (rows are archived) and keys never change, so an uncovered FK costs nothing on writes; it only matters for joins *from* the parent.
 
-### 4.1 Attribution references (155) — intentionally unindexed
+### 4.1 Attribution references (156) — intentionally unindexed
 
 Columns that record *who/what* did something (`*_by_user_id`, `device_id`, `approval_id`, `support_grant_id`). Queries by actor go through `aud.audit_entry` and the `rpt` projections, which are indexed for it.
 
 `accepted_by_user_id` · `acknowledged_by_user_id` · `acknowledged_device_id` · `actor_platform_user_id` · `actor_user_id` · `applied_by_platform_user_id` · `applied_by_user_id` · `approval_id` · `approved_by_user_id` · `approver_user_id` · `assigned_user_id` · `cancel_approval_id` · `cancelled_by_user_id` · `captured_by_user_id` · `changed_by_platform_user_id` · `changed_by_user_id` · `closed_by_user_id` · `closed_device_id` · `closing_started_by_user_id` · `collected_by_user_id` · `collected_device_id` · `completed_by_user_id` · `counted_by_user_id` · `created_by_platform_user_id` · `created_by_user_id` · `decided_by_user_id` · `default_waiter_user_id` · `device_id` · `emergency_approver_platform_user_id` · `ended_by_user_id` · `evaluated_by_user_id` · `extended_by_user_id` · `generated_by_user_id` · `granted_by_user_id` · `holder_device_id` · `host_device_id` · `issued_by_user_id` · `issued_device_id` · `opened_by_device_id` · `opened_by_user_id` · `opened_device_id` · `platform_user_id` · `printed_by_user_id` · `raised_by_user_id` · `recipient_device_id` · `recorded_by_user_id` · `rejected_by_user_id` · `remake_approval_id` · `removed_by_user_id` · `requested_by_device_id` · `requested_by_platform_user_id` · `requested_by_user_id` · `resolved_by_user_id` · `revoked_by_platform_user_id` · `revoked_by_user_id` · `served_by_user_id` · `service_charge_waive_approval_id` · `service_charge_waived_by_user_id` · `set_by_device_id` · `set_by_user_id` · `source_device_id` · `start_approval_id` · `started_by_user_id` · `support_grant_id` · `target_device_id` · `target_user_id` · `updated_by_user_id` · `user_id` · `variance_approval_id` · `verified_by_user_id` · `void_approval_id` · `voided_by_user_id` · `went_live_by_user_id` · `witness_user_id` · `write_off_approval_id` · `written_off_approval_id` · `written_off_by_user_id`
 
-### 4.2 Other references (101) — review with measured plans in Phase 3
+### 4.2 Other references (102) — review with measured plans in Phase 3
 
 | Table | Constraint | Columns |
 |---|---|---|
@@ -556,6 +559,7 @@ Columns that record *who/what* did something (`*_by_user_id`, `device_id`, `appr
 | `cus.customer_profile` | `fk_customer_profile_branch` | tenant_id, first_seen_branch_id |
 | `cus.data_subject_request` | `fk_data_subject_request_customer` | tenant_id, customer_id |
 | `iam.approval` | `fk_approval_permission` | permission_code |
+| `iam.mfa_recovery_code` | `fk_mfa_recovery_code_factor` | tenant_id, factor_id |
 | `iam.role` | `fk_role_template` | source_template_id |
 | `iam.role_assignment` | `fk_role_assignment_brand` | tenant_id, brand_id |
 | `iam.role_assignment` | `fk_role_assignment_role` | tenant_id, role_id |

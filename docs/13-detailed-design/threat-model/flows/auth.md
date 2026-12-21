@@ -2,7 +2,7 @@
 
 > Status: Approved v1.0 (Wave C, APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [threat model](../README.md), [abuse cases](../abuse-cases.md), [security-architecture](../../../07-architecture/security-architecture.md), [ADR-012](../../../11-adr/ADR-012-authentication-devices-pin.md), [FR-IAM](../../../04-requirements/functional/FR-IAM.md), [TC-IAM](../../test-cases/TC-IAM.md), [TC-SEC](../../test-cases/TC-SEC.md)
 
-**FRs in scope:** FR-IAM-001, FR-IAM-002, FR-IAM-003, FR-IAM-004, FR-IAM-005, FR-IAM-006, FR-IAM-007, FR-IAM-008, FR-IAM-013, FR-AUD-003
+**FRs in scope:** FR-IAM-001, FR-IAM-002, FR-IAM-003, FR-IAM-004, FR-IAM-005, FR-IAM-006, FR-IAM-007, FR-IAM-008, FR-IAM-009, FR-IAM-013, FR-AUD-003
 
 Back-office users sign in with a password to an HttpOnly session cookie with CSRF protection. Floor staff use a PIN on a paired device. Sensitive actions need an approval token from a second user, single-use and bound to the command. Roles and branch scopes decide every permission check.
 
@@ -36,7 +36,7 @@ flowchart LR
 
 | THR | STRIDE | Threat | Entry point / asset | L | I | Risk | Controls | Residual | Verified by |
 |---|---|---|---|---|---|---|---|---|---|
-| THR-AUTH-01 | S | Credential stuffing against admin login | `iam_login` | H | H | High | Lockout after five failures (BR-IAM-011); 10 logins per minute per IP (NFR-SEC-006); generic errors (BR-IAM-001); Argon2id (NFR-SEC-005) | Medium: owner MFA arrives only in R2 (BR-IAM-013), so a reused password still works once | TC-IAM-007-03, TC-IAM-001-02, TC-NFR-SEC-006-01 |
+| THR-AUTH-01 | S | Credential stuffing against admin login | `iam_login` | H | H | High | Lockout after five failures (BR-IAM-011); 10 logins per minute per IP (NFR-SEC-006); generic errors (BR-IAM-001); Argon2id (NFR-SEC-005); TOTP MFA mandatory for OWNER and ORG_ADMIN from R1, recovery codes single-use, 5 wrong codes void the challenge (FR-IAM-009, BR-IAM-013, CR-007) | Low: a stuffed password alone no longer opens an OWNER or ORG_ADMIN session; other admin users keep lockout, rate limits and least privilege | TC-IAM-007-03, TC-IAM-001-02, TC-NFR-SEC-006-01, TC-IAM-009-01, TC-IAM-009-09 |
 | THR-AUTH-02 | S | Account enumeration through login or password reset | `iam_requestPasswordReset` | M | L | Low | Same answer and similar timing for known and unknown accounts (BR-IAM-001); reset throttling (NFR-SEC-006) | Low | TC-NFR-SEC-006-52, TC-IAM-001-02 |
 | THR-AUTH-03 | S | A reset token is reused or used after expiry | `iam_completePasswordReset` · `iam.user_action_token` | L | H | Medium | Single-use expiring tokens; a completed reset ends all sessions (FR-IAM-007) | Low | TC-IAM-007-04, TC-IAM-007-02 |
 | THR-AUTH-04 | S | A deactivated user's sessions keep working | `iam_revokeUserSessions` · `iam.session.revoked` | M | M | Medium | Deactivation revokes all sessions (BR-IAM-012); devices end them within 60 s online or at next sync (FR-IAM-008) | Low | TC-IAM-008-02, TC-IAM-008-03 |

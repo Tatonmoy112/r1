@@ -14,6 +14,7 @@
 
 | Role | Superuser | BYPASSRLS | Used by |
 |---|---|---|---|
+| `app_migrator` | no | no |  |
 | `app_platform` | no | yes | Platform console, outbox relay, pre-tenant lookups (QR, device, pairing, slug), retention and training purges. Every use is audited. |
 | `app_readonly` | no | no | Reporting replicas and support read-only access (still subject to RLS). |
 | `app_runtime` | no | no | API and worker for all tenant requests. Never granted DELETE. |
@@ -29,7 +30,7 @@
 | `core` | 4 | 4 | 0 |
 | `csh` | 9 | 9 | 0 |
 | `cus` | 3 | 3 | 0 |
-| `iam` | 17 | 14 | 3 |
+| `iam` | 20 | 17 | 3 |
 | `intg` | 3 | 3 | 0 |
 | `kit` | 5 | 5 | 0 |
 | `ntf` | 3 | 2 | 1 |
@@ -40,13 +41,13 @@
 | `prc` | 11 | 9 | 2 |
 | `rpt` | 14 | 13 | 1 |
 | `syn` | 10 | 9 | 1 |
-| **Total** | **175** | **156** | **20** |
+| **Total** | **178** | **159** | **20** |
 
 Policy expressions in use (test T1 rejects any other):
 
 | USING | WITH CHECK | Tables |
 |---|---|---|
-| `(tenant_id = core.current_tenant())` | `(tenant_id = core.current_tenant())` | 156 |
+| `(tenant_id = core.current_tenant())` | `(tenant_id = core.current_tenant())` | 159 |
 | `(id = core.current_tenant())` | `(id = core.current_tenant())` | 1 |
 
 ## 4. Platform-global tables (allowlist)
@@ -67,7 +68,7 @@ These tables have no `tenant_id`. Each must carry `PLATFORM-GLOBAL:` in its tabl
 | `plt.plan` | no | the package catalog is defined by the platform and shared by all tenants. Content (features, limits, price) lives in plt.plan_version. |
 | `plt.plan_version` | no | immutable versions of a platform plan, shared by all tenants. Editing a published plan creates a new version; subscriptions keep their version until migrated. RETIRED = no longer sold, still valid for existing subscriptions. |
 | `plt.plan_version_feature` | no | modules, channels and limits included in a plan version (platform catalog data, no tenant data). |
-| `plt.platform_mfa_factor` | no | MFA factors of platform users (platform realm, no tenant). Tenant-user MFA is R2 (FR-IAM-009) and will be added to iam then. |
+| `plt.platform_mfa_factor` | no | MFA factors of platform users (platform realm, no tenant). Tenant-user MFA (OWNER and ORG_ADMIN from R1, FR-IAM-009, CR-007) is iam.mfa_factor. |
 | `plt.platform_session` | no | platform-console sessions of platform users (platform realm, no tenant). Only the SHA-256 of the opaque cookie token is stored. |
 | `plt.platform_user` | no | platform staff (super admin, support, finance) belong to no tenant; they are a separate identity realm with their own login domain. No access for app_runtime/app_readonly. ACTIVE requires MFA enrolment (MFA mandatory for platform users from R1). |
 | `plt.tenant` | yes | the tenant registry is the root of tenancy, so it has no tenant_id column (id IS the tenant id). It still has RLS (policy tenant_self: a runtime session sees only its own tenant row); create/suspend/reactivate run as app_platform from the platform console. Tenant lookup by slug before a tenant context exists goes through plt.resolve_tenant_by_slug(). |
@@ -108,7 +109,7 @@ Number of tables in each schema on which the role holds each privilege. TRUNCATE
 | `core` | INSERT 3, SELECT 3, UPDATE 1 | DELETE 4, INSERT 4, SELECT 4, UPDATE 4 | SELECT 4 |
 | `csh` | INSERT 9, SELECT 9, UPDATE 4 | DELETE 9, INSERT 9, SELECT 9, UPDATE 9 | SELECT 9 |
 | `cus` | INSERT 3, SELECT 3, UPDATE 2 | DELETE 3, INSERT 3, SELECT 3, UPDATE 3 | SELECT 2 |
-| `iam` | INSERT 14, SELECT 17, UPDATE 13 | DELETE 17, INSERT 17, SELECT 17, UPDATE 17 | SELECT 13 |
+| `iam` | INSERT 17, SELECT 20, UPDATE 16 | DELETE 20, INSERT 20, SELECT 20, UPDATE 20 | SELECT 13 |
 | `intg` | INSERT 3, SELECT 3, UPDATE 3 | DELETE 3, INSERT 3, SELECT 3, UPDATE 3 | SELECT 2 |
 | `kit` | INSERT 5, SELECT 5, UPDATE 4 | DELETE 5, INSERT 5, SELECT 5, UPDATE 5 | SELECT 5 |
 | `ntf` | INSERT 2, SELECT 3, UPDATE 2 | DELETE 3, INSERT 3, SELECT 3, UPDATE 3 | SELECT 3 |

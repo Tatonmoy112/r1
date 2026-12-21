@@ -79,6 +79,43 @@ x-error-codes:
     meaning: Approver = requester, and self-approval is not allowed for this role or tenant.
     fr:
       - FR-IAM-006
+  - code: PIN_TOO_SHORT_FOR_APPROVER
+    http: 422
+    meaning: A user who can approve sensitive actions needs a PIN of at least 6 digits (BR-IAM-019, CR-007).
+    fr:
+      - FR-IAM-006
+      - FR-IAM-002
+  - code: PIN_CHANGE_REQUIRED
+    http: 403
+    meaning: The PIN was invalidated (its verifier was cached on a revoked device, BR-IAM-018, or the user became an approver with a short PIN); set a new PIN in the admin web or ask a manager to reset it.
+    fr:
+      - FR-IAM-002
+      - FR-ORG-009
+  - code: MFA_ENROLMENT_REQUIRED
+    http: 403
+    meaning: The session is enrolment-only; an OWNER or ORG_ADMIN must enrol a TOTP factor before any other operation (FR-IAM-009 AC-2).
+    fr:
+      - FR-IAM-009
+  - code: MFA_CHALLENGE_EXPIRED
+    http: 410
+    meaning: The login challenge is older than 5 minutes, already used, or void after 5 wrong codes; sign in again.
+    fr:
+      - FR-IAM-009
+  - code: MFA_CODE_INVALID
+    http: 422
+    meaning: The TOTP code is wrong or already used in this 30-second step (enrolment confirmation, recovery-code regeneration).
+    fr:
+      - FR-IAM-009
+  - code: MFA_ALREADY_ENROLLED
+    http: 409
+    meaning: The user already has an active factor; reset or recover it before enrolling again.
+    fr:
+      - FR-IAM-009
+  - code: MFA_SELF_RESET_NOT_ALLOWED
+    http: 422
+    meaning: Nobody resets their own MFA; use a recovery code, or ask the OWNER (BR-IAM-020).
+    fr:
+      - FR-IAM-009
 components:
   schemas:
     UserSummary:
@@ -172,6 +209,12 @@ components:
           $ref: ./common.yaml#/components/schemas/Timestamp
         absoluteExpiresAt:
           $ref: ./common.yaml#/components/schemas/Timestamp
+        mfaEnrolled:
+          type: boolean
+          description: The user has an active TOTP factor (FR-IAM-009).
+        enrolmentOnly:
+          type: boolean
+          description: "true: MFA is mandatory for this user (OWNER, ORG_ADMIN) and not yet enrolled; only the enrolment operations work (MFA_ENROLMENT_REQUIRED)."
         csrfToken:
           type: string
           description: Send as X-CSRF-Token on state-changing requests.
@@ -180,6 +223,111 @@ components:
           items:
             $ref: "#/components/schemas/PermissionGrant"
           description: Effective permissions with scope; the server re-checks every request (FR-IAM-005).
+    StaffMfaChallenge:
+      type: object
+      description: Returned by iam_login instead of a session when the user has an active MFA factor (FR-IAM-009 AC-1). No cookie is set.
+      required:
+        - mfaRequired
+        - challengeId
+        - methods
+        - expiresAt
+      properties:
+        mfaRequired:
+          type: boolean
+          const: true
+        challengeId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        methods:
+          type: array
+          items:
+            type: string
+            enum:
+              - TOTP
+              - RECOVERY_CODE
+        expiresAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    VerifyLoginMfaRequest:
+      type: object
+      required:
+        - challengeId
+      properties:
+        challengeId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        code:
+          type: string
+          pattern: ^[0-9]{6}$
+          description: Current TOTP code.
+        recoveryCode:
+          type: string
+          pattern: ^[A-Z0-9]{5}-[A-Z0-9]{5}$
+          format: password
+          description: One unused recovery code (instead of code).
+      oneOf:
+        - required:
+            - code
+        - required:
+            - recoveryCode
+    MfaEnrolment:
+      type: object
+      description: Shown once. The secret is never returned again (FR-IAM-009).
+      required:
+        - factorId
+        - otpauthUri
+        - secret
+        - expiresAt
+      properties:
+        factorId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        otpauthUri:
+          type: string
+          description: otpauth://totp/... URI rendered as a QR code by the client.
+        secret:
+          type: string
+          format: password
+          description: Base32 seed for manual entry.
+        expiresAt:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+    ConfirmMfaEnrolmentRequest:
+      type: object
+      required:
+        - factorId
+        - code
+      properties:
+        factorId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        code:
+          type: string
+          pattern: ^[0-9]{6}$
+    TotpCodeRequest:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+          pattern: ^[0-9]{6}$
+    MfaRecoveryCodes:
+      type: object
+      description: Ten single-use recovery codes, shown once; earlier codes are revoked (FR-IAM-009 AC-3).
+      required:
+        - recoveryCodes
+      properties:
+        recoveryCodes:
+          type: array
+          minItems: 10
+          maxItems: 10
+          items:
+            type: string
+            pattern: ^[A-Z0-9]{5}-[A-Z0-9]{5}$
+    ResetUserMfaRequest:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
     LoginRequest:
       type: object
       required:
