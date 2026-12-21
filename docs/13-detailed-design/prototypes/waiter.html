@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Waiter — table service</title>
+  <link rel="stylesheet" href="assets/tokens.css">
+  <link rel="stylesheet" href="assets/proto.css">
+  <style>
+    .frame-phone { display: flex; flex-direction: column; }
+    .frame-phone > .anno { margin: 8px; }
+    .w-body { padding: 12px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+    .proto-variants { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: #e2e8f0; font-size: 12px; }
+    .proto-variants .chip { min-height: 30px; font-size: 12px; }
+    .conn { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: var(--fs-small); }
+    .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .table-tile { font: inherit; }
+    .table-tile .alert { font-size: 12px; font-weight: 700; }
+    .bottom-nav { position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--border-soft); background: var(--background); }
+    .bottom-nav .btn { border-radius: 0; border: 0; min-height: 56px; flex-direction: column; gap: 0; font-size: 13px; }
+    .bottom-nav .btn[aria-current="page"] { color: var(--primary); font-weight: 700; }
+    .round { border: 1px solid var(--border-soft); border-radius: var(--r-lg); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+    .round.approval { border: 2px solid var(--st-attention-fg); background: var(--st-attention-bg); }
+    .item-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; }
+    .item-row .meta { font-size: var(--fs-small); color: var(--text-muted); }
+    .prod-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .tile { font: inherit; }
+    .notif { border: 1px solid var(--border-soft); border-left: 6px solid var(--st-info-fg); border-radius: var(--r-md); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+    .notif.attention { border-left-color: var(--st-attention-fg); }
+    .notif.success { border-left-color: var(--st-success-fg); }
+    .notif.done { opacity: .55; }
+    .opt { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+    .opt input { width: 22px; height: 22px; accent-color: var(--primary); }
+    .opt .delta { margin-left: auto; color: var(--text-muted); }
+    fieldset { border: 1px solid var(--border-soft); border-radius: var(--r-lg); padding: 8px 12px; margin: 0; }
+    legend { font-weight: 600; }
+    .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .check-card { border: 1px solid var(--border-soft); border-radius: var(--r-lg); padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body data-flow="Waiter" data-density="touch">
+  <h1 class="sr-only">Waiter app prototype</h1>
+
+  <!-- SCR-WTR-001 -->
+  <section data-step="pin" data-scr="SCR-WTR-001" data-title="PIN sign-in" data-wf="wtr.md"
+    data-fr="FR-IAM-002,FR-IAM-008,FR-WTR-012" data-ops="iam_listDeviceStaff,iam_startDeviceUserSession">
+    <div class="frame frame-phone">
+      <div class="topbar"><span class="conn"><span class="dot dot-ok" aria-hidden="true"></span>ONLINE</span><span class="grow"></span><span class="small muted" data-bn="ধানমন্ডি শাখা">Dhanmondi branch</span></div>
+      <div class="w-body">
+        <h2 data-bn="কে কাজ করছেন?">Who is working?</h2>
+        <div class="row wrap" id="staff-chips" role="group" aria-label="Staff on this device"></div>
+        <div class="pin-dots" id="pin-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <p class="hint" style="text-align:center" id="pin-hint" aria-live="polite">Enter your 4-digit PIN</p>
+        <div class="numpad" id="numpad" role="group" aria-label="PIN keypad"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCR-WTR-002 -->
+  <section data-step="tables" data-scr="SCR-WTR-002" data-title="My tables" data-wf="wtr.md"
+    data-fr="FR-WTR-001,FR-DIN-001,FR-DIN-006,FR-WTR-005"
+    data-ops="ord_getFloor,ord_listSessions,ord_listServiceRequests,ord_setTableState,iam_endDeviceUserSession"
+    data-events="dining.session.opened,dining.session.closed,dining.table.state_changed,dining.session.bill_requested,dining.service_request.raised,kitchen.item.readied">
+    <div class="frame frame-phone">
+      <div class="proto-variants" role="group" aria-label="Prototype: connection">
+        <span>Prototype · connection:</span>
+        <button type="button" class="chip" data-conn="ONLINE" aria-pressed="true">ONLINE</button>
+        <button type="button" class="chip" data-conn="LAN_ONLY" aria-pressed="false">LAN_ONLY</button>
+        <button type="button" class="chip" data-conn="DEVICE_ONLY" aria-pressed="false">DEVICE_ONLY</button>
+      </div>
+      <div class="banner banner-offline conn-banner" hidden><span class="conn-text">Offline</span></div>
+      <div class="topbar">
+        <span class="conn conn-badge"><span class="dot dot-ok" aria-hidden="true"></span>ONLINE</span>
+        <span class="grow"></span>
+        <span class="small" id="who">Waiter 03</span>
+        <button type="button" class="btn btn-ghost" data-go="pin" aria-label="Lock and switch user" data-bn-label="লক করুন">🔒</button>
+      </div>
+      <div class="w-body">
+        <div class="row between center">
+          <h2 data-bn="আমার টেবিল">My tables</h2>
+          <div class="row" role="group" aria-label="Floor" id="floor-tabs"></div>
+        </div>
+        <div class="row wrap small">
+          <span class="badge st-neutral" data-bn="খালি">Available</span>
+          <span class="badge st-progress" data-bn="বসা">Occupied</span>
+          <span class="badge st-attention" data-bn="বিল চাওয়া">Bill requested</span>
+          <span class="badge st-info" data-bn="রিজার্ভ">Reserved</span>
+        </div>
+        <div class="tiles" id="tiles"></div>
+        <p class="hint" id="stale-note" hidden>Updated 3 min ago (device cache)</p>
+      </div>
+      <nav class="bottom-nav" aria-label="Waiter navigation (tables screen)">
+        <button type="button" class="btn" data-go="tables" aria-current="page"><span aria-hidden="true">▦</span><span data-bn="টেবিল">Tables</span></button>
+        <button type="button" class="btn" data-go="notify"><span aria-hidden="true">🔔</span><span class="notif-count">Alerts</span></button>
+        <button type="button" class="btn" data-go="offline"><span aria-hidden="true">⟳</span><span data-bn="সিঙ্ক">Sync</span></button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- SCR-WTR-003 -->
+  <section data-step="open" data-scr="SCR-WTR-003" data-title="Open session" data-wf="wtr.md"
+    data-fr="FR-WTR-002,FR-DIN-002,FR-DIN-005,FR-QR-004,FR-QR-005"
+    data-ops="ord_getFloor,iam_listDeviceStaff,ord_getSession,ord_openSession" data-events="dining.session.opened">
+    <div class="frame frame-phone">
+      <div class="banner banner-offline conn-banner" hidden><span class="conn-text">Offline</span></div>
+      <div class="topbar">
+        <button type="button" class="btn btn-ghost" data-go="tables" aria-label="Back" data-bn-label="ফিরুন">◀</button>
+        <h2 class="grow" id="open-title">Open table</h2>
+      </div>
+      <div class="w-body">
+        <div class="row between center">
+          <span data-bn="অতিথি সংখ্যা">Guests</span>
+          <div class="qty">
+            <button type="button" id="g-minus" aria-label="Fewer guests" data-bn-label="অতিথি কমান">−</button>
+            <output id="g-val" class="num" aria-live="polite">2</output>
+            <button type="button" id="g-plus" aria-label="More guests" data-bn-label="অতিথি বাড়ান">+</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="open-waiter" data-bn="ওয়েটার">Waiter</label>
+          <select id="open-waiter" class="input"><option>Waiter 03</option><option>Supervisor 01</option></select>
+        </div>
+        <div class="card tight col">
+          <label class="switch"><input type="checkbox" id="qr-on" checked> <span data-bn="অতিথিরা QR দিয়ে অর্ডার করতে পারবেন">Guests may order by QR</span></label>
+          <p class="hint" id="qr-hint">A 4-digit session PIN is printed on the table card when QR ordering is on.</p>
+        </div>
+        <div class="field">
+          <label for="open-note" data-bn="নোট (ঐচ্ছিক)">Note (optional)</label>
+          <input id="open-note" type="text" class="input" placeholder="e.g. birthday, high chair" data-bn-placeholder="যেমন: জন্মদিন, শিশুর চেয়ার">
+        </div>
+        <button type="button" class="btn btn-primary btn-lg btn-block" id="btn-open"><span data-bn="টেবিল খুলুন">Open table</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCR-WTR-004 -->
+  <section data-step="session" data-scr="SCR-WTR-004" data-title="Table session" data-wf="wtr.md"
+    data-fr="FR-WTR-007,FR-DIN-003,FR-WTR-006,FR-WTR-004,FR-ORD-005,FR-ORD-009,FR-ORD-019,FR-ORD-022,FR-DIN-007,FR-QR-006"
+    data-ops="ord_getSession,ord_acceptOrder,ord_rejectOrder,ord_serveItems,ord_fireItems,ord_voidItem,iam_createApproval,ord_closeSession"
+    data-events="ordering.order.submitted,ordering.order.accepted,ordering.order.rejected,ordering.item.fired,kitchen.item.readied,ordering.item.served,ordering.item.voided,billing.check.updated">
+    <div class="frame frame-phone">
+      <div class="banner banner-offline conn-banner" hidden><span class="conn-text">Offline</span></div>
+      <div class="topbar">
+        <button type="button" class="btn btn-ghost" data-go="tables" aria-label="Back to tables" data-bn-label="টেবিলে ফিরুন">◀</button>
+        <h2 class="grow" id="sess-title">Table</h2>
+        <span class="small muted" id="sess-meta">—</span>
+      </div>
+      <div class="w-body" id="sess-body" aria-live="polite"></div>
+      <div class="totals"><span data-bn="বিল হয়নি">Unbilled</span><span class="grand num" id="sess-total">৳ 0</span></div>
+      <div class="bottom-nav">
+        <button type="button" class="btn" data-go="order"><span aria-hidden="true">＋</span><span data-bn="আইটেম যোগ">Add items</span></button>
+        <button type="button" class="btn" data-go="transfer"><span aria-hidden="true">⇄</span><span data-bn="সরান">Move</span></button>
+        <button type="button" class="btn" data-go="bill"><span aria-hidden="true">🧾</span><span data-bn="বিল">Bill</span></button>
+      </div>
+    </div>
+    <dialog id="reject-dialog" aria-labelledby="rej-title">
+      <header><h2 id="rej-title">Reject QR round</h2><button type="button" class="btn btn-ghost" data-close="" aria-label="Close">✕</button></header>
+      <div class="body">
+        <div class="field">
+          <label for="rej-reason">Reason (shown to the guest)</label>
+          <select id="rej-reason" class="input"><option>Item not available</option><option>Kitchen closing</option><option>Duplicate order</option><option>Other</option></select>
+        </div>
+      </div>
+      <footer><button type="button" class="btn" data-close="">Cancel</button><button type="button" class="btn btn-danger" id="rej-go" data-close="ok">Reject round</button></footer>
+    </dialog>
+
+    <dialog id="void-dialog" aria-labelledby="void-title">
+      <header><h2 id="void-title">Void item — manager approval</h2><button type="button" class="btn btn-ghost" data-close="" aria-label="Close">✕</button></header>
+      <div class="body">
+        <p id="void-what" class="muted">—</p>
+        <div class="field"><label for="void-reason">Reason</label><select id="void-reason" class="input"><option>Guest changed mind</option><option>Wrong item entered</option><option>Quality complaint</option></select></div>
+        <div class="field"><label for="void-pin">Supervisor PIN</label><input id="void-pin" type="password" inputmode="numeric" maxlength="4" class="input" autocomplete="off"></div>
+        <p class="hint">Fired items need approval (casual-dining template). The kitchen sees the void on KDS and KOT.</p>
+      </div>
+      <footer><button type="button" class="btn" data-close="">Cancel</button><button type="button" class="btn btn-danger" id="void-go">Approve &amp; void</button></footer>
+    </dialog>
+  </section>
+
+  <!-- SCR-WTR-005 -->
+  <section data-step="order" data-scr="SCR-WTR-005" data-title="Take order" data-wf="wtr.md"
+    data-fr="FR-WTR-003,FR-WTR-004,FR-ORD-006,FR-ORD-007,FR-ORD-011,FR-ORD-012,FR-ORD-002,FR-ORD-003,FR-CAT-010,FR-CAT-016"
+    data-ops="cat_getDeviceCatalog,cat_listSoldOut,cat_listCourses,ord_submitOrder,ord_addItems,ord_holdItems,ord_fireItems"
+    data-events="catalog.availability.changed,ordering.order.submitted,ordering.item.fired,ordering.item.held">
+    <div class="frame frame-phone">
+      <div class="banner banner-offline conn-banner" hidden><span class="conn-text">Offline</span></div>
+      <div class="topbar">
+        <button type="button" class="btn btn-ghost" data-go="session" aria-label="Back to table" data-bn-label="টেবিলে ফিরুন">◀</button>
+        <h2 class="grow" id="order-title">Order</h2>
+      </div>
+      <nav class="cat-tabs" id="w-cats" aria-label="Categories"></nav>
+      <div class="w-body">
+        <div class="field">
+          <label for="w-search" data-bn="খুঁজুন">Search</label>
+          <input id="w-search" type="search" class="input" placeholder="⌕ name" data-bn-placeholder="⌕ নাম">
+        </div>
+        <div class="prod-grid" id="w-prods"></div>
+        <div class="card tight col">
+          <div class="row between center"><span class="section-title" data-bn="নতুন রাউন্ড">New round</span><span class="small muted" id="w-count">0</span></div>
+          <div id="w-lines" class="col"></div>
+          <div class="field">
+            <label for="w-course" data-bn="কোর্স">Course</label>
+            <select id="w-course" class="input"><option value="NOW">Fire now</option><option value="MAINS">Mains — hold</option><option value="DESSERT">Dessert — hold</option></select>
+          </div>
+        </div>
+      </div>
+      <div class="sticky-cta row">
+        <button type="button" class="btn btn-lg grow" id="w-hold"><span data-bn="ধরে রাখুন">Hold</span></button>
+        <button type="button" class="btn btn-primary btn-lg grow" id="w-send"><span data-bn="রান্নাঘরে পাঠান">Send to kitchen</span></button>
+      </div>
+    </div>
+    <dialog id="mod-dialog" aria-labelledby="mod-title">
+      <header><h2 id="mod-title">Options</h2><button type="button" class="btn btn-ghost" data-close="" aria-label="Close" data-bn-label="বন্ধ">✕</button></header>
+      <div class="body" id="mod-body"></div>
+      <footer><span class="error-text grow" id="mod-rule" aria-live="polite"></span><button type="button" class="btn btn-primary" id="mod-add">Add</button></footer>
+    </dialog>
+  </section>
+
+  <!-- SCR-WTR-006 -->
+  <section data-step="notify" data-scr="SCR-WTR-006" data-title="Notifications" data-wf="wtr.md"
+    data-fr="FR-WTR-005,FR-WTR-006,FR-NTF-001,FR-QR-017,FR-DIN-008,FR-DIN-009,FR-KIT-012"
+    data-ops="ntf_listMyNotifications,ntf_acknowledgeNotification,ord_acceptOrder,ord_rejectOrder,ord_serveItems,ord_acknowledgeServiceRequest,ord_resolveServiceRequest"
+    data-events="notifications.notification.created,notifications.notification.escalated,ordering.order.escalated,dining.service_request.raised,dining.service_request.acknowledged,dining.service_request.resolved,kitchen.order.readied">
+    <div class="frame frame-phone">
+      <div class="banner banner-offline conn-banner" hidden><span class="conn-text">Offline</span></div>
+      <div class="topbar"><h2 class="grow" data-bn="নোটিফিকেশন">Notifications</h2><span class="badge st-attention" id="n-open">0 open</span></div>
+      <div class="w-body" id="n-list" aria-live="polite"></div>
+      <nav class="bottom-nav" aria-label="Waiter navigation (alerts screen)">
+        <button type="button" class="btn" data-go="tables"><span aria-hidden="true">▦</span><span data-bn="টেবিল">Tables</span></button>
+        <button type="button" class="btn" data-go="notify" aria-current="page"><span aria-hidden="true">🔔</span><span class="notif-count">Alerts</span></button>
+        <button type="button" class="btn" data-go="offline"><span aria-hidden="true">⟳</span><span data-bn="সিঙ্ক">Sync</span></button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- SCR-WTR-007 -->
+  <section data-step="transfer" data-scr="SCR-WTR-007" data-title="Transfer / merge" data-wf="wtr.md"
+    data-fr="FR-WTR-008,FR-DIN-004,FR-DIN-005,FR-DIN-006,FR-ORD-013,FR-QR-005"
+    data-ops="ord_transferSession,ord_transferItems,ord_combineTables,ord_releaseTable,ord_getFloor"
+    data-events="dining.session.transferred,dining.session.tables_changed,dining.table.state_changed,ordering.item.transferred">
+    <div class="frame frame-phone">
+      <div class="banner banner-offline conn-banner" hidden><span class="conn-text">Offline</span></div>
+      <div class="topbar">
+        <button type="button" class="btn btn-ghost" data-go="session" aria-label="Back to table" data-bn-label="টেবিলে ফিরুন">◀</button>
+        <h2 class="grow" id="tr-title">Move</h2>
+      </div>
+      <div class="w-body">
+        <div class="seg" role="group" aria-label="What to do">
+          <button type="button" class="chip" data-tmode="move" aria-pressed="true"><span data-bn="টেবিল বদল">Move table</span></button>
+          <button type="button" class="chip" data-tmode="items" aria-pressed="false"><span data-bn="আইটেম সরান">Move items</span></button>
+          <button type="button" class="chip" data-tmode="combine" aria-pressed="false"><span data-bn="টেবিল জোড়া">Combine</span></button>
+        </div>
+        <p class="hint" id="tr-hint">Pick an available table. The bill, rounds and QR guests move with the session; the old table goes to CLEANING.</p>
+        <div id="tr-items" class="col" hidden></div>
+        <div class="tiles" id="tr-tiles"></div>
+        <button type="button" class="btn btn-primary btn-lg btn-block" id="tr-go" disabled><span data-bn="নিশ্চিত করুন">Confirm</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCR-WTR-008 -->
+  <section data-step="bill" data-scr="SCR-WTR-008" data-title="Bill & split" data-wf="wtr.md"
+    data-fr="FR-WTR-009,FR-BIL-001,FR-BIL-002,FR-BIL-003,FR-BIL-004,FR-BIL-010"
+    data-ops="bil_generateCheck,bil_listChecks,bil_getCheck,bil_splitCheck,bil_allocateItems,bil_getSplitTenderPlan,bil_mergeChecks,bil_printPreBill,ord_requestBill"
+    data-events="billing.check.opened,billing.check.split,billing.check.merged,billing.check.updated,dining.session.bill_requested">
+    <div class="frame frame-phone">
+      <div class="banner banner-offline conn-banner" hidden><span class="conn-text">Offline</span></div>
+      <div class="topbar">
+        <button type="button" class="btn btn-ghost" data-go="session" aria-label="Back to table" data-bn-label="টেবিলে ফিরুন">◀</button>
+        <h2 class="grow" id="bill-title">Bill</h2>
+      </div>
+      <div class="w-body">
+        <div class="seg" role="group" aria-label="Split">
+          <button type="button" class="chip" data-split="none" aria-pressed="true"><span data-bn="এক বিল">One check</span></button>
+          <button type="button" class="chip" data-split="seat" aria-pressed="false"><span data-bn="সিট অনুযায়ী">By seat</span></button>
+          <button type="button" class="chip" data-split="equal" aria-pressed="false"><span data-bn="সমান ভাগ">Equal</span></button>
+        </div>
+        <div id="checks" class="col"></div>
+        <p class="hint" id="split-hint">Whole lines only. An equal split is a split tender on one check: each guest gets a payment slip; the one invoice prints when the check is fully paid (CR-C25, pending G-TAX).</p>
+        <div class="row">
+          <button type="button" class="btn grow" data-toast="Pre-bill sent to the counter printer" data-toast-bn="প্রি-বিল কাউন্টার প্রিন্টারে পাঠানো হয়েছে"><span data-bn="প্রি-বিল প্রিন্ট">Print pre-bill</span></button>
+          <button type="button" class="btn btn-primary grow" data-go="pay"><span data-bn="পেমেন্ট নিন">Collect payment</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCR-WTR-009 -->
+  <section data-step="pay" data-scr="SCR-WTR-009" data-title="Collect payment" data-wf="wtr.md"
+    data-fr="FR-WTR-010,FR-PAY-002,FR-PAY-003,FR-PAY-007" data-ops="pay_listPaymentMethods,pay_recordPayment"
+    data-events="payments.payment.captured,billing.check.paid,billing.check.partially_paid">
+    <div class="frame frame-phone">
+      <div class="banner banner-offline conn-banner" hidden><span class="conn-text">Offline</span></div>
+      <div class="topbar">
+        <button type="button" class="btn btn-ghost" data-go="bill" aria-label="Back to bill" data-bn-label="বিলে ফিরুন">◀</button>
+        <h2 class="grow" data-bn="পেমেন্ট নিন">Collect payment</h2>
+      </div>
+      <div class="w-body">
+        <div class="kv"><span data-bn="বাকি">Balance due</span><span class="grand num" id="pay-due">৳ 0</span></div>
+        <div class="seg" role="group" aria-label="Payment method" id="pay-methods">
+          <button type="button" class="chip" data-method="CASH" aria-pressed="true"><span data-bn="নগদ টাকা">Cash</span></button>
+          <button type="button" class="chip" data-method="BKASH" aria-pressed="false">bKash</button>
+          <button type="button" class="chip" data-method="NAGAD" aria-pressed="false">Nagad</button>
+        </div>
+        <div class="field">
+          <label for="pay-amt" data-bn="পরিমাণ (৳)">Amount (৳)</label>
+          <input id="pay-amt" type="number" inputmode="numeric" class="input" min="1">
+        </div>
+        <div class="field" id="trx-field" hidden>
+          <label for="pay-trx" data-bn="ট্রানজেকশন আইডি (TrxID)">Transaction ID (TrxID)</label>
+          <input id="pay-trx" type="text" class="input" maxlength="12" autocomplete="off" placeholder="8N7A6D5C4B">
+          <span class="hint" data-bn="গ্রাহকের ফোনে TrxID দেখে লিখুন। পরে যাচাই করা হবে।">Copy the TrxID from the guest's phone. It is verified later.</span>
+        </div>
+        <p class="error-text" id="pay-err" role="alert"></p>
+        <p class="hint" id="pay-hint">Waiter payments need the cloud or the branch LAN (W3-1: invoice series belong to the POS register).</p>
+        <button type="button" class="btn btn-success btn-lg btn-block" id="pay-go"><span data-bn="পেমেন্ট রেকর্ড করুন">Record payment</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCR-WTR-010 -->
+  <section data-step="offline" data-scr="SCR-WTR-010" data-title="Offline status" data-wf="wtr.md"
+    data-fr="FR-WTR-011,FR-SYN-002,FR-SYN-007,FR-SYN-011" data-ops="org_reportHeartbeat,syn_reportSyncStatus,syn_uploadCommands"
+    data-events="sync.agent.mode_changed,sync.replay.completed,sync.command.rejected,sync.offline.extended">
+    <div class="frame frame-phone">
+      <div class="banner banner-offline conn-banner" hidden><span class="conn-text">Offline</span></div>
+      <div class="topbar"><h2 class="grow" data-bn="সংযোগ ও সিঙ্ক">Connection &amp; sync</h2></div>
+      <div class="w-body">
+        <div class="card tight col">
+          <div class="kv">
+            <span data-bn="মোড">Mode</span><span class="conn conn-badge"><span class="dot dot-ok" aria-hidden="true"></span>ONLINE</span>
+            <span data-bn="অপেক্ষমাণ কমান্ড">Pending commands</span><span class="num" id="sy-pending">0</span>
+            <span data-bn="শেষ সিঙ্ক">Last sync</span><span class="num">19:24</span>
+            <span data-bn="অফলাইন সীমা">Offline limit</span><span class="num" id="sy-limit">12 h</span>
+          </div>
+        </div>
+        <div class="card tight col">
+          <span class="section-title" data-bn="অফলাইনে যা চলে">What works now</span>
+          <ul id="sy-works" class="small"></ul>
+        </div>
+        <button type="button" class="btn btn-primary btn-block" id="sy-upload"><span data-bn="এখন সিঙ্ক করুন">Sync now</span></button>
+      </div>
+      <nav class="bottom-nav" aria-label="Waiter navigation (sync screen)">
+        <button type="button" class="btn" data-go="tables"><span aria-hidden="true">▦</span><span data-bn="টেবিল">Tables</span></button>
+        <button type="button" class="btn" data-go="notify"><span aria-hidden="true">🔔</span><span class="notif-count">Alerts</span></button>
+        <button type="button" class="btn" data-go="offline" aria-current="page"><span aria-hidden="true">⟳</span><span data-bn="সিঙ্ক">Sync</span></button>
+      </nav>
+    </div>
+  </section>
+
+
+
+  <script src="assets/mock-data.js"></script>
+  <script src="assets/proto.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    var M = window.MOCK, P = window.Proto, $ = function (s) { return document.querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+    var T = function (o) { return P.t(o.en, o.bn); };
+    var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+    var prod = function (id) { return M.products.filter(function (p) { return p.id === id; })[0]; };
+    var tables = JSON.parse(JSON.stringify(M.tables));
+    var tbl = function (no) { return tables.filter(function (t) { return t.no === no; })[0]; };
+    var st = { conn: "ONLINE", user: "Waiter 03", pin: "", floor: "f1", table: "T05", guests: 2, cat: M.categories[0].id,
+      draft: [], modProd: null, modSel: {}, tmode: "move", target: null, split: "none", method: "CASH", paid: 0 };
+    /* sessions: table → { rounds:[{no, by, src, status, items:[{p,q,mods,status,course}]}], approval } */
+    var sessions = {
+      T02: { guests: 3, rounds: [{ no: 1, by: "Waiter 03", src: "STAFF", items: [{ p: "p4", q: 2, mods: "Full · Extra raita", status: "PREPARING" }, { p: "p8", q: 1, status: "READY" }] }] },
+      T03: { guests: 4, rounds: [{ no: 1, by: "Guest", src: "QR", items: [{ p: "p14", q: 4, status: "SERVED" }] }] },
+      T04: { guests: 5, rounds: [{ no: 1, by: "Waiter 03", src: "STAFF", items: [{ p: "p5", q: 3, status: "SERVED" }, { p: "p12", q: 3, status: "SERVED" }] }] },
+      T05: { guests: 2, approval: { by: "Guest", time: "19:00", age: 2, items: [{ p: "p9", q: 1, mods: "Hot" }, { p: "p7", q: 2 }] },
+        rounds: [{ no: 1, by: "Guest", src: "QR", items: [{ p: "p15", q: 2, status: "READY" }] },
+                 { no: 2, by: "Waiter 03", src: "STAFF", items: [{ p: "p3", q: 1, status: "PREPARING" }, { p: "p10", q: 1, status: "HELD", course: "Mains" }] }] },
+      T12: { guests: 4, rounds: [{ no: 1, by: "Waiter 03", src: "STAFF", items: [{ p: "p11", q: 1, status: "PREPARING" }, { p: "p12", q: 2, status: "HELD", course: "Dessert" }] }] }
+    };
+    var notifs = [
+      { id: 1, kind: "QR_ROUND", table: "T05", tone: "attention", en: "QR round waiting for approval · 2 min", bn: "QR রাউন্ড অনুমোদনের অপেক্ষায় · ২ মিনিট", state: "OPEN" },
+      { id: 2, kind: "SERVICE", table: "T05", tone: "attention", en: "Guest asks: Call waiter", bn: "অতিথি ডাকছেন: ওয়েটার", state: "OPEN" },
+      { id: 3, kind: "READY", table: "T02", tone: "success", en: "Ready to serve: 1× Chicken roast", bn: "পরিবেশনের জন্য তৈরি: ১× চিকেন রোস্ট", state: "OPEN" }
+    ];
+    var STATUS = { HELD: ["st-neutral", "Held", "ধরে রাখা"], FIRED: ["st-info", "Fired", "পাঠানো"], PREPARING: ["st-progress", "Preparing", "রান্না হচ্ছে"], READY: ["st-success", "Ready", "তৈরি"], SERVED: ["st-success", "Served", "পরিবেশিত"], VOIDED: ["st-danger", "Voided", "বাতিল"] };
+
+    /* ---------- connection variants ---------- */
+    function applyConn() {
+      $$("[data-conn]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.conn === st.conn)); });
+      $$(".conn-banner").forEach(function (b) {
+        b.hidden = st.conn === "ONLINE";
+        b.className = "banner conn-banner " + (st.conn === "LAN_ONLY" ? "banner-warn" : "banner-offline");
+      });
+      $$(".conn-text").forEach(function (e) {
+        e.textContent = st.conn === "LAN_ONLY" ? P.t("Cloud offline · working through the branch server · 3 waiting to sync", "ক্লাউড অফলাইন · শাখার সার্ভারে চলছে · ৩টি সিঙ্কের অপেক্ষায়")
+          : P.t("Offline on this phone · orders saved here · QR ordering paused", "এই ফোনে অফলাইন · অর্ডার এখানে সংরক্ষিত · QR অর্ডার বন্ধ");
+      });
+      $$(".conn-badge").forEach(function (e) {
+        var cls = st.conn === "ONLINE" ? "dot-ok" : st.conn === "LAN_ONLY" ? "dot-lan" : "dot-off";
+        e.innerHTML = '<span class="dot ' + cls + '" aria-hidden="true"></span>' + st.conn;
+      });
+      $("#stale-note").hidden = st.conn !== "DEVICE_ONLY";
+      $("#sy-pending").textContent = st.conn === "ONLINE" ? "0" : "3";
+      $("#sy-works").innerHTML = (st.conn === "ONLINE"
+        ? [P.t("Everything works.", "সব কাজ করছে।")]
+        : st.conn === "LAN_ONLY"
+          ? [P.t("Open tables, take and fire orders: yes (via branch server)", "টেবিল খোলা, অর্ডার নেওয়া ও পাঠানো: হ্যাঁ (শাখা সার্ভারে)"), P.t("Cash and manual bKash/Nagad with TrxID: yes", "নগদ ও TrxID-সহ বিকাশ/নগদ: হ্যাঁ"), P.t("QR guest ordering: paused", "QR অর্ডার: বন্ধ"), P.t("Refunds: need the cloud", "রিফান্ড: ক্লাউড লাগবে")]
+          : [P.t("Open tables and take orders: saved on this phone", "টেবিল খোলা ও অর্ডার: এই ফোনে সংরক্ষিত"), P.t("Fire to kitchen: queued until the branch server is reachable", "রান্নাঘরে পাঠানো: শাখা সার্ভার পেলে যাবে"), P.t("Payments: need the branch server", "পেমেন্ট: শাখা সার্ভার লাগবে"), P.t("Mark clean: needs branch connection", "পরিষ্কার চিহ্নিত: শাখা সংযোগ লাগবে")]
+      ).map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("");
+      var payBlocked = st.conn === "DEVICE_ONLY";
+      $("#pay-go").disabled = payBlocked;
+      $("#pay-err").textContent = payBlocked ? P.t("Needs the branch server. Ask the guest to pay at the counter or wait for the connection.", "শাখা সার্ভার লাগবে। কাউন্টারে পরিশোধ করতে বলুন বা সংযোগের অপেক্ষা করুন।") : "";
+    }
+    $$("[data-conn]").forEach(function (b) { b.addEventListener("click", function () { st.conn = b.dataset.conn; applyConn(); }); });
+    $("#sy-upload").addEventListener("click", function () {
+      if (st.conn === "DEVICE_ONLY") { P.toast(P.t("Branch server not reachable. Commands stay queued.", "শাখা সার্ভার পাওয়া যাচ্ছে না। কমান্ড অপেক্ষায় থাকবে।")); return; }
+      st.conn = "ONLINE"; applyConn(); P.toast(P.t("3 commands synced · 0 conflicts", "৩টি কমান্ড সিঙ্ক হয়েছে · ০ কনফ্লিক্ট"));
+    });
+
+    /* ---------- PIN ---------- */
+    function renderPin() {
+      $("#staff-chips").innerHTML = M.staff.filter(function (s) { return s.role !== "CASHIER"; }).map(function (s) {
+        return '<button type="button" class="chip" data-user="' + esc(s.name) + '" aria-pressed="' + (s.name === st.user) + '">' + esc(s.name) + "</button>";
+      }).join("");
+      $$("#pin-dots span").forEach(function (d, i) { d.className = i < st.pin.length ? "on" : ""; });
+      $("#pin-hint").textContent = P.t("Enter your 4-digit PIN", "আপনার ৪ সংখ্যার পিন দিন");
+      $("#numpad").innerHTML = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "✓"].map(function (k) {
+        return '<button type="button" data-key="' + k + '"' + (k === "⌫" ? ' aria-label="' + P.t("Delete", "মুছুন") + '"' : k === "✓" ? ' aria-label="' + P.t("Sign in", "সাইন ইন") + '"' : "") + ">" + k + "</button>";
+      }).join("");
+    }
+    $("#staff-chips").addEventListener("click", function (e) { var b = e.target.closest("[data-user]"); if (b) { st.user = b.dataset.user; renderPin(); } });
+    $("#numpad").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-key]"); if (!b) return;
+      var k = b.dataset.key;
+      if (k === "⌫") st.pin = st.pin.slice(0, -1); else if (k !== "✓" && st.pin.length < 4) st.pin += k;
+      renderPin();
+      if (st.pin.length === 4) { st.pin = ""; $("#who").textContent = st.user; setTimeout(function () { renderPin(); P.show("tables"); }, 150); }
+    });
+
+    /* ---------- tables ---------- */
+    var TSTATE = { AVAILABLE: ["Available", "খালি"], OCCUPIED: ["Occupied", "বসা"], BILL_REQUESTED: ["Bill requested", "বিল চাওয়া"], CLEANING: ["Cleaning", "পরিষ্কার হচ্ছে"], RESERVED: ["Reserved", "রিজার্ভ"] };
+    function renderTables() {
+      $("#floor-tabs").innerHTML = M.floors.map(function (f) { return '<button type="button" class="chip" data-floor="' + f.id + '" aria-pressed="' + (f.id === st.floor) + '">' + esc(T(f)) + "</button>"; }).join("");
+      $("#tiles").innerHTML = tables.filter(function (t) { return t.floor === st.floor; }).map(function (t) {
+        var alerts = notifs.filter(function (n) { return n.table === t.no && n.state === "OPEN"; }).length;
+        var sub = t.state === "AVAILABLE" || t.state === "RESERVED" ? t.seats + " " + P.t("seats", "আসন") : t.state === "CLEANING" ? "" : "👥" + (sessions[t.no] ? sessions[t.no].guests : t.guests || 0) + " · " + (t.since || 0) + "m";
+        return '<button type="button" class="table-tile tt-' + t.state + '" data-table="' + t.no + '"><span class="tno">' + t.no + "</span>" +
+          '<span class="small">' + P.t(TSTATE[t.state][0], TSTATE[t.state][1]) + "</span>" + (sub ? '<span class="small">' + sub + "</span>" : "") +
+          (alerts ? '<span class="alert">🔔 ' + alerts + "</span>" : "") + (t.qr ? '<span class="small">QR</span>' : "") + "</button>";
+      }).join("");
+      var open = notifs.filter(function (n) { return n.state === "OPEN"; }).length;
+      $$(".notif-count").forEach(function (e) { e.textContent = P.t("Alerts", "অ্যালার্ট") + (open ? " (" + open + ")" : ""); });
+      $("#n-open").textContent = P.t(open + " open", open + "টি চলমান");
+    }
+    $("#floor-tabs").addEventListener("click", function (e) { var b = e.target.closest("[data-floor]"); if (b) { st.floor = b.dataset.floor; renderTables(); } });
+    $("#tiles").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-table]"); if (!b) return;
+      var t = tbl(b.dataset.table); st.table = t.no;
+      if (t.state === "AVAILABLE") { st.guests = Math.min(t.seats, 2); renderOpen(); P.show("open"); }
+      else if (t.state === "CLEANING") {
+        if (st.conn === "DEVICE_ONLY") { P.toast(P.t("Needs branch connection", "শাখা সংযোগ লাগবে")); return; }
+        t.state = "AVAILABLE"; renderTables(); P.toast(P.t(t.no + " marked clean", t.no + " পরিষ্কার চিহ্নিত"));
+      } else if (t.state === "RESERVED") { P.toast(P.t("Reserved table: seat guests from the host stand.", "রিজার্ভ টেবিল: হোস্ট থেকে বসান।")); }
+      else { renderSession(); P.show("session"); }
+    });
+
+    /* ---------- open session ---------- */
+    function renderOpen() {
+      $("#open-title").textContent = P.t("Open table " + st.table, "টেবিল " + st.table + " খুলুন");
+      $("#g-val").textContent = st.guests;
+      $("#qr-hint").textContent = st.conn === "ONLINE" ? P.t("A 4-digit session PIN is printed on the table card when QR ordering is on.", "QR চালু থাকলে টেবিল কার্ডে ৪ সংখ্যার সেশন পিন থাকে।") : P.t("Guests cannot order by QR right now (offline).", "এখন অতিথিরা QR দিয়ে অর্ডার করতে পারবেন না (অফলাইন)।");
+      $("#qr-on").disabled = st.conn !== "ONLINE";
+    }
+    $("#g-minus").addEventListener("click", function () { st.guests = Math.max(1, st.guests - 1); renderOpen(); });
+    $("#g-plus").addEventListener("click", function () { st.guests = Math.min(20, st.guests + 1); renderOpen(); });
+    $("#btn-open").addEventListener("click", function () {
+      var t = tbl(st.table); t.state = "OCCUPIED"; t.since = 0; t.qr = $("#qr-on").checked && st.conn === "ONLINE";
+      sessions[t.no] = { guests: st.guests, rounds: [], offline: st.conn === "DEVICE_ONLY" };
+      P.toast(t.qr ? P.t("Table opened · session PIN 4821", "টেবিল খোলা হয়েছে · সেশন পিন ৪৮২১") : P.t("Table opened", "টেবিল খোলা হয়েছে"));
+      renderTables(); renderSession(); P.show("session");
+    });
+
+    /* ---------- session ---------- */
+    function sessTotal(s) {
+      return s.rounds.reduce(function (a, r) { return a + r.items.reduce(function (b, i) { return b + (i.status === "VOIDED" ? 0 : prod(i.p).price * i.q); }, 0); }, 0);
+    }
+    function renderSession() {
+      var s = sessions[st.table]; if (!s) return;
+      var t = tbl(st.table);
+      $("#sess-title").textContent = st.table + " · 👥" + s.guests;
+      $("#sess-meta").textContent = (t.since || 0) + "m · " + st.user;
+      var html = "";
+      if (s.offline) html += '<span class="badge st-special">' + P.t("Opened offline · not synced", "অফলাইনে খোলা · সিঙ্ক হয়নি") + "</span>";
+      if (s.approval) {
+        html += '<div class="round approval"><div class="row between center"><strong>' + P.t("Awaiting approval", "অনুমোদনের অপেক্ষায়") + '</strong><span class="badge st-attention">⏱ ' + s.approval.age + " " + P.t("min", "মিনিট") + "</span></div>" +
+          '<span class="small">QR · ' + esc(s.approval.by) + " · " + s.approval.time + "</span>" +
+          s.approval.items.map(function (i) { return "<span>" + i.q + "× " + esc(T(prod(i.p))) + (i.mods ? ' <span class="small muted">' + esc(i.mods) + "</span>" : "") + "</span>"; }).join("") +
+          '<div class="row"><button type="button" class="btn grow" data-open="reject-dialog">' + P.t("Reject…", "প্রত্যাখ্যান…") + '</button><button type="button" class="btn btn-primary grow" id="acc-round">' + P.t("Accept", "গ্রহণ") + "</button></div></div>";
+      }
+      if (!s.rounds.length && !s.approval) html += '<p class="muted">' + P.t("No orders yet. Tap Add items.", "এখনও কোনো অর্ডার নেই। আইটেম যোগ করুন।") + "</p>";
+      s.rounds.forEach(function (r, ri) {
+        html += '<div class="round"><strong>' + P.t("Round " + r.no, "রাউন্ড " + r.no) + " · " + (r.src === "QR" ? "QR · " : "") + esc(r.by) + "</strong>";
+        r.items.forEach(function (i, ii) {
+          var stt = STATUS[i.status];
+          html += '<div class="item-row"><span' + (i.status === "VOIDED" ? ' style="text-decoration:line-through"' : "") + ">" + i.q + "× " + esc(T(prod(i.p))) +
+            (i.mods ? '<br><span class="meta">' + esc(i.mods) + "</span>" : "") + (i.course ? '<br><span class="meta">' + esc(i.course) + "</span>" : "") +
+            '</span><span class="badge ' + stt[0] + '">' + P.t(stt[1], stt[2]) + "</span>";
+          if (i.status === "READY") html += '<button type="button" class="btn btn-success" data-serve="' + ri + "." + ii + '">' + P.t("Served ✓", "পরিবেশিত ✓") + "</button>";
+          if (i.status === "HELD") html += '<button type="button" class="btn btn-primary" data-fire="' + ri + "." + ii + '">' + P.t("Fire", "পাঠান") + "</button>";
+          if (i.status === "PREPARING" || i.status === "FIRED") html += '<button type="button" class="btn" data-void="' + ri + "." + ii + '">' + P.t("Void…", "বাতিল…") + "</button>";
+          html += "</div>";
+        });
+        html += "</div>";
+      });
+      $("#sess-body").innerHTML = html;
+      $("#sess-total").textContent = P.money(sessTotal(s));
+    }
+    var voidTarget = null;
+    $("#sess-body").addEventListener("click", function (e) {
+      var s = sessions[st.table], b;
+      if ((b = e.target.closest("#acc-round"))) {
+        s.rounds.push({ no: s.rounds.length + 1, by: s.approval.by, src: "QR", items: s.approval.items.map(function (i) { return { p: i.p, q: i.q, mods: i.mods, status: "FIRED" }; }) });
+        s.approval = null; notifs.forEach(function (n) { if (n.table === st.table && n.kind === "QR_ROUND") n.state = "DONE"; });
+        P.toast(P.t("QR round accepted and sent to the kitchen", "QR রাউন্ড গৃহীত ও রান্নাঘরে পাঠানো হয়েছে")); renderAll(); return;
+      }
+      var at = function (v) { var x = v.split("."); return s.rounds[+x[0]].items[+x[1]]; };
+      if ((b = e.target.closest("[data-serve]"))) { at(b.dataset.serve).status = "SERVED"; renderSession(); return; }
+      if ((b = e.target.closest("[data-fire]"))) { at(b.dataset.fire).status = "FIRED"; P.toast(P.t("Course fired", "কোর্স পাঠানো হয়েছে")); renderSession(); return; }
+      if ((b = e.target.closest("[data-void]"))) { voidTarget = at(b.dataset.void); $("#void-what").textContent = voidTarget.q + "× " + prod(voidTarget.p).en; $("#void-pin").value = ""; $("#void-dialog").showModal(); }
+    });
+    $("#void-go").addEventListener("click", function () {
+      if ($("#void-pin").value.length !== 4) { P.toast(P.t("Supervisor PIN needed", "সুপারভাইজার পিন লাগবে")); return; }
+      voidTarget.status = "VOIDED"; $("#void-dialog").close(); renderSession(); P.toast(P.t("Item voided · kitchen notified", "আইটেম বাতিল · রান্নাঘরকে জানানো হয়েছে"));
+    });
+    $("#rej-go").addEventListener("click", function () {
+      var s = sessions[st.table]; s.approval = null;
+      notifs.forEach(function (n) { if (n.table === st.table && n.kind === "QR_ROUND") n.state = "DONE"; });
+      P.toast(P.t("Round rejected · guest sees the reason", "রাউন্ড প্রত্যাখ্যাত · অতিথি কারণ দেখবেন")); renderAll();
+    });
+
+    /* ---------- take order ---------- */
+    function renderOrder() {
+      $("#order-title").textContent = P.t("Order · " + st.table, "অর্ডার · " + st.table);
+      $("#w-cats").innerHTML = M.categories.map(function (c) { return '<button type="button" class="chip" data-cat="' + c.id + '" aria-pressed="' + (c.id === st.cat) + '">' + esc(T(c)) + "</button>"; }).join("");
+      var q = ($("#w-search").value || "").toLowerCase();
+      $("#w-prods").innerHTML = M.products.filter(function (p) { return q ? (p.en + p.bn).toLowerCase().indexOf(q) >= 0 : p.cat === st.cat; }).map(function (p) {
+        return '<button type="button" class="tile' + (p.soldOut ? " soldout" : "") + '" data-prod="' + p.id + '" data-soldout-label="' + P.t("Sold out", "শেষ") + '"' + (p.soldOut ? ' aria-disabled="true"' : "") + '><span class="name">' + esc(T(p)) + '</span><span class="price">' + P.money(p.price) + "</span></button>";
+      }).join("");
+      $("#w-lines").innerHTML = st.draft.length ? st.draft.map(function (l, i) {
+        return '<div class="item-row"><span>' + l.q + "× " + esc(T(prod(l.p))) + (l.mods ? '<br><span class="meta">' + esc(l.mods) + "</span>" : "") + '</span><button type="button" class="btn btn-ghost" data-rm="' + i + '" aria-label="' + P.t("Remove", "সরান") + '">✕</button></div>';
+      }).join("") : '<span class="muted small">' + P.t("Tap items to add them.", "আইটেম যোগ করতে ট্যাপ করুন।") + "</span>";
+      $("#w-count").textContent = P.t(st.draft.length + " lines", st.draft.length + "টি লাইন");
+      $("#w-send").disabled = $("#w-hold").disabled = !st.draft.length;
+    }
+    $("#w-cats").addEventListener("click", function (e) { var b = e.target.closest("[data-cat]"); if (b) { st.cat = b.dataset.cat; $("#w-search").value = ""; renderOrder(); } });
+    $("#w-search").addEventListener("input", renderOrder);
+    $("#w-lines").addEventListener("click", function (e) { var b = e.target.closest("[data-rm]"); if (b) { st.draft.splice(+b.dataset.rm, 1); renderOrder(); } });
+    $("#w-prods").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-prod]"); if (!b) return;
+      var p = prod(b.dataset.prod);
+      if (p.soldOut) { P.toast(P.t("Sold out", "শেষ হয়ে গেছে")); return; }
+      if (!p.groups) { st.draft.push({ p: p.id, q: 1 }); renderOrder(); return; }
+      st.modProd = p; st.modSel = {}; renderMod(); $("#mod-dialog").showModal();
+    });
+    function renderMod() {
+      var p = st.modProd; if (!p) return;
+      $("#mod-title").textContent = T(p);
+      $("#mod-body").innerHTML = p.groups.map(function (k) {
+        var g = M.modifierGroups[k], single = g.max === 1, sel = st.modSel[k] || [];
+        return '<fieldset><legend>' + esc(T(g)) + ' <span class="small muted">' + (g.min ? P.t("choose " + g.min, g.min + "টি বেছে নিন") : P.t("up to " + g.max, "সর্বোচ্চ " + g.max + "টি")) + "</span></legend>" +
+          g.options.map(function (o) {
+            var on = sel.indexOf(o.id) >= 0, dis = !single && !on && sel.length >= g.max;
+            return '<label class="opt"><input type="' + (single ? "radio" : "checkbox") + '" name="wm-' + k + '" value="' + o.id + '" data-group="' + k + '"' + (on ? " checked" : "") + (dis ? " disabled" : "") + "><span>" + esc(T(o)) + '</span><span class="delta">' + (o.price ? "+" + P.money(o.price) : "") + "</span></label>";
+          }).join("") + "</fieldset>";
+      }).join("");
+      var miss = p.groups.filter(function (k) { return (st.modSel[k] || []).length < M.modifierGroups[k].min; })[0];
+      $("#mod-rule").textContent = miss ? P.t("Choose " + M.modifierGroups[miss].en, M.modifierGroups[miss].bn + " বেছে নিন") : "";
+      $("#mod-add").disabled = !!miss;
+      $("#mod-add").textContent = P.t("Add", "যোগ করুন");
+    }
+    $("#mod-body").addEventListener("change", function (e) {
+      var i = e.target, k = i.dataset.group; if (!k) return;
+      st.modSel[k] = M.modifierGroups[k].max === 1 ? [i.value] : $$('input[name="wm-' + k + '"]:checked').map(function (x) { return x.value; });
+      renderMod();
+    });
+    $("#mod-add").addEventListener("click", function () {
+      var p = st.modProd;
+      var mods = p.groups.map(function (k) { var g = M.modifierGroups[k]; return (st.modSel[k] || []).map(function (id) { return g.options.filter(function (o) { return o.id === id; })[0].en; }).join(", "); }).filter(Boolean).join(" · ");
+      st.draft.push({ p: p.id, q: 1, mods: mods }); $("#mod-dialog").close(); renderOrder();
+    });
+    function commit(hold) {
+      var s = sessions[st.table], course = $("#w-course").value;
+      var held = hold || course !== "NOW";
+      s.rounds.push({ no: s.rounds.length + 1, by: st.user, src: "STAFF", items: st.draft.map(function (l) { return { p: l.p, q: l.q, mods: l.mods, status: held ? "HELD" : "FIRED", course: course === "NOW" ? "" : $("#w-course").selectedOptions[0].textContent.split(" —")[0] }; }) });
+      st.draft = [];
+      P.toast(held ? P.t("Round saved and held", "রাউন্ড সংরক্ষিত, ধরে রাখা") : st.conn === "DEVICE_ONLY" ? P.t("Saved on this phone · sends when the branch server is back", "এই ফোনে সংরক্ষিত · শাখা সার্ভার পেলে যাবে") : P.t("Sent to kitchen", "রান্নাঘরে পাঠানো হয়েছে"));
+      renderOrder(); renderSession(); P.show("session");
+    }
+    $("#w-send").addEventListener("click", function () { commit(false); });
+    $("#w-hold").addEventListener("click", function () { commit(true); });
+
+    /* ---------- notifications ---------- */
+    function renderNotifs() {
+      $("#n-list").innerHTML = notifs.map(function (n) {
+        var acts = n.state !== "OPEN" ? '<span class="badge st-neutral">' + P.t("Done", "সম্পন্ন") + "</span>"
+          : n.kind === "QR_ROUND" ? '<button type="button" class="btn btn-primary" data-nopen="' + n.id + '">' + P.t("Review round", "রাউন্ড দেখুন") + "</button>"
+          : n.kind === "SERVICE" ? (n.ack ? '<button type="button" class="btn btn-success" data-nres="' + n.id + '">' + P.t("Resolve", "সমাধান") + "</button>" : '<button type="button" class="btn btn-primary" data-nack="' + n.id + '">' + P.t("On my way", "আসছি") + "</button>")
+          : '<button type="button" class="btn btn-success" data-nserve="' + n.id + '">' + P.t("Served", "পরিবেশিত") + "</button>";
+        return '<div class="notif ' + n.tone + (n.state !== "OPEN" ? " done" : "") + '"><div class="row between center"><strong>' + n.table + "</strong>" +
+          (n.kind === "QR_ROUND" && n.state === "OPEN" ? '<span class="badge st-attention">⏱ 2 ' + P.t("min · escalates at 4", "মিনিট · ৪-এ এসকেলেট") + "</span>" : "") + "</div><span>" + esc(T(n)) + (n.ack && n.state === "OPEN" ? " · " + P.t("acknowledged", "স্বীকৃত") : "") + "</span>" + acts + "</div>";
+      }).join("");
+    }
+    $("#n-list").addEventListener("click", function (e) {
+      var b, n = function (id) { return notifs.filter(function (x) { return x.id === +id; })[0]; };
+      if ((b = e.target.closest("[data-nopen]"))) { st.table = n(b.dataset.nopen).table; renderSession(); P.show("session"); return; }
+      if ((b = e.target.closest("[data-nack]"))) { n(b.dataset.nack).ack = true; P.toast(P.t("Guest sees: staff coming", "অতিথি দেখবেন: স্টাফ আসছেন")); }
+      if ((b = e.target.closest("[data-nres]"))) n(b.dataset.nres).state = "DONE";
+      if ((b = e.target.closest("[data-nserve]"))) { n(b.dataset.nserve).state = "DONE"; sessions.T02.rounds[0].items[1].status = "SERVED"; }
+      renderAll();
+    });
+
+    /* ---------- transfer ---------- */
+    function renderTransfer() {
+      $("#tr-title").textContent = P.t("Move · " + st.table, "সরান · " + st.table);
+      $$("[data-tmode]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.tmode === st.tmode)); });
+      var free = st.tmode === "move" ? tables.filter(function (t) { return t.state === "AVAILABLE"; }) : tables.filter(function (t) { return t.no !== st.table && (st.tmode === "combine" ? t.state === "AVAILABLE" : t.state === "OCCUPIED"); });
+      $("#tr-hint").textContent = st.tmode === "move" ? P.t("Pick an available table. The bill, rounds and QR guests move with the session; the old table goes to CLEANING.", "খালি টেবিল বেছে নিন। বিল, রাউন্ড ও QR অতিথি সেশনের সাথে যাবে; পুরোনো টেবিল পরিষ্কারে যাবে।")
+        : st.tmode === "items" ? P.t("Pick items, then the occupied table that takes them.", "আইটেম বেছে নিন, তারপর যে টেবিলে যাবে।")
+        : P.t("Add a free table to this session (one bill for both).", "এই সেশনে একটি খালি টেবিল যোগ করুন (দুটির জন্য এক বিল)।");
+      $("#tr-tiles").innerHTML = free.map(function (t) { return '<button type="button" class="table-tile tt-' + t.state + '" data-target="' + t.no + '" aria-pressed="' + (st.target === t.no) + '"' + (st.target === t.no ? ' style="outline:3px solid var(--primary)"' : "") + '><span class="tno">' + t.no + '</span><span class="small">' + t.seats + " " + P.t("seats", "আসন") + "</span></button>"; }).join("");
+      var s = sessions[st.table];
+      $("#tr-items").hidden = st.tmode !== "items";
+      $("#tr-items").innerHTML = s ? s.rounds.map(function (r) { return r.items.map(function (i) { return '<label class="opt"><input type="checkbox"> <span>' + i.q + "× " + esc(T(prod(i.p))) + "</span></label>"; }).join(""); }).join("") : "";
+      $("#tr-go").disabled = !st.target;
+    }
+    $$("[data-tmode]").forEach(function (b) { b.addEventListener("click", function () { st.tmode = b.dataset.tmode; st.target = null; renderTransfer(); }); });
+    $("#tr-tiles").addEventListener("click", function (e) { var b = e.target.closest("[data-target]"); if (b) { st.target = b.dataset.target; renderTransfer(); } });
+    $("#tr-go").addEventListener("click", function () {
+      var from = tbl(st.table), to = tbl(st.target);
+      if (st.tmode === "move") { to.state = "OCCUPIED"; to.since = from.since; to.qr = from.qr; sessions[to.no] = sessions[from.no]; delete sessions[from.no]; from.state = "CLEANING"; st.table = to.no; P.toast(P.t("Moved to " + to.no, to.no + "-এ সরানো হয়েছে")); }
+      else if (st.tmode === "combine") { to.state = "OCCUPIED"; P.toast(P.t(to.no + " combined with " + from.no, to.no + " ও " + from.no + " একসাথে")); }
+      else P.toast(P.t("Items moved to " + to.no, "আইটেম " + to.no + "-এ সরানো হয়েছে"));
+      st.target = null; renderAll(); P.show("tables");
+    });
+
+    /* ---------- bill & split ---------- */
+    function renderBill() {
+      var s = sessions[st.table]; if (!s) return;
+      var total = sessTotal(s), vat = Math.round(total * M.tax.ratePct / 100), due = total + vat;
+      $("#bill-title").textContent = P.t("Bill · " + st.table, "বিল · " + st.table);
+      $$("[data-split]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.split === st.split)); });
+      var kv = function (label, v, strong) { return "<span" + (strong ? ' class="grand"' : "") + ">" + label + "</span><span class=\"num" + (strong ? " grand" : "") + "\">" + P.money(v) + "</span>"; };
+      if (st.split === "seat") {
+        var a = Math.round(due * 0.55);
+        $("#checks").innerHTML = [[P.t("Check A · seats 1–2", "চেক A · সিট ১–২"), a], [P.t("Check B · seat 3", "চেক B · সিট ৩"), due - a]].map(function (c) {
+          return '<div class="check-card"><strong>' + c[0] + '</strong><div class="kv">' + kv(P.t("Total incl. VAT", "ভ্যাটসহ মোট"), c[1], true) + "</div></div>";
+        }).join("");
+      } else if (st.split === "equal") {
+        var n = s.guests, part = Math.floor(due / n / 100) * 100;
+        $("#checks").innerHTML = '<div class="check-card"><strong>' + P.t("One check · " + n + " equal parts", "এক চেক · " + n + "টি সমান ভাগ") + '</strong><div class="kv">' +
+          Array.apply(null, Array(n)).map(function (_, i) { return kv(P.t("Part " + (i + 1), "ভাগ " + (i + 1)), i === n - 1 ? due - part * (n - 1) : part); }).join("") + "</div></div>";
+      } else {
+        $("#checks").innerHTML = '<div class="check-card"><strong>' + P.t("Check · " + st.table, "চেক · " + st.table) + '</strong><div class="kv">' + kv(P.t("Subtotal", "সাবটোটাল"), total) +
+          kv(T(M.tax.label) + " " + M.tax.ratePct + "% " + P.t("(example)", "(উদাহরণ)"), vat) + kv(P.t("Total", "মোট"), due, true) + "</div></div>";
+      }
+      $("#split-hint").hidden = st.split === "none";
+      $("#pay-due").textContent = P.money(due - st.paid);
+      $("#pay-amt").value = Math.round((due - st.paid) / 100);
+    }
+    $$("[data-split]").forEach(function (b) { b.addEventListener("click", function () { st.split = b.dataset.split; renderBill(); }); });
+
+    /* ---------- payment ---------- */
+    $$("[data-method]").forEach(function (b) { b.addEventListener("click", function () {
+      st.method = b.dataset.method;
+      $$("[data-method]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      $("#trx-field").hidden = st.method === "CASH";
+    }); });
+    $("#pay-go").addEventListener("click", function () {
+      if (st.method !== "CASH" && !/^[A-Z0-9]{8,12}$/i.test($("#pay-trx").value.trim())) { $("#pay-err").textContent = P.t("Enter the TrxID (8–12 letters and digits).", "TrxID লিখুন (৮–১২ অক্ষর ও সংখ্যা)।"); return; }
+      $("#pay-err").textContent = "";
+      var amt = (+$("#pay-amt").value || 0) * 100; st.paid += amt;
+      var s = sessions[st.table], due = sessTotal(s) + Math.round(sessTotal(s) * M.tax.ratePct / 100);
+      if (st.paid >= due) { tbl(st.table).state = "CLEANING"; delete sessions[st.table]; st.paid = 0; P.toast(P.t("Paid in full · invoice prints at the counter", "সম্পূর্ণ পরিশোধ · কাউন্টারে চালান প্রিন্ট হবে")); renderAll(); P.show("tables"); }
+      else { P.toast(P.t("Partly paid · " + P.money(due - st.paid) + " left", "আংশিক পরিশোধ · বাকি " + P.money(due - st.paid))); renderBill(); }
+    });
+
+    function renderAll() { applyConn(); renderPin(); renderTables(); renderOpen(); renderSession(); renderOrder(); renderNotifs(); renderTransfer(); renderBill(); }
+    document.addEventListener("proto:lang", renderAll);
+    document.addEventListener("proto:show", function (e) {
+      if (e.detail === "session") renderSession();
+      if (e.detail === "bill" || e.detail === "pay") renderBill();
+      if (e.detail === "transfer") renderTransfer();
+      if (e.detail === "tables") renderTables();
+    });
+    renderAll();
+  })();
+  </script>
+</body>
+</html>

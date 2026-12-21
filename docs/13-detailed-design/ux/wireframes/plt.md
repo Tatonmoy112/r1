@@ -13,7 +13,7 @@ The sidebar shows only the items the platform role allows (permissions come from
 
 ---
 
-## SCR-PLT-001 — Platform sign-in with MFA (R1, CR-003)
+## SCR-PLT-001 — Platform sign-in with MFA
 
 | | |
 |---|---|

@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QR — guest ordering</title>
+  <link rel="stylesheet" href="assets/tokens.css">
+  <link rel="stylesheet" href="assets/proto.css">
+  <style>
+    .frame-phone { display: flex; flex-direction: column; }
+    .frame-phone > .anno { margin: 8px; }
+    .qr-body { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+    .proto-variants { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: #e2e8f0; font-size: 12px; }
+    .proto-variants .chip { min-height: 30px; font-size: 12px; }
+    .brand-logo { width: 44px; height: 44px; border-radius: 12px; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 700; }
+    .welcome { font-size: 22px; font-weight: 700; }
+    .pin-input { letter-spacing: 12px; font-size: 22px; text-align: center; max-width: 180px; }
+    .menu-item .name { font-weight: 600; }
+    .menu-item .price { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .menu-item[aria-disabled="true"] { opacity: .6; cursor: not-allowed; }
+    .menu-item { background: none; border: 0; border-bottom: 1px solid var(--border-soft); width: 100%; text-align: left; font: inherit; color: inherit; }
+    .group { border: 1px solid var(--border-soft); border-radius: var(--r-lg); padding: 10px 12px; margin: 0; }
+    .group legend { font-weight: 600; padding: 0 4px; }
+    .opt { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+    .opt input { width: 20px; height: 20px; accent-color: var(--primary); }
+    .opt .delta { margin-left: auto; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .round { border: 1px solid var(--border-soft); border-radius: var(--r-lg); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+    .round h3 { display: flex; justify-content: space-between; gap: 8px; }
+    .req-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .req-grid .btn { min-height: 64px; flex-direction: column; }
+    .bill-line { display: grid; grid-template-columns: 1fr auto; gap: 4px; font-variant-numeric: tabular-nums; }
+    .bill-line.total { font-weight: 700; font-size: 18px; border-top: 1px solid var(--border-soft); padding-top: 6px; }
+    .big-icon { font-size: 48px; text-align: center; }
+    .bottom-nav { position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--border-soft); background: var(--background); }
+    .bottom-nav .btn { border-radius: 0; border: 0; min-height: 52px; }
+  </style>
+</head>
+<body data-flow="QR" data-density="touch">
+  <h1 class="sr-only">QR guest ordering prototype</h1>
+
+  <!-- SCR-QR-001 -->
+  <section data-step="landing" data-scr="SCR-QR-001" data-title="Landing" data-wf="qr.md"
+    data-fr="FR-QR-002,FR-QR-003,FR-QR-004,FR-QR-005,FR-QR-014,FR-DIN-002"
+    data-ops="cat_getGuestMenu,ord_startGuestSession,ord_verifyGuestPin,ord_raiseGuestServiceRequest" data-events="dining.session.opened">
+    <div class="frame frame-phone">
+      <div class="proto-variants" role="group" aria-label="Prototype variants">
+        <span>Prototype · QR mode:</span>
+        <button type="button" class="chip" data-mode="ORDER" aria-pressed="true">ORDER</button>
+        <button type="button" class="chip" data-mode="MENU_ONLY" aria-pressed="false">MENU_ONLY</button>
+        <button type="button" class="chip" id="v-training" aria-pressed="false">TRAINING</button>
+        <button type="button" class="chip" data-go="unavailable">Expired token</button>
+      </div>
+      <div class="banner banner-training training-only" hidden><span data-bn="প্রশিক্ষণ — অর্ডার রান্নাঘরে যাবে না">TRAINING — orders are not cooked</span></div>
+      <div class="topbar">
+        <span class="brand-logo" aria-hidden="true">TK</span>
+        <div class="col" style="gap:0">
+          <span class="brand" data-bn="টেস্ট কিচেন">Test Kitchen</span>
+          <span class="small muted" data-bn="ধানমন্ডি শাখা">Dhanmondi branch</span>
+        </div>
+      </div>
+      <div class="qr-body">
+        <h2 class="welcome" data-bn="টেবিল T05-এ স্বাগতম">Welcome to Table T05</h2>
+        <div class="row" role="group" aria-label="Language">
+          <button type="button" class="chip" data-setlang="en">English</button>
+          <button type="button" class="chip" data-setlang="bn">বাংলা</button>
+        </div>
+        <div class="card tight col">
+          <p id="mode-msg"></p>
+          <div class="field order-only">
+            <label for="pin" data-bn="সেশন পিন (টেবিল কার্ডে লেখা)">Session PIN (on the table card)</label>
+            <input id="pin" type="text" class="input pin-input" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="····">
+            <span class="hint" data-bn="প্রথম অর্ডার স্টাফ নিশ্চিত করবেন।">Staff confirm your first order.</span>
+            <span class="error-text" id="pin-err" role="alert"></span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary btn-lg btn-block" id="btn-view-menu"><span data-bn="মেনু দেখুন">View menu</span></button>
+        <button type="button" class="btn btn-block" data-go="service"><span data-bn="ওয়েটার ডাকুন">Call waiter</span></button>
+        <p class="hint" data-bn="অর্ডার করতে ইন্টারনেট লাগবে। কোনো অ্যাকাউন্ট লাগবে না।">Ordering needs internet. No account needed.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCR-QR-002 -->
+  <section data-step="menu" data-scr="SCR-QR-002" data-title="Menu" data-wf="qr.md"
+    data-fr="FR-QR-002,FR-QR-016,FR-CAT-001,FR-CAT-002,FR-CAT-008,FR-CAT-009,FR-CAT-010"
+    data-ops="cat_getGuestMenu" data-events="catalog.version.published,catalog.availability.changed">
+    <div class="frame frame-phone">
+      <div class="banner banner-training training-only" hidden><span data-bn="প্রশিক্ষণ মোড">TRAINING mode</span></div>
+      <div class="hero">
+        <h2 class="t" data-bn="টেস্ট কিচেন · টেবিল T05">Test Kitchen · Table T05</h2>
+        <span class="small" data-bn="দাম টাকায়। ভ্যাট আলাদা (উদাহরণ)।">Prices in taka. VAT extra (example).</span>
+      </div>
+      <nav class="cat-tabs" id="cat-tabs" aria-label="Menu categories"></nav>
+      <div id="menu-list" class="grow"></div>
+      <div class="sticky-cta order-only" id="cart-bar">
+        <button type="button" class="btn btn-primary btn-lg btn-block" data-go="cart" id="cart-btn">View cart</button>
+      </div>
+      <div class="sticky-cta menu-only" hidden>
+        <p class="hint" data-bn="মেনু দেখুন। অর্ডার দিতে স্টাফকে বলুন।">Browse our menu. Order with staff.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCR-QR-003 -->
+  <section data-step="item" data-scr="SCR-QR-003" data-title="Item detail" data-wf="qr.md"
+    data-fr="FR-QR-007,FR-CAT-004,FR-CAT-005,FR-CAT-008,FR-ORD-011"
+    data-ops="cat_getGuestMenu" data-events="catalog.availability.changed">
+    <div class="frame frame-phone">
+      <div class="topbar">
+        <button type="button" class="btn btn-ghost" data-go="menu" aria-label="Back to menu" data-bn-label="মেনুতে ফিরুন">◀</button>
+        <h2 id="item-name" class="grow">Item</h2>
+      </div>
+      <div class="qr-body">
+        <div class="menu-item" style="grid-template-columns:1fr; border:0; padding:0">
+          <div class="img" id="item-img" style="width:100%; height:140px; font-size:56px" aria-hidden="true"></div>
+        </div>
+        <p class="muted" id="item-sub"></p>
+        <div id="item-form" class="col">
+          <div id="item-groups" class="col"></div>
+          <div class="field">
+            <label for="item-note" data-bn="রান্নাঘরের জন্য নোট (ঐচ্ছিক)">Note for the kitchen (optional)</label>
+            <input id="item-note" type="text" class="input" maxlength="140" placeholder="e.g. less oil" data-bn-placeholder="যেমন: তেল কম">
+          </div>
+          <div class="row center between">
+            <span data-bn="পরিমাণ">Quantity</span>
+            <div class="qty">
+              <button type="button" id="q-minus" aria-label="Decrease quantity" data-bn-label="পরিমাণ কমান">−</button>
+              <output id="q-val" class="num" aria-live="polite">1</output>
+              <button type="button" id="q-plus" aria-label="Increase quantity" data-bn-label="পরিমাণ বাড়ান">+</button>
+            </div>
+          </div>
+          <p class="error-text" id="item-rule" aria-live="polite"></p>
+        </div>
+      </div>
+      <div class="sticky-cta">
+        <button type="button" class="btn btn-primary btn-lg btn-block order-only" id="btn-add">Add</button>
+        <p class="hint menu-only" hidden data-bn="অর্ডার দিতে স্টাফকে বলুন">Order with staff</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCR-QR-004 -->
+  <section data-step="cart" data-scr="SCR-QR-004" data-title="Cart & submit" data-wf="qr.md"
+    data-fr="FR-QR-007,FR-QR-008,FR-QR-004,FR-QR-014,FR-ORD-002,FR-ORD-003,FR-PRC-014"
+    data-ops="ord_submitGuestOrder" data-events="ordering.order.submitted,ordering.order.accepted">
+    <div class="frame frame-phone">
+      <div class="topbar">
+        <button type="button" class="btn btn-ghost" data-go="menu" aria-label="Back to menu" data-bn-label="মেনুতে ফিরুন">◀</button>
+        <h2 class="grow" data-bn="আপনার কার্ট · টেবিল T05">Your cart · Table T05</h2>
+      </div>
+      <div class="cart-lines" id="cart-lines"></div>
+      <div class="totals" id="cart-totals"></div>
+      <div class="qr-body">
+        <p class="hint" data-bn="আনুমানিক মোট। জমা দেওয়ার সময় রেস্টুরেন্ট দাম নিশ্চিত করবে।">Estimated total. The restaurant confirms prices when you submit.</p>
+        <p class="hint" data-bn="প্রথম অর্ডার স্টাফ নিশ্চিত করার পর রান্নাঘরে যাবে।">Your first order goes to the kitchen after staff confirm it.</p>
+        <button type="button" class="btn btn-primary btn-lg btn-block" id="btn-submit"><span data-bn="অর্ডার পাঠান">Send order</span></button>
+        <button type="button" class="btn btn-block" data-go="menu"><span data-bn="আরও যোগ করুন">Add more</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCR-QR-005 -->
+  <section data-step="status" data-scr="SCR-QR-005" data-title="Table orders & status" data-wf="qr.md"
+    data-fr="FR-QR-006,FR-QR-009,FR-QR-017,FR-QR-008,FR-DIN-003"
+    data-ops="ord_getGuestSession" data-events="ordering.order.accepted,ordering.order.rejected,ordering.order.escalated,ordering.item.fired,kitchen.item.readied,ordering.item.served">
+    <div class="frame frame-phone">
+      <div class="topbar"><h2 class="grow" data-bn="টেবিল T05 · অর্ডার">Table T05 · orders</h2><span class="sync"><span class="dot dot-ok" aria-hidden="true"></span><span data-bn="লাইভ">Live</span></span></div>
+      <div class="proto-variants" role="group" aria-label="Prototype: simulate staff and kitchen">
+        <span>Prototype:</span>
+        <button type="button" class="chip" id="sim-accept">Staff accepts</button>
+        <button type="button" class="chip" id="sim-ready">Kitchen ready</button>
+        <button type="button" class="chip" id="sim-served">Served</button>
+      </div>
+      <div class="qr-body" id="rounds" aria-live="polite"></div>
+      <div class="bottom-nav">
+        <button type="button" class="btn" data-go="menu"><span data-bn="আরও অর্ডার">Order more</span></button>
+        <button type="button" class="btn" data-go="service"><span data-bn="ডাকুন">Call</span></button>
+        <button type="button" class="btn" data-go="bill"><span data-bn="বিল">Bill</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCR-QR-006 -->
+  <section data-step="service" data-scr="SCR-QR-006" data-title="Service request" data-wf="qr.md"
+    data-fr="FR-QR-010,FR-QR-011,FR-DIN-008,FR-DIN-009,FR-QR-014"
+    data-ops="ord_raiseGuestServiceRequest,ord_requestGuestBill,ord_getGuestSession,ord_cancelGuestServiceRequest"
+    data-events="dining.service_request.raised,dining.service_request.acknowledged,dining.service_request.resolved,dining.service_request.cancelled">
+    <div class="frame frame-phone">
+      <div class="topbar">
+        <button type="button" class="btn btn-ghost" data-go="status" aria-label="Back" data-bn-label="ফিরুন">◀</button>
+        <h2 class="grow" data-bn="কী লাগবে?">How can we help?</h2>
+      </div>
+      <div class="qr-body">
+        <div class="req-grid" id="req-grid">
+          <button type="button" class="btn" data-req="CALL_WAITER"><span aria-hidden="true">🙋</span><span data-bn="ওয়েটার ডাকুন">Call waiter</span></button>
+          <button type="button" class="btn" data-req="WATER"><span aria-hidden="true">💧</span><span data-bn="পানি">Water</span></button>
+          <button type="button" class="btn" data-req="CUTLERY"><span aria-hidden="true">🍴</span><span data-bn="চামচ-প্লেট">Cutlery</span></button>
+          <button type="button" class="btn" data-req="BILL"><span aria-hidden="true">🧾</span><span data-bn="বিল চাই">Bring the bill</span></button>
+        </div>
+        <div id="req-list" class="col" aria-live="polite"></div>
+        <p class="hint" data-bn="একই অনুরোধ কিছুক্ষণ পর আবার পাঠানো যাবে।">You can send the same request again after a short wait.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCR-QR-007 -->
+  <section data-step="bill" data-scr="SCR-QR-007" data-title="Bill view" data-wf="qr.md"
+    data-fr="FR-QR-011,FR-BIL-010,FR-BIL-002"
+    data-ops="ord_getGuestSession,ord_getGuestBill,ord_requestGuestBill" data-events="dining.session.bill_requested,billing.check.partially_paid,billing.check.paid,dining.session.settled">
+    <div class="frame frame-phone">
+      <div class="topbar">
+        <button type="button" class="btn btn-ghost" data-go="status" aria-label="Back" data-bn-label="ফিরুন">◀</button>
+        <h2 class="grow" data-bn="বিল · টেবিল T05">Bill · Table T05</h2>
+        <span class="badge st-neutral" id="bill-state"></span>
+      </div>
+      <div class="qr-body">
+        <div class="card tight col" id="bill-lines"></div>
+        <p class="hint" data-bn="এটি চূড়ান্ত ভ্যাট চালান নয়। পরিশোধের পর চালান (মূসক ৬.৩) দেওয়া হবে।">This is not the final VAT invoice. The invoice (Mushak 6.3) is issued after payment.</p>
+        <button type="button" class="btn btn-primary btn-lg btn-block" id="btn-req-bill"><span data-bn="বিল চাই">Request the bill</span></button>
+        <div class="card tight col">
+          <span class="section-title" data-bn="কীভাবে পরিশোধ করবেন">How to pay</span>
+          <p class="muted" data-bn="ওয়েটার বা কাউন্টারে নগদ, কার্ড, বিকাশ বা নগদ দিয়ে পরিশোধ করুন। অনলাইন পেমেন্ট পরের রিলিজে।">Pay your waiter or at the counter by cash, card, bKash or Nagad. Paying online comes in a later release.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCR-QR-010 -->
+  <section data-step="unavailable" data-scr="SCR-QR-010" data-title="Unavailable / expired" data-wf="qr.md"
+    data-fr="FR-QR-005,FR-QR-014,FR-QR-001,FR-QR-004,FR-DIN-007"
+    data-ops="ord_getGuestSession,ord_startGuestSession,cat_getGuestMenu" data-events="dining.session.closed,dining.guest_token.revoked,dining.table.qr_regenerated">
+    <div class="frame frame-phone">
+      <div class="proto-variants" role="group" aria-label="Prototype: reason">
+        <span>Prototype · reason:</span>
+        <button type="button" class="chip" data-reason="expired" aria-pressed="true">Expired</button>
+        <button type="button" class="chip" data-reason="closed" aria-pressed="false">Branch closed</button>
+        <button type="button" class="chip" data-reason="settled" aria-pressed="false">Session settled</button>
+        <button type="button" class="chip" data-reason="invalid" aria-pressed="false">Old QR code</button>
+      </div>
+      <div class="qr-body" style="text-align:center; padding-top:48px">
+        <div class="big-icon" id="un-icon" aria-hidden="true">⏳</div>
+        <h2 id="un-title">Unavailable</h2>
+        <p class="muted" id="un-text"></p>
+        <button type="button" class="btn btn-primary btn-lg btn-block" data-go="landing"><span data-bn="আবার স্ক্যান করুন">Scan the table QR again</span></button>
+        <button type="button" class="btn btn-block" id="un-menu" data-go="menu"><span data-bn="শুধু মেনু দেখুন">Just view the menu</span></button>
+      </div>
+    </div>
+  </section>
+
+  <script src="assets/mock-data.js"></script>
+  <script src="assets/proto.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    var M = window.MOCK, P = window.Proto, $ = function (s) { return document.querySelector(s); };
+    var st = { mode: "ORDER", training: false, cat: M.categories[0].id, cart: [], current: null, sel: {}, qty: 1,
+      rounds: [
+        { no: 1, by: "Guest", time: "18:50", status: "SERVED", items: [{ q: 2, p: "p14" }, { q: 1, p: "p1" }] },
+        { no: 2, by: "Staff", time: "18:58", status: "READY", items: [{ q: 1, p: "p8" }] }
+      ],
+      requests: [], billRequested: false, reason: "expired" };
+    var prod = function (id) { return M.products.filter(function (p) { return p.id === id; })[0]; };
+    var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+    var T = function (o) { return P.t(o.en, o.bn); };
+
+    /* ---------- variants ---------- */
+    function applyMode() {
+      document.querySelectorAll("[data-mode]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.mode === st.mode)); });
+      document.querySelectorAll(".order-only").forEach(function (e) { e.hidden = st.mode !== "ORDER"; });
+      document.querySelectorAll(".menu-only").forEach(function (e) { e.hidden = st.mode === "ORDER"; });
+      document.querySelectorAll(".training-only").forEach(function (e) { e.hidden = !st.training; });
+      $("#v-training").setAttribute("aria-pressed", String(st.training));
+      $("#mode-msg").textContent = st.mode === "ORDER"
+        ? P.t("You can order from your phone. Staff confirm your first order.", "ফোন থেকেই অর্ডার দিন। প্রথম অর্ডার স্টাফ নিশ্চিত করবেন।")
+        : P.t("Browse our menu. Order with staff.", "মেনু দেখুন। অর্ডার দিতে স্টাফকে বলুন।");
+    }
+    document.querySelectorAll("[data-mode]").forEach(function (b) { b.addEventListener("click", function () { st.mode = b.dataset.mode; applyMode(); renderMenu(); }); });
+    $("#v-training").addEventListener("click", function () { st.training = !st.training; applyMode(); });
+    document.querySelectorAll("[data-setlang]").forEach(function (b) {
+      b.addEventListener("click", function () { var s = document.getElementById("pb-lang"); if (s) { s.value = b.dataset.setlang; s.dispatchEvent(new Event("change")); } });
+    });
+    $("#btn-view-menu").addEventListener("click", function () {
+      var pin = $("#pin").value.trim();
+      if (st.mode === "ORDER" && pin && pin !== "4821") { $("#pin-err").textContent = P.t("That PIN does not match this table. Check the table card or ask staff.", "এই টেবিলের পিন মেলেনি। টেবিল কার্ড দেখুন বা স্টাফকে বলুন।"); return; }
+      $("#pin-err").textContent = "";
+      P.show("menu");
+    });
+
+    /* ---------- menu ---------- */
+    function renderMenu() {
+      $("#cat-tabs").innerHTML = M.categories.map(function (c) {
+        return '<button type="button" class="chip" data-cat="' + c.id + '" aria-pressed="' + (c.id === st.cat) + '">' + esc(T(c)) + "</button>";
+      }).join("");
+      var list = M.products.filter(function (p) { return p.cat === st.cat; });
+      $("#menu-list").innerHTML = list.map(function (p) {
+        var tags = (p.tags || []).map(function (t) { return t === "veg" ? P.t("🌿 Vegetarian", "🌿 নিরামিষ") : P.t("🌶 Spicy", "🌶 ঝাল"); }).join(" · ");
+        return '<button type="button" class="menu-item" data-prod="' + p.id + '"' + (p.soldOut ? ' aria-disabled="true"' : "") + ">" +
+          '<span class="col" style="gap:4px"><span class="name">' + esc(T(p)) + '</span>' +
+          (tags ? '<span class="tags">' + tags + "</span>" : "") +
+          '<span class="price">' + P.money(p.price) + "</span>" +
+          (p.soldOut ? '<span class="badge st-danger">' + P.t("Sold out today", "আজ শেষ") + "</span>" : "") +
+          '</span><span class="img" aria-hidden="true">' + p.emoji + "</span></button>";
+      }).join("");
+      var n = st.cart.reduce(function (s, l) { return s + l.q; }, 0);
+      $("#cart-btn").textContent = n ? P.t("View cart · " + n + " items · " + P.money(cartSub()), "কার্ট দেখুন · " + n + "টি · " + P.money(cartSub())) : P.t("Your cart is empty", "কার্ট খালি");
+      $("#cart-btn").disabled = !n;
+    }
+    $("#cat-tabs").addEventListener("click", function (e) { var b = e.target.closest("[data-cat]"); if (b) { st.cat = b.dataset.cat; renderMenu(); } });
+    $("#menu-list").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-prod]"); if (!b) return;
+      var p = prod(b.dataset.prod);
+      if (p.soldOut) { P.toast(P.t("Sold out today. Please choose something else.", "আজ শেষ হয়ে গেছে। অন্য কিছু বেছে নিন।")); return; }
+      st.current = p.id; st.sel = {}; st.qty = 1; $("#item-note").value = ""; renderItem(); P.show("item");
+    });
+
+    /* ---------- item detail with modifier rules ---------- */
+    function groupsOf(p) { return (p.groups || []).map(function (g) { return { key: g, g: M.modifierGroups[g] }; }); }
+    function ruleProblem(p) {
+      var miss = groupsOf(p).filter(function (x) { return (st.sel[x.key] || []).length < x.g.min; })[0];
+      return miss ? P.t("Choose " + miss.g.min + " in " + miss.g.en, miss.g.bn + " থেকে " + miss.g.min + "টি বেছে নিন") : "";
+    }
+    function unitPrice(p, sel) {
+      return p.price + groupsOf(p).reduce(function (s, x) {
+        return s + (sel[x.key] || []).reduce(function (a, id) { return a + x.g.options.filter(function (o) { return o.id === id; })[0].price; }, 0);
+      }, 0);
+    }
+    function renderItem() {
+      var p = prod(st.current); if (!p) return;
+      $("#item-name").textContent = T(p);
+      $("#item-img").textContent = p.emoji;
+      $("#item-sub").textContent = P.money(p.price) + ((p.tags || []).indexOf("spicy") >= 0 ? P.t(" · Spicy", " · ঝাল") : "");
+      $("#item-groups").innerHTML = groupsOf(p).map(function (x) {
+        var single = x.g.max === 1, sel = st.sel[x.key] || [];
+        var rule = x.g.min ? P.t("Required · choose " + x.g.min, "আবশ্যক · " + x.g.min + "টি বেছে নিন") : P.t("Optional · up to " + x.g.max, "ঐচ্ছিক · সর্বোচ্চ " + x.g.max + "টি");
+        return '<fieldset class="group"><legend>' + esc(T(x.g)) + ' <span class="small muted">' + rule + "</span></legend>" +
+          x.g.options.map(function (o) {
+            var on = sel.indexOf(o.id) >= 0, dis = !single && !on && sel.length >= x.g.max;
+            return '<label class="opt"><input type="' + (single ? "radio" : "checkbox") + '" name="g-' + x.key + '" value="' + o.id + '" data-group="' + x.key + '"' + (on ? " checked" : "") + (dis ? " disabled" : "") + ">" +
+              "<span>" + esc(T(o)) + '</span><span class="delta">' + (o.price ? "+ " + P.money(o.price) : "") + "</span></label>";
+          }).join("") + "</fieldset>";
+      }).join("");
+      $("#q-val").textContent = st.qty;
+      var prob = ruleProblem(p);
+      $("#item-rule").textContent = prob;
+      $("#btn-add").disabled = !!prob;
+      $("#btn-add").textContent = P.t("Add " + st.qty + " · " + P.money(unitPrice(p, st.sel) * st.qty), st.qty + "টি যোগ করুন · " + P.money(unitPrice(p, st.sel) * st.qty));
+    }
+    $("#item-groups").addEventListener("change", function (e) {
+      var i = e.target; if (!i.dataset.group) return;
+      var g = M.modifierGroups[i.dataset.group];
+      if (g.max === 1) st.sel[i.dataset.group] = [i.value];
+      else st.sel[i.dataset.group] = Array.prototype.map.call(document.querySelectorAll('input[name="g-' + i.dataset.group + '"]:checked'), function (x) { return x.value; });
+      renderItem();
+    });
+    $("#q-minus").addEventListener("click", function () { st.qty = Math.max(1, st.qty - 1); renderItem(); });
+    $("#q-plus").addEventListener("click", function () { st.qty = Math.min(20, st.qty + 1); renderItem(); });
+    $("#btn-add").addEventListener("click", function () {
+      var p = prod(st.current);
+      if (!p || ruleProblem(p)) return;
+      st.cart.push({ p: p.id, q: st.qty, sel: JSON.parse(JSON.stringify(st.sel)), note: $("#item-note").value.trim() });
+      P.toast(P.t("Added to cart", "কার্টে যোগ হয়েছে"));
+      renderMenu(); P.show("menu");
+    });
+
+    /* ---------- cart ---------- */
+    function modsText(p, sel) {
+      return groupsOf(p).map(function (x) { return (sel[x.key] || []).map(function (id) { return T(x.g.options.filter(function (o) { return o.id === id; })[0]); }).join(", "); }).filter(Boolean).join(" · ");
+    }
+    function cartSub() { return st.cart.reduce(function (s, l) { return s + unitPrice(prod(l.p), l.sel) * l.q; }, 0); }
+    function vatOf(sub) { return Math.round(sub * M.tax.ratePct / 100); }
+    function renderCart() {
+      $("#cart-lines").innerHTML = st.cart.length ? st.cart.map(function (l, i) {
+        var p = prod(l.p), mods = modsText(p, l.sel);
+        return '<div class="line"><span class="qty"><button type="button" data-dec="' + i + '" aria-label="' + P.t("Remove one", "একটি কমান") + '">−</button><span class="num">' + l.q +
+          '</span><button type="button" data-inc="' + i + '" aria-label="' + P.t("Add one", "একটি বাড়ান") + '">+</button></span><span>' + esc(T(p)) + '</span><span class="num">' + P.money(unitPrice(p, l.sel) * l.q) + "</span>" +
+          (mods || l.note ? '<span class="mods">' + esc(mods) + (l.note ? ' · "' + esc(l.note) + '"' : "") + "</span>" : "") + "</div>";
+      }).join("") : '<p class="muted p">' + P.t("Your cart is empty.", "কার্ট খালি।") + "</p>";
+      var sub = cartSub(), vat = vatOf(sub);
+      $("#cart-totals").innerHTML = "<span>" + P.t("Subtotal", "সাবটোটাল") + '</span><span class="num">' + P.money(sub) + "</span>" +
+        "<span>" + T(M.tax.label) + " " + M.tax.ratePct + "% " + P.t("(example rate)", "(উদাহরণ হার)") + '</span><span class="num">' + P.money(vat) + "</span>" +
+        '<span class="grand">' + P.t("Estimated total", "আনুমানিক মোট") + '</span><span class="grand num">' + P.money(sub + vat) + "</span>";
+      $("#btn-submit").disabled = !st.cart.length;
+    }
+    $("#cart-lines").addEventListener("click", function (e) {
+      var d = e.target.closest("[data-dec]"), u = e.target.closest("[data-inc]");
+      if (d) { var l = st.cart[+d.dataset.dec]; l.q--; if (!l.q) st.cart.splice(+d.dataset.dec, 1); }
+      if (u) st.cart[+u.dataset.inc].q++;
+      renderCart();
+    });
+    $("#btn-submit").addEventListener("click", function () {
+      var btn = this; btn.disabled = true;
+      st.rounds.push({ no: st.rounds.length + 1, by: "You", time: "19:00", status: "SUBMITTED", items: st.cart.map(function (l) { return { q: l.q, p: l.p, mods: modsText(prod(l.p), l.sel) }; }) });
+      st.cart = [];
+      P.toast(P.t("Order sent. Waiting for staff to confirm.", "অর্ডার পাঠানো হয়েছে। স্টাফের নিশ্চিতকরণের অপেক্ষা।"));
+      renderMenu(); renderRounds(); P.show("status");
+    });
+
+    /* ---------- status ---------- */
+    var STATUS = {
+      SUBMITTED: ["st-attention", "Waiting for confirmation", "নিশ্চিতকরণের অপেক্ষায়", 1],
+      ACCEPTED: ["st-info", "Confirmed · being prepared", "নিশ্চিত · রান্না হচ্ছে", 2],
+      READY: ["st-success", "Ready", "তৈরি", 3],
+      SERVED: ["st-success", "Served", "পরিবেশিত", 4],
+      REJECTED: ["st-danger", "Not accepted", "গ্রহণ করা হয়নি", 0]
+    };
+    function renderRounds() {
+      $("#rounds").innerHTML = st.rounds.slice().reverse().map(function (r) {
+        var s = STATUS[r.status];
+        return '<div class="round"><h3><span>' + P.t("Round " + r.no + " · " + r.by + " · " + r.time, "রাউন্ড " + r.no + " · " + (r.by === "You" ? "আপনি" : r.by === "Staff" ? "স্টাফ" : "অতিথি") + " · " + r.time) +
+          '</span><span class="badge ' + s[0] + '">' + (r.status === "SUBMITTED" ? "⏳ " : r.status === "REJECTED" ? "✕ " : "✓ ") + P.t(s[1], s[2]) + "</span></h3>" +
+          '<div class="steps-track" aria-hidden="true">' + [1, 2, 3, 4].map(function (k) { return '<span class="' + (s[3] >= k ? "on" : "") + '"></span>'; }).join("") + "</div>" +
+          (r.status === "SUBMITTED" ? '<p class="small muted">' + P.t("We're confirming your order with staff (usually within 5 min).", "স্টাফের সাথে অর্ডার নিশ্চিত করা হচ্ছে (সাধারণত ৫ মিনিটের মধ্যে)।") + "</p>" : "") +
+          r.items.map(function (i) { return '<span>' + i.q + "× " + esc(T(prod(i.p))) + (i.mods ? ' <span class="small muted">' + esc(i.mods) + "</span>" : "") + "</span>"; }).join("") + "</div>";
+      }).join("");
+    }
+    function last() { return st.rounds[st.rounds.length - 1]; }
+    $("#sim-accept").addEventListener("click", function () { if (last().status === "SUBMITTED") { last().status = "ACCEPTED"; renderRounds(); } });
+    $("#sim-ready").addEventListener("click", function () { if (last().status === "ACCEPTED") { last().status = "READY"; renderRounds(); P.toast(P.t("Your food is ready and on its way.", "আপনার খাবার তৈরি, আসছে।")); } });
+    $("#sim-served").addEventListener("click", function () { if (last().status === "READY") { last().status = "SERVED"; renderRounds(); } });
+
+    /* ---------- service requests ---------- */
+    var REQ = { CALL_WAITER: ["Call waiter", "ওয়েটার ডাকুন"], WATER: ["Water", "পানি"], CUTLERY: ["Cutlery", "চামচ-প্লেট"], BILL: ["Bring the bill", "বিল চাই"] };
+    function renderReqs() {
+      $("#req-list").innerHTML = st.requests.map(function (r, i) {
+        return '<div class="round"><h3><span>' + P.t(REQ[r.type][0], REQ[r.type][1]) + '</span><span class="badge ' + (r.status === "OPEN" ? "st-attention" : r.status === "ACKNOWLEDGED" ? "st-info" : "st-neutral") + '">' +
+          P.t(r.status === "OPEN" ? "Sent" : r.status === "ACKNOWLEDGED" ? "Staff coming" : "Cancelled", r.status === "OPEN" ? "পাঠানো হয়েছে" : r.status === "ACKNOWLEDGED" ? "স্টাফ আসছেন" : "বাতিল") + "</span></h3>" +
+          (r.status === "OPEN" ? '<button type="button" class="btn" data-cancel="' + i + '">' + P.t("Cancel request", "অনুরোধ বাতিল") + "</button>" : "") + "</div>";
+      }).join("");
+      document.querySelectorAll("[data-req]").forEach(function (b) {
+        var open = st.requests.some(function (r) { return r.type === b.dataset.req && r.status === "OPEN"; });
+        b.setAttribute("aria-disabled", String(open));
+      });
+    }
+    $("#req-grid").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-req]"); if (!b) return;
+      if (b.getAttribute("aria-disabled") === "true") { P.toast(P.t("Already sent. Staff have been notified.", "আগেই পাঠানো হয়েছে। স্টাফকে জানানো হয়েছে।")); return; }
+      if (b.dataset.req === "BILL") st.billRequested = true;
+      var r = { type: b.dataset.req, status: "OPEN" }; st.requests.push(r); renderReqs(); renderBill();
+      P.toast(P.t("Request sent", "অনুরোধ পাঠানো হয়েছে"));
+      setTimeout(function () { if (r.status === "OPEN") { r.status = "ACKNOWLEDGED"; renderReqs(); } }, 4000);
+    });
+    $("#req-list").addEventListener("click", function (e) { var c = e.target.closest("[data-cancel]"); if (c) { st.requests[+c.dataset.cancel].status = "CANCELLED"; renderReqs(); } });
+
+    /* ---------- bill ---------- */
+    function renderBill() {
+      var lines = [], sub = 0;
+      st.rounds.filter(function (r) { return r.status !== "REJECTED"; }).forEach(function (r) {
+        r.items.forEach(function (i) { var p = prod(i.p); sub += p.price * i.q; lines.push('<div class="bill-line"><span>' + i.q + "× " + esc(T(p)) + '</span><span>' + P.money(p.price * i.q) + "</span></div>"); });
+      });
+      var vat = vatOf(sub);
+      $("#bill-lines").innerHTML = lines.join("") +
+        '<div class="bill-line"><span>' + P.t("Service charge", "সার্ভিস চার্জ") + " 0%</span><span>" + P.money(0) + "</span></div>" +
+        '<div class="bill-line"><span>' + T(M.tax.label) + " " + M.tax.ratePct + "% " + P.t("(example)", "(উদাহরণ)") + "</span><span>" + P.money(vat) + "</span></div>" +
+        '<div class="bill-line total"><span>' + P.t("Total", "মোট") + "</span><span>" + P.money(sub + vat) + "</span></div>";
+      $("#bill-state").textContent = st.billRequested ? P.t("Bill requested", "বিল চাওয়া হয়েছে") : P.t("Open", "চলমান");
+      $("#bill-state").className = "badge " + (st.billRequested ? "st-attention" : "st-neutral");
+      $("#btn-req-bill").disabled = st.billRequested;
+    }
+    $("#btn-req-bill").addEventListener("click", function () { st.billRequested = true; renderBill(); P.toast(P.t("Bill requested. Your waiter will bring it.", "বিল চাওয়া হয়েছে। ওয়েটার নিয়ে আসবেন।")); });
+
+    /* ---------- unavailable ---------- */
+    var REASONS = {
+      expired: ["⏳", "This link has expired", "লিংকের মেয়াদ শেষ", "You were away for a while. Scan the QR code on your table again to continue.", "কিছুক্ষণ নিষ্ক্রিয় ছিলেন। চালিয়ে যেতে টেবিলের QR কোড আবার স্ক্যান করুন।", true],
+      closed: ["🌙", "We're not taking QR orders right now", "এখন QR অর্ডার নেওয়া হচ্ছে না", "The branch is closed or QR ordering is paused. Please order with staff.", "শাখা বন্ধ বা QR অর্ডার বন্ধ আছে। স্টাফের কাছে অর্ডার দিন।", true],
+      settled: ["✅", "Thank you! This table's bill is settled", "ধন্যবাদ! এই টেবিলের বিল পরিশোধ হয়েছে", "To order again, ask staff to open a new visit.", "আবার অর্ডার দিতে স্টাফকে নতুন ভিজিট খুলতে বলুন।", false],
+      invalid: ["🔄", "This QR code is no longer valid", "এই QR কোড আর বৈধ নয়", "The table's QR code was replaced. Please ask staff for help.", "টেবিলের QR কোড বদলানো হয়েছে। স্টাফের সাহায্য নিন।", false]
+    };
+    function renderUn() {
+      var r = REASONS[st.reason];
+      $("#un-icon").textContent = r[0]; $("#un-title").textContent = P.t(r[1], r[2]); $("#un-text").textContent = P.t(r[3], r[4]);
+      $("#un-menu").hidden = !r[5];
+      document.querySelectorAll("[data-reason]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.reason === st.reason)); });
+    }
+    document.querySelectorAll("[data-reason]").forEach(function (b) { b.addEventListener("click", function () { st.reason = b.dataset.reason; renderUn(); }); });
+
+    function renderAll() { applyMode(); renderMenu(); renderItem(); renderCart(); renderRounds(); renderReqs(); renderBill(); renderUn(); }
+    document.addEventListener("proto:lang", renderAll);
+    document.addEventListener("proto:show", function (e) { if (e.detail === "cart") renderCart(); if (e.detail === "bill") renderBill(); });
+    renderAll();
+  })();
+  </script>
+</body>
+</html>

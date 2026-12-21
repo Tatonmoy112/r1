@@ -972,8 +972,8 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 │  KDS module [on ]                                                       │
 │ Business rules                                                          │[4]
 │  Setting                           Effective   Source     Override      │
-│  ordering.acceptance_timeout_min.   5          tenant     [__] 🔓       │
-│  payment.timing.qr                  PAY_LATER  template   [▾]           │
+│  ordering.acceptance_timeout_minutes 5        tenant     [__] 🔓       │
+│  payment.timing.qr                  POSTPAY    template   [▾]           │
 │  dining.qr_auto_open_session        off        tenant 🔒  locked by owner│[5]
 │  Effective from: (•) now ( ) [2026-12-24 04:00]       [Save]            │[6]
 │ History: 21 Dec 14:02 Owner set ordering.acceptance… 3 → 5 [Roll back]  │[7]

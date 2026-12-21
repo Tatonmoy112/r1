@@ -138,7 +138,7 @@
 │ │CASHIER ││CASHIER │                  │      │  7  │  8  │  9  │           │
 │ └────────┘└────────┘                  │      ├─────┼─────┼─────┤           │
 │                                       │      │  ⌫  │  0  │  ✓  │           │
-│ [4] Order on screen: T-047 (parked)   │      └─────┴─────┴─────┘           │
+│ [4] Order on screen: TA-047(parked)   │      └─────┴─────┴─────┘           │
 │                                       │  [5] 2 attempts left               │
 └───────────────────────────────────────┴──────────────────────────────────────┘
 ```
@@ -242,7 +242,7 @@
 │ [5] Delivery (hidden: │──────────────────────────────────────────────────────│
 │     R2 entitlement)   │[6] Open orders  All | Dine-in | Takeaway | Phone     │
 │───────────────────────│  #0142 T2 Rina   ACCEPTED   ৳2,340   35m   ›         │
-│[7] Parked (2) F5      │  T-047 Takeaway  SUBMITTED  ৳  560    4m   ›         │
+│[7] Parked (2) F5      │  TA-047Takeaway  SUBMITTED  ৳  560    4m   ›         │
 │[8] Requests & QR (3)  │  #0145 Phone Mr. A  READY   ৳  880   18m   ›         │
 │[9] Takeaway queue (5) │  ···                                                 │
 │[10] More ⋮ sold-out · cash · shift close · day close · payments to verify   │
@@ -700,9 +700,9 @@
 │ ◀ Takeaway queue      [1] ⌕ Token / phone / order      All | Preparing | Ready│
 ├──────────────────────────────────────────────────────────────────────────────┤
 │[2] Token  Channel   Customer   Items  Kitchen      Payment   Age             │
-│   T-045   POS 🛍     —          2      READY ✓      PAID      14m  [Collected] │
-│   T-046   PHONE ☎   Mr. A      4      PREPARING    UNPAID     9m  [Hand over] │
-│   T-047   POS 🛍     —          1      READY ✓      UNPAID     6m  [Collect & pay]│
+│   TA-045  POS 🛍     —          2      READY ✓      PAID      14m  [Collected] │
+│   TA-046  PHONE ☎   Mr. A      4      PREPARING    UNPAID     9m  [Hand over] │
+│   TA-047  POS 🛍     —          1      READY ✓      UNPAID     6m  [Collect & pay]│
 │   ···                                                                        │
 │[3] Collected today (18) ›                                                    │
 └──────────────────────────────────────────────────────────────────────────────┘
@@ -826,7 +826,7 @@
 │ ◀ Close shift #12 · Rahim · Register R1                 [ X report ] [1]     │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │[2] Open checks (2) · Policy: TRANSFER                                        │
-│    T2 Check A ৳498 · T-046 ৳880   → transfer to shift ▾ #13 Sumi (Register R1)│
+│    T2 Check A ৳498 · TA-046৳880   → transfer to shift ▾ #13 Sumi (Register R1)│
 ├───────────────────────────────────────┬──────────────────────────────────────┤
 │[3] Count                               │[4] Result                           │
 │  Cash by denomination ৳ 12,400 ›       │  Cash   expected ৳12,450            │
@@ -968,7 +968,7 @@
 ├──────────────────────────────────────────────────────────────────────────────┤
 │[1] Pre-checks                                       [ Refresh ]              │
 │   ✓ All shifts closed (3/3)                                                  │
-│   ✗ Unpaid takeaway T-046 ৳880          [ Pay ] [ Void ] [ Carry over ▾ reason]│
+│   ✗ Unpaid takeaway TA-046৳880          [ Pay ] [ Void ] [ Carry over ▾ reason]│
 │   ✓ No PENDING payments                                                      │
 │   ⓘ Dine-in T2 session open → carries over automatically                     │
 │   ✗ Sync conflict PRICE_MISMATCH (1)    → resolve in Back office              │

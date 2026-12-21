@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>R1 prototypes — core flows</title>
+  <link rel="stylesheet" href="assets/tokens.css">
+  <link rel="stylesheet" href="assets/proto.css">
+</head>
+<body data-density="admin">
+  <main class="launch">
+    <div class="col">
+      <h1 data-bn="R1 প্রোটোটাইপ — মূল ফ্লো">R1 prototypes — core flows</h1>
+      <p class="muted">D-06 clickable prototypes for review (Wave B, pending APR-008). Static HTML: open from disk, no server, no network, synthetic data only. Wireframes: <a href="../ux/README.md">ux/README.md</a>.</p>
+    </div>
+
+    <div class="toolbar">
+      <label class="switch">Language
+        <select class="input" id="lang"><option value="en">English</option><option value="bn">বাংলা</option></select>
+      </label>
+      <button class="btn" type="button" id="notes" aria-pressed="false">Annotations off</button>
+      <span class="hint">Settings are kept for all flows. Each flow page also has its own bar with language, density and annotations.</span>
+    </div>
+
+    <div class="grid g3">
+      <a class="card flow-card" href="pos.html">
+        <span class="section-title" data-bn="POS — অর্ডার থেকে ইনভয়েস">POS — order to invoice</span>
+        <span class="muted">PIN → shift open → home &amp; floor → order entry with modifiers → send → check &amp; split → mixed tender → receipt / Mushak 6.3; void with manager approval; offline banner and sync status.</span>
+        <span class="badge st-info">touch · 15.6" landscape</span>
+      </a>
+      <a class="card flow-card" href="waiter.html">
+        <span class="section-title" data-bn="ওয়েটার — টেবিল সার্ভিস">Waiter — table service</span>
+        <span class="muted">My tables → open session → table session → take order &amp; fire course → notifications (service requests, ready) → transfer / merge.</span>
+        <span class="badge st-info">touch · 6" phone</span>
+      </a>
+      <a class="card flow-card" href="kds.html">
+        <span class="section-title" data-bn="কিচেন ডিসপ্লে ও এক্সপো">Kitchen display &amp; expo</span>
+        <span class="muted">Station queue with aging → bump item / ticket → recall &amp; history → sold-out toggle → expo board.</span>
+        <span class="badge st-info">kds · dark · 10–13" tablet</span>
+      </a>
+      <a class="card flow-card" href="qr.html">
+        <span class="section-title" data-bn="QR — অতিথির অর্ডার">QR — guest ordering</span>
+        <span class="muted">Scan → menu (MENU_ONLY / ORDER) → item detail → cart &amp; submit → table orders &amp; status → service request → bill; unavailable / expired.</span>
+        <span class="badge st-info">touch · guest phone · WCAG 2.2 AA</span>
+      </a>
+      <a class="card flow-card" href="admin.html">
+        <span class="section-title" data-bn="ব্যাক অফিস — মেনু থেকে গো-লাইভ">Back office — menu to go-live</span>
+        <span class="muted">Menus &amp; categories → products → catalog publish → configuration → devices &amp; pairing → training mode &amp; go-live checklist.</span>
+        <span class="badge st-info">admin · desktop</span>
+      </a>
+      <div class="card flow-card">
+        <span class="section-title">Review checklist</span>
+        <span class="muted">Click each flow end to end in English and বাংলা, in touch and kds density. Turn on annotations to see each screen's SCR, FRs and operationIds, and compare with its wireframe.</span>
+      </div>
+    </div>
+
+    <div class="card col" id="type-test">
+      <span class="section-title">Bangla type test (Q-124)</span>
+      <p class="hint">The font stack uses installed fonts only: Outfit → Hind Siliguri → Noto Sans Bengali → Nirmala UI (Windows) → system. Q-124 (Hind Siliguri vs Noto Sans Bengali) is decided on the target devices with real menu text; this block is the test text.</p>
+      <div class="grid g2">
+        <div class="col">
+          <span class="small muted">Stack default</span>
+          <p class="type-sample">মাটন কাচ্চি বিরিয়ানি (ফুল) — ৳ ৪৫০<br>শ্রিম্প ক্র্যাকার্স, ক্ষীর, স্ক্র্যাম্বলড ডিম, জর্দা<br>Mixed line: Chicken রোস্ট + বোরহানি ×2 = ৳ 400</p>
+        </div>
+        <div class="col">
+          <span class="small muted">Noto Sans Bengali first</span>
+          <p class="type-sample" style="font-family: 'Noto Sans Bengali', 'Hind Siliguri', 'Nirmala UI', sans-serif">মাটন কাচ্চি বিরিয়ানি (ফুল) — ৳ ৪৫০<br>শ্রিম্প ক্র্যাকার্স, ক্ষীর, স্ক্র্যাম্বলড ডিম, জর্দা<br>Mixed line: Chicken রোস্ট + বোরহানি ×2 = ৳ 400</p>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script src="assets/proto.js"></script>
+  <script>
+    (function () {
+      var lang = document.getElementById("lang"), notes = document.getElementById("notes");
+      var KEY = "r1-proto-settings", s = {};
+      try { s = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { s = {}; }
+      lang.value = s.lang || "en";
+      notes.setAttribute("aria-pressed", String(!!s.notes));
+      notes.textContent = s.notes ? "Annotations on" : "Annotations off";
+      function store() { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
+      lang.addEventListener("change", function () { s.lang = lang.value; store(); Proto.settings.lang = s.lang; Proto.applyLang(); });
+      notes.addEventListener("click", function () { s.notes = !s.notes; store(); notes.setAttribute("aria-pressed", String(s.notes)); notes.textContent = s.notes ? "Annotations on" : "Annotations off"; });
+    })();
+  </script>
+</body>
+</html>
