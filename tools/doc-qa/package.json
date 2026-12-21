@@ -1,0 +1,26 @@
+{
+  "name": "doc-qa",
+  "private": true,
+  "type": "module",
+  "description": "Documentation QA and generators for docs/ (not product code)",
+  "scripts": {
+    "gen": "node gen-registers.mjs register-source.md ../../docs/12-project-management && node docqa.mjs ../../docs --gen && node gen-data-dictionary.mjs",
+    "qa:docs": "node docqa.mjs ../../docs",
+    "qa:mermaid": "node check-mermaid.mjs ../../docs",
+    "qa:sql": "node validate-sql.mjs",
+    "qa:api": "redocly lint ../../docs/13-detailed-design/api/openapi.yaml --config redocly.yaml",
+    "qa:events": "node validate-schemas.mjs",
+    "qa:asyncapi": "node validate-asyncapi.mjs",
+    "qa": "npm run qa:docs && npm run qa:mermaid && npm run qa:sql && npm run qa:api && npm run qa:events && npm run qa:asyncapi"
+  },
+  "devDependencies": {
+    "@asyncapi/parser": "^3.6.6",
+    "@electric-sql/pglite": "^0.6.3",
+    "@redocly/cli": "^2.97.0",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "jsdom": "^25.0.1",
+    "mermaid": "^11.17.2",
+    "yaml": "^2.9.1"
+  }
+}
