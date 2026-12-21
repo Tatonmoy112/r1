@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/envelope",
+  "title": "Domain event envelope",
+  "description": "Envelope of every domain event published from core.outbox_event (ADR-010) and pushed over realtime (ADR-011). Event-specific schemas constrain `type`, `version` and `payload` via allOf with this schema.",
+  "x-fr-ids": ["NFR-REL-001", "FR-SYN-004"],
+  "type": "object",
+  "required": ["eventId", "type", "version", "tenantId", "aggregate", "occurredAt", "publishedAt", "payload"],
+  "additionalProperties": false,
+  "properties": {
+    "eventId": { "type": "string", "format": "uuid", "description": "= core.outbox_event.id; consumers deduplicate on it." },
+    "type": { "type": "string", "pattern": "^[a-z_]+\\.[a-z_]+\\.[a-z_]+$", "description": "<context>.<aggregate>.<pastTense>" },
+    "version": { "type": "integer", "minimum": 1 },
+    "tenantId": { "type": ["string", "null"], "format": "uuid", "description": "null only for platform-level events." },
+    "branchId": { "type": ["string", "null"], "format": "uuid" },
+    "aggregate": {
+      "type": "object",
+      "required": ["type", "id", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "type": "string" },
+        "id": { "type": "string", "format": "uuid" },
+        "version": { "type": "integer", "minimum": 1, "description": "Aggregate version after the change (gap detection, ADR-011)." }
+      }
+    },
+    "occurredAt": { "type": "string", "format": "date-time", "description": "When it happened (device time for offline-replayed commands)." },
+    "publishedAt": { "type": "string", "format": "date-time" },
+    "correlationId": { "type": ["string", "null"], "format": "uuid" },
+    "causationId": { "type": ["string", "null"], "format": "uuid", "description": "commandId or eventId that caused this event." },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["USER", "DEVICE", "GUEST", "SYSTEM", "INTEGRATION", "EDGE_AGENT"] },
+        "userId": { "type": ["string", "null"], "format": "uuid" },
+        "deviceId": { "type": ["string", "null"], "format": "uuid" },
+        "channel": { "enum": ["QR", "KIOSK", "POS", "WAITER", "ONLINE", "PHONE", "AGGREGATOR", null] }
+      }
+    },
+    "payload": { "type": "object" }
+  },
+  "$defs": {
+    "Money": {
+      "type": "object",
+      "required": ["amount", "currency"],
+      "additionalProperties": false,
+      "properties": {
+        "amount": { "type": "integer" },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
+      }
+    },
+    "I18nText": {
+      "type": "object",
+      "required": ["en"],
+      "properties": { "en": { "type": "string" }, "bn": { "type": "string" } },
+      "additionalProperties": { "type": "string" }
+    },
+    "Uuid": { "type": "string", "format": "uuid" }
+  }
+}

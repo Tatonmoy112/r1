@@ -1,0 +1,28 @@
+# Cross-cutting endpoints. Keys are full paths; build-openapi.mjs wires them into openapi.yaml.
+/api/v1/health:
+  get:
+    tags: [Platform]
+    operationId: core_getHealth
+    summary: Liveness and readiness of the API (used by load balancer and edge agent)
+    security: []
+    x-fr-ids: [FR-PLT-010]
+    x-permission: public
+    x-idempotent: false
+    responses:
+      "200":
+        description: Healthy
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "../components/common.yaml#/components/schemas/SuccessEnvelope"
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required: [status, minAppVersion]
+                      properties:
+                        status: { type: string, enum: [ok, degraded] }
+                        minAppVersion: { type: string, description: "Minimum supported device app version (NFR-UPG-002)." }
+      "429": { $ref: "../components/errors.yaml#/components/responses/TooManyRequests" }
+      "503": { $ref: "../components/errors.yaml#/components/responses/ServiceUnavailable" }

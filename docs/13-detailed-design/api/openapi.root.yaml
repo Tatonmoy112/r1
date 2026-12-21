@@ -1,0 +1,66 @@
+# SOURCE for openapi.yaml. Edit this file (info, servers, tags, security schemes) and paths/*.yaml;
+# then run `node tools/doc-qa/build-openapi.mjs` — it writes openapi.yaml with a $ref per path.
+openapi: 3.1.0
+info:
+  title: Restaurant Ordering & POS Platform API
+  version: 1.0.0-design
+  summary: R1 contract (Phase 2 detailed design, Wave A)
+  description: |
+    Contract-first REST API for the multi-tenant restaurant platform. Conventions: docs/07-architecture/architecture-overview.md §7
+    and docs/13-detailed-design/design-conventions.md §2. Every operation carries x-fr-ids, x-permission and x-idempotent.
+    Tenant is derived only from the authenticated principal. Responses use the { success, data, meta } envelope.
+  contact:
+    name: Product & Engineering
+servers:
+  - url: https://api.{platformDomain}
+    description: Cloud API (AWS ap-southeast-1, ADR-015)
+    variables:
+      platformDomain:
+        default: platform.example
+  - url: https://{agentId}.edge.{platformDomain}
+    description: Branch edge agent on the LAN (offline relay of device commands, ADR-007, NFR-SEC-007)
+    variables:
+      agentId: { default: agent-0001 }
+      platformDomain: { default: platform.example }
+security:
+  - staffSession: []
+  - deviceToken: []
+tags:
+  - { name: Platform, description: "PLT — tenants, plans, subscriptions, entitlements, support access, operations" }
+  - { name: Organization, description: "ORG — brands, branches, floors, tables, stations, devices, printers" }
+  - { name: Identity, description: "IAM/EMP — users, roles, PIN sessions, approvals, staff" }
+  - { name: Configuration, description: "CFG — settings hierarchy, enablement, templates, training mode, go-live" }
+  - { name: Catalog, description: "CAT — catalog versions, menus, products, modifiers, availability" }
+  - { name: Pricing, description: "PRC — price lists, tax profiles, charges, discounts, calculation" }
+  - { name: Ordering, description: "ORD — orders, items, rounds, fire, void, transfer" }
+  - { name: Dining, description: "DIN — dining sessions, tables, service requests, QR guest sessions" }
+  - { name: Kitchen, description: "KIT/TKW — tickets, KDS, expo, print jobs, pickup" }
+  - { name: Billing, description: "BIL — checks, splits, invoices, credit notes, receipts" }
+  - { name: Payments, description: "PAY — payments, verification, refunds" }
+  - { name: Cash, description: "CSH — registers, shifts, cash movements, business day" }
+  - { name: Customers, description: "CUS — customer profiles, consent, data requests" }
+  - { name: Notifications, description: "NTF — staff in-app notifications" }
+  - { name: Audit, description: "AUD — audit log viewing and export" }
+  - { name: Integrations, description: "INT — hardware, fiscal port, provider callbacks" }
+  - { name: Sync, description: "SYN — device sync, edge agent, conflicts" }
+  - { name: Reporting, description: "RPT — reports and dashboards" }
+components:
+  securitySchemes:
+    staffSession:
+      type: apiKey
+      in: cookie
+      name: __Host-session
+      description: HttpOnly secure session cookie for admin web; state-changing requests also need the X-CSRF-Token header (ADR-012).
+    deviceToken:
+      type: http
+      scheme: bearer
+      description: Device credential of a paired device (POS, WAITER, KDS, EXPO, ORDER_DISPLAY, KIOSK, EDGE_AGENT). Staff actions on a device add the X-Staff-Session header from PIN login (ADR-012).
+    guestSession:
+      type: http
+      scheme: bearer
+      description: Short-lived dining-session guest token for QR ordering, obtained by exchanging the signed table token (FR-QR-005, BR-QR-003).
+    platformSession:
+      type: apiKey
+      in: cookie
+      name: __Host-platform-session
+      description: Platform console session (platform staff; MFA required).

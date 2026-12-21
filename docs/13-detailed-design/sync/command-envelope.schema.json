@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/sync/command-envelope",
+  "title": "Device command envelope",
+  "description": "A device-originated mutation queued in the device outbox (Dexie) and/or the edge agent queue while offline, and replayed to the cloud in order. Online the same command is sent as the plain HTTP request: `type` = the OpenAPI operationId, `payload` = its request body, `commandId` = its Idempotency-Key (design-conventions §4, ADR-007, ADR-008).",
+  "x-fr-ids": ["FR-SYN-003", "FR-SYN-008", "FR-ORD-002", "NFR-REL-002"],
+  "type": "object",
+  "required": ["commandId", "type", "deviceId", "tenantId", "branchId", "createdAt", "seq", "payload"],
+  "additionalProperties": false,
+  "properties": {
+    "commandId": { "type": "string", "format": "uuid", "description": "UUIDv7; also the Idempotency-Key." },
+    "type": { "type": "string", "pattern": "^[a-z]+_[a-zA-Z]+$", "description": "OpenAPI operationId, e.g. ord_submitOrder." },
+    "deviceId": { "type": "string", "format": "uuid" },
+    "tenantId": { "type": "string", "format": "uuid" },
+    "branchId": { "type": "string", "format": "uuid" },
+    "userId": { "type": ["string", "null"], "format": "uuid", "description": "Staff user from the PIN session at creation time; authorization is evaluated as of createdAt (BR-SYN-020)." },
+    "createdAt": { "type": "string", "format": "date-time", "description": "Device clock at creation; becomes occurred_at." },
+    "seq": { "type": "integer", "minimum": 1, "description": "Monotonic per device; replay preserves it (FR-SYN-008)." },
+    "dependsOn": { "type": "array", "items": { "type": "string", "format": "uuid" }, "description": "commandIds that must be applied first (causal order)." },
+    "baseVersion": { "type": ["integer", "null"], "minimum": 1, "description": "Aggregate version the device saw (optimistic concurrency)." },
+    "connectivityMode": { "enum": ["ONLINE", "LAN_ONLY", "DEVICE_ONLY"] },
+    "appVersion": { "type": "string" },
+    "payload": { "type": "object", "description": "The request body of the operation named in `type`." }
+  },
+  "examples": [
+    {
+      "commandId": "01936f4e-6b2a-7c3d-9e1f-2a3b4c5d6e70",
+      "type": "ord_submitOrder",
+      "deviceId": "01936f4e-0000-7000-8000-000000000101",
+      "tenantId": "01936f4e-0000-7000-8000-000000000001",
+      "branchId": "01936f4e-0000-7000-8000-000000000011",
+      "userId": "01936f4e-0000-7000-8000-000000000201",
+      "createdAt": "2026-12-21T13:05:11Z",
+      "seq": 412,
+      "dependsOn": [],
+      "baseVersion": null,
+      "connectivityMode": "LAN_ONLY",
+      "appVersion": "1.0.0",
+      "payload": { "orderId": "01936f4e-6b2a-7c3d-9e1f-2a3b4c5d6e7f", "channel": "WAITER", "fulfillmentType": "DINE_IN" }
+    }
+  ]
+}
