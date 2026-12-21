@@ -89,6 +89,8 @@ erDiagram
 - **Session caps.** A web session's absolute lifetime has a hard cap of 24 h in a CHECK; the default 12 h is a CFG setting. Device user sessions use client UUIDv7 ids so sessions started offline sync without conflicts.
 - **Cross-context FKs to users.** `030_iam.sql` adds composite `(tenant_id, user_id) → iam.app_user` FKs for the `plt`/`org` columns that could not reference `iam` at their load time. These are `support_access_grant.approved_by/revoked_by`, `branch.went_live_by`, `channel_closure.created_by/ended_by`, `zone.default_waiter`, `device.revoked_by` and `device_pairing_code.created_by`.
 
+- **Removing links (integration fix).** `iam.role_permission`, `iam.role_assignment_branch` and `iam.staff_branch_assignment` carry `removed_at`. `app_runtime` has no DELETE, so a link is ended by setting `removed_at`; re-adding it clears the column (upsert on the primary key). See design-conventions §1.4.
+
 ## 5. Service-enforced invariants
 
 | # | Invariant | Rule |

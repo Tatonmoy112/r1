@@ -122,12 +122,14 @@ create table org.branch_brand (
   brand_id     uuid        not null,
   is_primary   boolean     not null default false,
   created_at   timestamptz not null default now(),
+  removed_at   timestamptz,
   constraint pk_branch_brand primary key (tenant_id, branch_id, brand_id),
   constraint fk_branch_brand_branch foreign key (tenant_id, branch_id) references org.branch (tenant_id, id),
   constraint fk_branch_brand_brand foreign key (tenant_id, brand_id) references org.brand (tenant_id, id)
 );
+comment on column org.branch_brand.removed_at is 'Set when the link is removed (app_runtime has no DELETE). NULL = active. Re-adding the same link clears it (upsert on the primary key); the change history is in aud.audit_entry.';
 comment on table org.branch_brand is '[FR-ORG-002, FR-ORG-011] Brands served by a branch; exactly one primary brand (receipts, QR pages). Several brands per branch (shared kitchen) is R3 (FR-ORG-011); R1 has one row per branch.';
-create unique index uq_branch_brand_primary on org.branch_brand (tenant_id, branch_id) where is_primary;
+create unique index uq_branch_brand_primary on org.branch_brand (tenant_id, branch_id) where is_primary and removed_at is null;
 alter table org.branch_brand enable row level security;
 alter table org.branch_brand force row level security;
 create policy tenant_isolation on org.branch_brand
@@ -141,10 +143,12 @@ create table org.branch_operating_hours (
   opens_at      time        not null,
   closes_at     time        not null,
   created_at    timestamptz not null default now(),
+  removed_at   timestamptz,
   constraint pk_branch_operating_hours primary key (id),
   constraint fk_branch_operating_hours_branch foreign key (tenant_id, branch_id) references org.branch (tenant_id, id),
   constraint chk_branch_operating_hours_range check (opens_at <> closes_at)
 );
+comment on column org.branch_operating_hours.removed_at is 'Set when the link is removed (app_runtime has no DELETE). NULL = active. Re-adding the same link clears it (upsert on the primary key); the change history is in aud.audit_entry.';
 comment on table org.branch_operating_hours is '[FR-ORG-002, BR-ORG-003] Weekly opening ranges; several ranges per day allowed. A range whose closes_at ≤ opens_at crosses midnight and belongs to the day it starts. Overlap between ranges of the same day is rejected by the service.';
 comment on column org.branch_operating_hours.day_of_week is 'ISO day of week: 1 = Monday … 7 = Sunday (Friday = 5), in the branch time zone.';
 create index ix_branch_operating_hours_branch on org.branch_operating_hours (tenant_id, branch_id, day_of_week);
@@ -163,12 +167,14 @@ create table org.branch_holiday (
   opens_at      time,
   closes_at     time,
   created_at    timestamptz not null default now(),
+  removed_at   timestamptz,
   constraint pk_branch_holiday primary key (id),
   constraint uq_branch_holiday_day unique (tenant_id, branch_id, holiday_on),
   constraint fk_branch_holiday_branch foreign key (tenant_id, branch_id) references org.branch (tenant_id, id),
   constraint chk_branch_holiday_hours check (
     (is_closed and opens_at is null and closes_at is null) or (not is_closed and opens_at is not null and closes_at is not null))
 );
+comment on column org.branch_holiday.removed_at is 'Set when the link is removed (app_runtime has no DELETE). NULL = active. Re-adding the same link clears it (upsert on the primary key); the change history is in aud.audit_entry.';
 comment on table org.branch_holiday is '[FR-ORG-002] Holiday calendar per branch: closed all day, or special hours that replace the weekly hours for that date (e.g. Eid).';
 alter table org.branch_holiday enable row level security;
 alter table org.branch_holiday force row level security;
@@ -557,10 +563,12 @@ create table org.station_device (
   station_id   uuid        not null,
   device_id    uuid        not null,
   created_at   timestamptz not null default now(),
+  removed_at   timestamptz,
   constraint pk_station_device primary key (tenant_id, station_id, device_id),
   constraint fk_station_device_station foreign key (tenant_id, branch_id, station_id) references org.station (tenant_id, branch_id, id),
   constraint fk_station_device_device foreign key (tenant_id, branch_id, device_id) references org.device (tenant_id, branch_id, id)
 );
+comment on column org.station_device.removed_at is 'Set when the link is removed (app_runtime has no DELETE). NULL = active. Re-adding the same link clears it (upsert on the primary key); the change history is in aud.audit_entry.';
 comment on table org.station_device is '[FR-ORG-006, FR-ORG-008, FR-KIT-002] Binding of KDS/EXPO devices to the stations they display (a KDS may show several stations in a small kitchen). Role mode must be KDS or EXPO (service-enforced).';
 create index ix_station_device_device on org.station_device (tenant_id, device_id);
 alter table org.station_device enable row level security;

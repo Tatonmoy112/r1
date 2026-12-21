@@ -15,7 +15,7 @@ One PostgreSQL schema per bounded context ([bounded-contexts](../06-domain-model
 | `010_plt.sql` | `plt` | PLT Platform & subscription | G1 |
 | `020_org.sql` | `org` | ORG Organization (brand, branch, floor, table, station, device, printer) | G1 |
 | `030_iam.sql` | `iam` | IAM + EMP Identity, access, staff | G1 |
-| `040_cfg.sql` | `cfg` | CFG Configuration & entitlement resolution | G1 |
+| `040_cfg.sql` | `cfg` | CFG Configuration & entitlement resolution | G4 |
 | `050_aud.sql` | `aud` | AUD Audit | G4 |
 | `060_intg.sql` | `intg` | INT Integrations (webhook inbox, accounts, fiscal port) | G4 |
 | `070_syn.sql` | `syn` | SYN Offline & sync (edge agent, command log, cursors, conflicts, leases) | G4 |
@@ -29,6 +29,8 @@ One PostgreSQL schema per bounded context ([bounded-contexts](../06-domain-model
 | `220_pay.sql` | `pay` | PAY Payments, intents, refunds | G3 |
 | `230_cus.sql` | `cus` | CUS Customers, consent | G3 |
 | `250_rpt.sql` | `rpt` | RPT Read-model projections | G3 |
+| `900_seed.sql` | (several) | Platform seed data: features, permissions, role templates, settings, notification types, business template | G4 |
+| `990_hardening.sql` | (all) | Privilege hardening and TRUNCATE guards, loaded last | main |
 
 Files load in name order. The numbering leaves gaps for later contexts (R2+: `dlv`, `inv`, `loy`).
 
@@ -53,6 +55,7 @@ Files load in name order. The numbering leaves gaps for later contexts (R2+: `dl
 | `occurred_at` | `timestamptz` | When the action really happened. It differs from `created_at` for offline-replayed commands (FR-SYN-008). |
 | `version` | `integer NOT NULL DEFAULT 1` | Mutable aggregates only (FR-ORD-019); incremented by the service on every change |
 | `archived_at` | `timestamptz` | Master data soft delete; `NULL` = active |
+| `removed_at` | `timestamptz` | Link and rule rows (role↔permission, staff↔branch, product↔modifier group, price-list entry, …): soft remove, `NULL` = active. Re-adding the same link clears it (upsert). Needed because `app_runtime` has no DELETE. |
 | `created_by_user_id`, `device_id`, `channel` | `uuid`, `uuid`, `text` | Attribution on operational records (FR-ORD-021) |
 | `business_day_id` | `uuid` | Operational and financial records (FR-ORD-017); ref `csh.business_day` (cross-context, no FK) |
 
@@ -109,7 +112,7 @@ New values need a CR. The derived table display status is computed, never stored
 ### 1.8 Immutability
 - Append-only tables (Payment, Refund, Invoice, CreditNote, CashMovement, AuditEntry, OrderEvent, Approval, LoyaltyTransaction later) get the trigger `core.forbid_update_delete()` and **no UPDATE/DELETE grant**. A correction is a new reversing row ([ADR-009](../11-adr/ADR-009-money-snapshots-append-only.md)).
 - The only DELETE ever allowed on an append-only table is a **purge** by `app_platform` with `SET LOCAL app.retention_purge = on`: retention jobs after the retention period (BR-AUD-007), or the training-data purge (FR-PLT-016). Each purge is audited. Partitioned tables are purged by detaching or dropping partitions instead ([retention-and-partitioning](data-model/retention-and-partitioning.md)).
-- **Training mode (FR-PLT-016):** the branch mode is `org.branch.operating_mode` (`TRAINING`/`LIVE`). Every operational and financial table has `is_training boolean NOT NULL DEFAULT false`, copied from the branch at write time. Training rows never take a legal invoice number, are excluded from reports and are purgeable as above.
+- **Training mode (FR-PLT-016):** the branch mode is `org.branch.operating_mode` (`TRAINING`/`LIVE`). Every operational and financial table has `is_training boolean NOT NULL DEFAULT false`, copied from the branch at write time. Training rows never take a legal invoice number, are excluded from reports and are purgeable as above. Reporting projections (`rpt.*`) have no `is_training` column: their consumers drop training events, so training data never reaches them.
 - Status changes on append-only financial records (e.g. payment `PENDING → CAPTURED`) are recorded as **new event rows** in a `*_status_event` table, or the record is created only in its final state. Each context documents which pattern it uses.
 
 ### 1.9 Grants
@@ -120,6 +123,8 @@ grant select, insert, update on all tables in schema <s> to app_runtime;   -- th
 grant select on all tables in schema <s> to app_readonly;
 grant all on all tables in schema <s> to app_platform;
 ```
+`TRUNCATE`, `TRIGGER` and `REFERENCES` are revoked from all three application roles by [sql/990_hardening.sql](data-model/sql/990_hardening.sql), which loads last. TRUNCATE does not fire row triggers, so it would bypass the append-only rule. The same file adds a `BEFORE TRUNCATE` guard (`core.forbid_truncate()`) to every append-only table. Structure-test rules 9 and 10 enforce both.
+
 `DELETE` is not granted to `app_runtime` on any table. Deletes happen only through archive columns, retention jobs (`app_platform`) or the data-subject anonymisation procedure.
 
 ### 1.10 Documentation in the DDL

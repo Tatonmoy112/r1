@@ -173,11 +173,33 @@ create policy tenant_isolation on core.idempotency_record
   with check (tenant_id = core.current_tenant());
 
 -- ---------------------------------------------------------------------------
+-- Consumer inbox (ADR-010, ADR-011): at-least-once delivery => idempotent consumers.
+-- ---------------------------------------------------------------------------
+create table core.consumer_inbox (
+  tenant_id     uuid        not null,
+  consumer      text        not null check (consumer ~ '^[a-z][a-z0-9_.-]+$'),
+  event_id      uuid        not null,
+  event_type    text        not null,
+  processed_at  timestamptz not null default now(),
+  constraint pk_consumer_inbox primary key (tenant_id, consumer, event_id)
+);
+comment on table core.consumer_inbox is '[NFR-REL-001, ADR-010, ADR-011] Inbox for idempotent event consumers (kitchen routing, notifications, sync fan-out, …). A consumer inserts (consumer, event_id) in the same transaction as its effect; a redelivered event hits the primary key and is skipped. Reporting projections use rpt.processed_event instead. Retention class E: 30 days, purged by app_platform.';
+comment on column core.consumer_inbox.consumer is 'Stable consumer name, e.g. kitchen.ticket-router, notifications.dispatcher.';
+create index ix_consumer_inbox_processed on core.consumer_inbox (processed_at);
+
+alter table core.consumer_inbox enable row level security;
+alter table core.consumer_inbox force row level security;
+create policy tenant_isolation on core.consumer_inbox
+  using (tenant_id = core.current_tenant())
+  with check (tenant_id = core.current_tenant());
+
+-- ---------------------------------------------------------------------------
 -- Grants
 -- ---------------------------------------------------------------------------
 grant usage on schema core to app_runtime, app_platform, app_readonly;
 grant execute on all functions in schema core to app_runtime, app_platform, app_readonly;
 grant select, insert on core.outbox_event to app_runtime;
 grant select, insert, update on core.idempotency_record to app_runtime;
+grant select, insert on core.consumer_inbox to app_runtime;
 grant select on all tables in schema core to app_readonly;
 grant all on all tables in schema core to app_platform;

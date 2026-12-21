@@ -111,6 +111,8 @@ All 19 tables are tenant-scoped, with RLS ENABLE + FORCE and policy `tenant_isol
 - **Edge agent.** `hostname_label` is a random, globally unique DNS label; it is never derived from tenant or branch names, so it leaks neither. Only one active agent per branch is allowed in R1 (`uq_edge_agent_branch_active`).
 - **Deletes.** `app_runtime` has no DELETE on any table. Floors, tables, stations and printers are archived (BR-ORG-005); devices end in REVOKED.
 
+- **Removing links (integration fix).** `org.branch_brand`, `org.station_device`, `org.branch_holiday` and `org.branch_operating_hours` carry `removed_at`. `app_runtime` has no DELETE, so a link is ended by setting `removed_at`; re-adding it clears the column (upsert on the primary key). See design-conventions §1.4.
+
 ## 5. Service-enforced invariants
 
 | # | Invariant | Rule |

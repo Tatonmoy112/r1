@@ -157,10 +157,12 @@ create table iam.staff_branch_assignment (
   user_id        uuid        not null,
   branch_id      uuid        not null,
   created_at     timestamptz not null default now(),
+  removed_at   timestamptz,
   constraint pk_staff_branch_assignment primary key (tenant_id, user_id, branch_id),
   constraint fk_staff_branch_assignment_user foreign key (tenant_id, user_id) references iam.app_user (tenant_id, id),
   constraint fk_staff_branch_assignment_branch foreign key (tenant_id, branch_id) references org.branch (tenant_id, id)
 );
+comment on column iam.staff_branch_assignment.removed_at is 'Set when the link is removed (app_runtime has no DELETE). NULL = active. Re-adding the same link clears it (upsert on the primary key); the change history is in aud.audit_entry.';
 comment on table iam.staff_branch_assignment is '[FR-IAM-013, BR-IAM-003] Branches a staff member works at. PIN sign-in is accepted only on ACTIVE devices of these branches, and PIN verifiers are cached only on those devices. Separate from role-assignment scope (what they may do).';
 create index ix_staff_branch_assignment_branch on iam.staff_branch_assignment (tenant_id, branch_id);
 alter table iam.staff_branch_assignment enable row level security;
@@ -245,10 +247,12 @@ create table iam.role_permission (
   role_id           uuid        not null,
   permission_code   text        not null,
   created_at        timestamptz not null default now(),
+  removed_at   timestamptz,
   constraint pk_role_permission primary key (tenant_id, role_id, permission_code),
   constraint fk_role_permission_role foreign key (tenant_id, role_id) references iam.role (tenant_id, id),
   constraint fk_role_permission_permission foreign key (permission_code) references iam.permission (code)
 );
+comment on column iam.role_permission.removed_at is 'Set when the link is removed (app_runtime has no DELETE). NULL = active. Re-adding the same link clears it (upsert on the primary key); the change history is in aud.audit_entry.';
 comment on table iam.role_permission is '[FR-IAM-003, BR-IAM-006] Permissions granted to a tenant role. A user cannot grant a permission they do not hold; PLATFORM-realm permissions are rejected (service-enforced).';
 alter table iam.role_permission enable row level security;
 alter table iam.role_permission force row level security;
@@ -293,10 +297,12 @@ create table iam.role_assignment_branch (
   role_assignment_id   uuid        not null,
   branch_id            uuid        not null,
   created_at           timestamptz not null default now(),
+  removed_at   timestamptz,
   constraint pk_role_assignment_branch primary key (tenant_id, role_assignment_id, branch_id),
   constraint fk_role_assignment_branch_assignment foreign key (tenant_id, role_assignment_id) references iam.role_assignment (tenant_id, id),
   constraint fk_role_assignment_branch_branch foreign key (tenant_id, branch_id) references org.branch (tenant_id, id)
 );
+comment on column iam.role_assignment_branch.removed_at is 'Set when the link is removed (app_runtime has no DELETE). NULL = active. Re-adding the same link clears it (upsert on the primary key); the change history is in aud.audit_entry.';
 comment on table iam.role_assignment_branch is '[FR-IAM-004, BR-ORG-014] Branches of a BRANCHES-scoped role assignment (only for scope_type = BRANCHES, service-enforced). Branch groups (R4) will resolve to these concrete branch IDs.';
 alter table iam.role_assignment_branch enable row level security;
 alter table iam.role_assignment_branch force row level security;

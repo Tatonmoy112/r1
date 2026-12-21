@@ -20,7 +20,7 @@ for (const f of sqlFiles) {
 if (!failed) for (const f of testFiles) {
   try { await db.exec(fs.readFileSync(path.join(base, "tests", f), "utf8")); console.log(`PASS tests/${f}`); }
   catch (e) { failed++; console.log(`FAIL tests/${f}: ${e.message}`); }
-  await db.exec("reset role; reset all;").catch(() => {});
+  await db.exec("rollback; reset role; reset all;").catch(() => {});
 }
 if (!failed && sqlFiles.length) {
   const r = await db.query(`

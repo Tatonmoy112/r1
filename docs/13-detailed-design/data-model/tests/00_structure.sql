@@ -88,6 +88,24 @@ begin
         select 1 from unnest(con.conkey) k join pg_attribute a on a.attrelid = c.oid and a.attnum = k where a.attname = 'tenant_id')
   loop v := v || format('FK NOT TENANT-COMPOSITE %s.%s (%s)', r.s, r.t, r.conname); end loop;
 
+  -- 9. Application roles never hold TRUNCATE, TRIGGER or REFERENCES (TRUNCATE bypasses row triggers)
+  for r in
+    select distinct table_schema s, table_name t, grantee g, privilege_type p
+    from information_schema.role_table_grants
+    where grantee in ('app_runtime','app_platform','app_readonly')
+      and privilege_type in ('TRUNCATE','TRIGGER','REFERENCES')
+  loop v := v || format('APP ROLE HAS %s %s.%s (%s)', r.p, r.s, r.t, r.g); end loop;
+
+  -- 10. Every append-only table also blocks TRUNCATE
+  for r in
+    select distinct n.nspname s, c.relname t
+    from pg_trigger tg join pg_class c on c.oid = tg.tgrelid join pg_namespace n on n.oid = c.relnamespace
+    join pg_proc p on p.oid = tg.tgfoid
+    where p.proname = 'forbid_update_delete' and not tg.tgisinternal
+      and not exists (select 1 from pg_trigger t2 join pg_proc p2 on p2.oid = t2.tgfoid
+                      where t2.tgrelid = c.oid and p2.proname = 'forbid_truncate')
+  loop v := v || format('APPEND-ONLY WITHOUT TRUNCATE GUARD %s.%s', r.s, r.t); end loop;
+
   if array_length(v, 1) > 0 then
     raise exception E'STRUCTURE VIOLATIONS (%):\n%', array_length(v, 1), array_to_string(v, E'\n');
   end if;
