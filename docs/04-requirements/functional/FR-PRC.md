@@ -1,6 +1,6 @@
 # FR-PRC — Pricing, Tax & Promotions
 
-> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-CAT](FR-CAT.md) · [FR-ORD](FR-ORD.md) · [FR-BIL](FR-BIL.md) · [bangladesh-context](../../03-business-domain/bangladesh-context.md) · [ADR-009](../../11-adr/ADR-009-money-snapshots-append-only.md)
+> Status: Baseline v1.2 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-CAT](FR-CAT.md) · [FR-ORD](FR-ORD.md) · [FR-BIL](FR-BIL.md) · [bangladesh-context](../../03-business-domain/bangladesh-context.md) · [ADR-009](../../11-adr/ADR-009-money-snapshots-append-only.md)
 
 ## 1. Scope
 
@@ -90,7 +90,7 @@
 - **Story:** As a BRANCH_MANAGER, I want a service charge on dine-in only, optionally only for parties of 6+.
 - **Details:**
   - ChargeRule(type=SERVICE): percent or fixed amount; filters for channel, fulfillment and `minGuests`; taxable flag; removable by role (`pricing.service_charge.waive`).
-  - Applied at check level.
+  - Applied at check level. A check-level waiver (`bil_waiveServiceCharge`) needs a reason; without the permission an approval is required. The waiver survives splits and recalculation (CR-005).
 - **Acceptance criteria:**
   - AC-1: Given a dine-in-only 5% service charge, when a takeaway check is priced, then no service charge applies.
   - AC-2: Given minGuests 6 and a session of 4 guests, then no service charge applies.
@@ -128,7 +128,7 @@
   - DiscountLimit per role: max percent and max amount per check.
   - Above the limit, a manager override is needed (FR-IAM-006).
   - Discounts can't take a line below ৳0.
-  - Configurable stacking: max one manual order discount per check (default).
+  - Configurable stacking: max one manual order discount per check (default); a second one is rejected with `ORDER_DISCOUNT_ALREADY_APPLIED` (CR-005).
   - Applied and removed discounts are audited.
 - **Acceptance criteria:**
   - AC-1: Given a CASHIER limit of 10%, when 10% is applied, then it succeeds with the reason recorded.
@@ -294,3 +294,4 @@
 | Version | Date | Change | CR / APR |
 |---|---|---|---|
 | v1.1 | 2026-12-21 | CR-C06 rate precision numeric(6,3); CR-C20 ACs aligned to the error catalog | CR-003 / APR-007 |
+| v1.2 | 2026-12-21 | CR-C26 `ORDER_DISCOUNT_ALREADY_APPLIED`; CR-C28 check-level service-charge waiver | CR-005 / APR-008 |

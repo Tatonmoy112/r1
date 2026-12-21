@@ -1,6 +1,6 @@
 # FR-SYN — Offline Operation & Synchronization
 
-> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [offline-and-sync](../../07-architecture/offline-and-sync.md) · [ADR-007](../../11-adr/ADR-007-offline-edge-agent.md) · [ADR-008](../../11-adr/ADR-008-uuidv7-idempotency.md) · [FR-ORD](FR-ORD.md) · [FR-POS](FR-POS.md) · [FR-KIT](FR-KIT.md) · [workflow](../../05-workflows/09-offline-and-resync.md)
+> Status: Baseline v1.2 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [offline-and-sync](../../07-architecture/offline-and-sync.md) · [ADR-007](../../11-adr/ADR-007-offline-edge-agent.md) · [ADR-008](../../11-adr/ADR-008-uuidv7-idempotency.md) · [FR-ORD](FR-ORD.md) · [FR-POS](FR-POS.md) · [FR-KIT](FR-KIT.md) · [workflow](../../05-workflows/09-offline-and-resync.md)
 
 ## 1. Scope
 
@@ -174,7 +174,7 @@ The full design is in [offline-and-sync](../../07-architecture/offline-and-sync.
   - AC-2: Given an offline order for an item that was marked sold out in the cloud meanwhile, when replayed, then the order is accepted (the food was served) and a ConflictCase `AVAILABILITY_MISMATCH` is created for review.
   - AC-3: Given a replayed command already applied via another path, then it is acknowledged as a duplicate with no state change.
   - AC-4: Given replay, then reports for the business day include the offline sales after sync completes.
-  - AC-5 (CAND-04): Given an offline order priced on a stale catalog (device line ৳350, server recomputation ৳380), when replayed, then the order keeps ৳350, a `PRICE_MISMATCH` ConflictCase is created, and a pricing variance of −৳30 is recorded against the order for the variance report.
+  - AC-5: Given an offline order priced on a stale catalog (device line ৳350, server recomputation ৳380), when replayed, then the order keeps ৳350, a `PRICE_MISMATCH` ConflictCase is created, and a pricing variance of −৳30 is recorded against the order for the variance report.
 - **Business rules:** BR-SYN-012, BR-SYN-013
 - **Depends on:** FR-ORD-002, FR-SYN-009, NFR-OFF-002, NFR-REL-001
 
@@ -203,9 +203,9 @@ The full design is in [offline-and-sync](../../07-architecture/offline-and-sync.
 - **Acceptance criteria:**
   - AC-1: Given an offline discount of 25% above the limit, then a `LIMIT_EXCEEDED` case appears for the branch manager.
   - AC-2: Given OPEN `UNVERIFIED_PAYMENT` cases, when business-day close is attempted, then it is blocked with a link to the queue.
-  - AC-3 (CAND-17): Given a waiter whose role was revoked in the cloud during an outage, when their offline commands replay, then they are accepted as facts and each creates a review flag naming the revoked user.
-  - AC-4 (CAND-17): Given a discount applied offline by a cashier whose limit was lowered after the command was created, then the command is evaluated against the limit at its creation time.
-  - AC-3: Given a case resolved, then the resolution is audited (FR-AUD-001).
+  - AC-3: Given a waiter whose role was revoked in the cloud during an outage, when their offline commands replay, then they are accepted as facts and each creates a review flag naming the revoked user.
+  - AC-4: Given a discount applied offline by a cashier whose limit was lowered after the command was created, then the command is evaluated against the limit at its creation time.
+  - AC-5: Given a case resolved, then the resolution is audited (FR-AUD-001).
 - **Business rules:** BR-SYN-014
 - **Depends on:** FR-CSH-008, FR-AUD-001
 
@@ -324,3 +324,4 @@ The full design is in [offline-and-sync](../../07-architecture/offline-and-sync.
 | Version | Date | Change | CR / APR |
 |---|---|---|---|
 | v1.1 | 2026-12-21 | CR-C14 four conflict kinds; CR-C22 offline timings and reprint marker | CR-003 / APR-007 |
+| v1.2 | 2026-12-21 | CR-C29 FR-SYN-008/009 AC numbering, CAND labels dropped | CR-005 / APR-008 |

@@ -2,7 +2,7 @@
 
 > Status: Draft v0.1 · Lifecycle stage: 2 — Document (Phase 2, D-02) · **Generated** from the DDL in [sql/](sql/) by `tools/doc-qa/gen-data-dictionary.mjs`. Do not edit by hand: change the `COMMENT ON` in the SQL and regenerate.
 
-Tables: **175** · with row-level security: **156**.
+Tables: **178** · with row-level security: **159**.
 
 ## Schema `aud`
 
@@ -148,6 +148,7 @@ Tables: **175** · with row-level security: **156**.
 | `rounding_minor` | bigint | NOT NULL | `0` | Cash rounding adjustment applied at payment (FR-PRC-011), outside the VAT base; shown as a separate "Rounding" line after the invoice total (Q-155). = Σ active ROUNDING_ADJUSTMENT charges. |
 | `payable_minor` | bigint | NOT NULL | `(total_minor + rounding_minor)` | Amount the payments must cover = total_minor + rounding_minor (generated). |
 | `paid_minor` | bigint | NOT NULL | `0` | Σ CAPTURED, not VOIDED payments allocated to the check (cache maintained in the payment transaction; truth = pay.payment + pay.payment_status_event). Refunds do not reduce it. |
+| `written_off_minor` | bigint | NOT NULL | `0` | [EC-017, FR-BIL-012, CR-C28] Unpaid balance written off by a manager (walk-out): reason code of action type WRITE_OFF and an approval for billing.check.write_off. The check becomes PAID (settled), the invoice is issued for the full total (the supply happened) from the branch default register series, and the amount is reported as a loss, never as a payment or a discount. |
 | `pricing_rule_version` | text | null |  |  |
 | `calculated_at` | timestamp with time zone | null |  |  |
 | `buyer_name` | text | null |  |  |
@@ -161,6 +162,14 @@ Tables: **175** · with row-level security: **156**.
 | `void_reason` | text | null |  |  |
 | `voided_by_user_id` | uuid | null |  |  |
 | `void_approval_id` | uuid | null |  | Approval for VoidCheck (billing.check.void, reason required). |
+| `service_charge_waived_at` | timestamp with time zone | null |  | [FR-PRC-005 AC-3, CR-C28] The service charge is waived for this check (pricing.service_charge.waive, or an approval). The calculator then omits SERVICE_CHARGE rows on every recalculation, also after splits. |
+| `service_charge_waive_reason_code` | text | null |  |  |
+| `service_charge_waived_by_user_id` | uuid | null |  |  |
+| `service_charge_waive_approval_id` | uuid | null |  |  |
+| `written_off_at` | timestamp with time zone | null |  |  |
+| `write_off_reason_code` | text | null |  |  |
+| `written_off_by_user_id` | uuid | null |  |  |
+| `write_off_approval_id` | uuid | null |  |  |
 | `opened_by_user_id` | uuid | null |  |  |
 | `device_id` | uuid | null |  |  |
 | `channel` | core.channel | null |  |  |
@@ -1456,6 +1465,53 @@ Tables: **175** · with row-level security: **156**.
 | `created_at` | timestamp with time zone | NOT NULL | `now()` |  |
 | `updated_at` | timestamp with time zone | NOT NULL | `now()` |  |
 
+### `iam.login_challenge` · RLS
+
+[FR-IAM-009, FR-IAM-007] Second login step after a correct password for a user with ACTIVE MFA: valid 5 minutes, void after 5 wrong codes (each also counts towards the FR-IAM-007 lockout). Single use. Retention: deleted 24 h after expiry.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | uuid | NOT NULL |  |  |
+| `tenant_id` | uuid | NOT NULL |  |  |
+| `user_id` | uuid | NOT NULL |  |  |
+| `created_at` | timestamp with time zone | NOT NULL | `now()` |  |
+| `expires_at` | timestamp with time zone | NOT NULL |  |  |
+| `failed_count` | integer | NOT NULL | `0` |  |
+| `completed_at` | timestamp with time zone | null |  |  |
+
+### `iam.mfa_factor` · RLS
+
+[FR-IAM-009, BR-IAM-013, BR-IAM-020] TOTP factor of a tenant admin-web user (CR-007): mandatory for OWNER and ORG_ADMIN from R1, optional for others. PENDING until the first code is confirmed (enrolment expires after 15 min); at most one ACTIVE factor per user. last_used_step blocks replay of a code within its 30 s step. Not readable by app_readonly.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | uuid | NOT NULL |  |  |
+| `tenant_id` | uuid | NOT NULL |  |  |
+| `user_id` | uuid | NOT NULL |  |  |
+| `kind` | text | NOT NULL | `'TOTP'::text` |  |
+| `status` | text | NOT NULL | `'PENDING'::text` |  |
+| `totp_secret_enc` | bytea | NOT NULL |  | TOTP seed encrypted with a KMS data key (envelope encryption, as plt.platform_mfa_factor); the plaintext seed is shown once at enrolment and never stored. |
+| `last_used_step` | bigint | null |  |  |
+| `created_at` | timestamp with time zone | NOT NULL | `now()` |  |
+| `confirmed_at` | timestamp with time zone | null |  |  |
+| `revoked_at` | timestamp with time zone | null |  |  |
+| `revoke_reason` | text | null |  |  |
+
+### `iam.mfa_recovery_code` · RLS
+
+[FR-IAM-009, BR-IAM-020] Ten single-use recovery codes per enrolment, stored as argon2id hashes (the codes are shown once). Regenerating or resetting MFA revokes every unused code of the user. Not readable by app_readonly.
+
+| Column | Type | Null | Default | Description |
+|---|---|---|---|---|
+| `id` | uuid | NOT NULL |  |  |
+| `tenant_id` | uuid | NOT NULL |  |  |
+| `user_id` | uuid | NOT NULL |  |  |
+| `factor_id` | uuid | NOT NULL |  |  |
+| `code_hash` | text | NOT NULL |  |  |
+| `created_at` | timestamp with time zone | NOT NULL | `now()` |  |
+| `used_at` | timestamp with time zone | null |  |  |
+| `revoked_at` | timestamp with time zone | null |  |  |
+
 ### `iam.password_credential` · RLS
 
 [FR-IAM-001, FR-IAM-007, BR-IAM-011] Password verifier of a web user (argon2id PHC string). Length ≥ 10 and blocklist are checked by the service before hashing; no forced rotation (NIST-aligned). Not readable by app_readonly.
@@ -1485,7 +1541,7 @@ Tables: **175** · with row-level security: **156**.
 
 ### `iam.pin_credential` · RLS
 
-[FR-IAM-002, BR-IAM-003, BR-IAM-004, FR-SYN-001] Device PIN verifier (4–6 digits) as a slow salted argon2id hash. The verifier (never the PIN) is cached on ACTIVE devices of the user's branches for offline sign-in. PIN uniqueness across users is not enforced (Q-170 open; salted hashes cannot be compared). Not readable by app_readonly.
+[FR-IAM-002, BR-IAM-003, BR-IAM-004, FR-SYN-001] Device PIN verifier (4–6 digits) as a slow salted argon2id hash. The verifier (never the PIN) is cached on ACTIVE devices of the user's branches for offline sign-in. PIN uniqueness across users is not enforced (Q-170 open; salted hashes cannot be compared). Revoking a device sets must_change for every user whose verifier was cached on it and their old PIN is refused (BR-IAM-018); approvers need ≥ 6 digits (BR-IAM-019, service-checked). Not readable by app_readonly.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
@@ -1611,7 +1667,7 @@ Tables: **175** · with row-level security: **156**.
 
 ### `iam.staff_session` · RLS
 
-[FR-IAM-001, FR-IAM-008, BR-IAM-002, BR-IAM-012] Admin-web session behind an HttpOnly, Secure, SameSite cookie (only the SHA-256 of the token stored). Idle timeout 30 min, absolute 12 h by default (configurable within bounds, hard cap 24 h). The cookie is scoped to the tenant subdomain, so lookup runs in the tenant context. Permissions are resolved server-side per request, never stored in the client.
+[FR-IAM-001, FR-IAM-008, BR-IAM-002, BR-IAM-012] Admin-web session behind an HttpOnly, Secure, SameSite cookie (only the SHA-256 of the token stored). Idle timeout 30 min, absolute 12 h by default (configurable within bounds, hard cap 24 h). The cookie is scoped to the tenant subdomain, so lookup runs in the tenant context. Permissions are resolved server-side per request, never stored in the client. mfa_verified_at is set when the login passed the MFA step (FR-IAM-009); enrolment_only = true limits a mandatory-MFA user without a factor to the enrolment operations (MFA_ENROLMENT_REQUIRED elsewhere).
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
@@ -1625,6 +1681,8 @@ Tables: **175** · with row-level security: **156**.
 | `absolute_expires_at` | timestamp with time zone | NOT NULL |  |  |
 | `revoked_at` | timestamp with time zone | null |  |  |
 | `revoke_reason` | text | null |  |  |
+| `mfa_verified_at` | timestamp with time zone | null |  |  |
+| `enrolment_only` | boolean | NOT NULL | `false` |  |
 | `ip` | inet | null |  |  |
 | `user_agent` | text | null |  |  |
 
@@ -2250,14 +2308,14 @@ Tables: **175** · with row-level security: **156**.
 
 ### `ord.service_request` · RLS
 
-[FR-DIN-008, FR-DIN-009, FR-QR-010, BR-DIN-011, BR-DIN-012, BR-DIN-013] Guest or waiter request (types configurable; defaults CALL_WAITER, WATER, CUTLERY, BILL, OTHER with note ≤ 100). OPEN → ACKNOWLEDGED → RESOLVED, or CANCELLED. Routed to the assigned waiter, then the section, then all floor staff (escalation_level). At most one active (OPEN/ACKNOWLEDGED) request per type per session. Timestamps are immutable once recorded and feed response-time reports (FR-RPT-010).
+[FR-DIN-008, FR-DIN-009, FR-QR-010, BR-DIN-011, BR-DIN-012, BR-DIN-013] Guest or waiter request (types configurable; defaults CALL_WAITER, WATER, CUTLERY, BILL, OTHER with note ≤ 100). OPEN → ACKNOWLEDGED → RESOLVED, or CANCELLED. Routed to the assigned waiter, then the section, then all floor staff (escalation_level). At most one active (OPEN/ACKNOWLEDGED) request per type per session. Timestamps are immutable once recorded and feed response-time reports (FR-RPT-010). CR-C32: before a session exists (STAFF_OPENS), a guest holding only the table-token cookie may raise CALL_WAITER; such a row has no session and no raiser (one active per table) and is attached to the session when staff open it.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
 | `id` | uuid | NOT NULL |  |  |
 | `tenant_id` | uuid | NOT NULL |  |  |
 | `branch_id` | uuid | NOT NULL |  |  |
-| `dining_session_id` | uuid | NOT NULL |  |  |
+| `dining_session_id` | uuid | null |  | NULL only for a CALL_WAITER raised with the table-token cookie before a session opened (CR-C32); set once when the session opens, never changed after. |
 | `table_id` | uuid | NOT NULL |  |  |
 | `request_type` | text | NOT NULL |  | Request type code from the branch list (setting); BILL also triggers the bill request (FR-BIL-010). |
 | `note` | text | null |  |  |
@@ -3007,7 +3065,7 @@ Tables: **175** · with row-level security: **156**.
 
 ### `plt.platform_mfa_factor`
 
-[FR-IAM-012, BR-IAM-013] PLATFORM-GLOBAL: MFA factors of platform users (platform realm, no tenant). Tenant-user MFA is R2 (FR-IAM-009) and will be added to iam then.
+[FR-IAM-012, BR-IAM-013] PLATFORM-GLOBAL: MFA factors of platform users (platform realm, no tenant). Tenant-user MFA (OWNER and ORG_ADMIN from R1, FR-IAM-009, CR-007) is iam.mfa_factor.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|

@@ -43,6 +43,16 @@ x-error-codes:
     meaning: The discount exceeds the reduced offline limit (FR-SYN-007)
     fr:
       - FR-POS-005
+  - code: CHECK_NO_SERVICE_CHARGE
+    http: 422
+    meaning: The check has no service charge to waive (or it is already waived) (CR-C28)
+    fr:
+      - FR-PRC-005
+  - code: ORDER_DISCOUNT_ALREADY_APPLIED
+    http: 422
+    meaning: The check already has a manual check-level discount and stacking allows at most one (FR-PRC-008 default); remove it first (CR-C26)
+    fr:
+      - FR-PRC-008
   - code: CHECK_BUYER_DETAILS_REQUIRED
     http: 422
     meaning: The check exceeds billing.buyer_details_threshold; buyer name/BIN are needed before the invoice is issued
@@ -175,10 +185,14 @@ components:
           allOf:
             - $ref: ./common.yaml#/components/schemas/Money
           description: Σ captured, not-voided payments.
+        writtenOff:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+          description: Unpaid balance written off by a manager (EC-017, CR-C28); zero when none.
         balance:
           allOf:
             - $ref: ./common.yaml#/components/schemas/Money
-          description: payable − paid (FR-BIL-012).
+          description: payable − paid − writtenOff (FR-BIL-012).
     BuyerDetails:
       type: object
       required:
@@ -418,6 +432,16 @@ components:
           oneOf:
             - type: string
             - type: "null"
+        serviceChargeWaiver:
+          description: Set when the service charge was waived (FR-PRC-005 AC-3, CR-C28).
+          oneOf:
+            - $ref: "#/components/schemas/CheckAdjustmentRecord"
+            - type: "null"
+        writeOff:
+          description: Set when the unpaid balance was written off (EC-017, CR-C28).
+          oneOf:
+            - $ref: "#/components/schemas/CheckAdjustmentRecord"
+            - type: "null"
         hasUnbilledItems:
           type: boolean
           description: The session/order has billable items not allocated to any check (FR-BIL-001 AC-3, FR-BIL-010 AC-2).
@@ -600,6 +624,65 @@ components:
         note:
           type: string
           maxLength: 500
+    WaiveServiceChargeRequest:
+      type: object
+      required:
+        - reasonCode
+        - occurredAt
+      properties:
+        reasonCode: *a3
+        note:
+          type: string
+          maxLength: 500
+        occurredAt:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+          description: When it happened on the device (differs from server time for LAN replays).
+      examples:
+        - reasonCode: GUEST_COMPLAINT
+          note: Long wait for mains
+          occurredAt: "2026-12-21T14:05:00Z"
+    WriteOffCheckRequest:
+      type: object
+      required:
+        - reasonCode
+        - expectedBalance
+      properties:
+        reasonCode: *a3
+        expectedBalance:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+          description: The balance the manager saw; a different server balance is rejected with VERSION_CONFLICT so nothing unexpected is written off.
+        note:
+          type: string
+          maxLength: 500
+      examples:
+        - reasonCode: WALK_OUT
+          expectedBalance:
+            amount: 45000
+            currency: BDT
+          note: Table 07 left after the first payment
+    CheckAdjustmentRecord:
+      type: object
+      required:
+        - at
+        - reasonCode
+        - byUserId
+      properties:
+        at:
+          $ref: ./common.yaml#/components/schemas/Timestamp
+        reasonCode:
+          type: string
+        byUserId:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        approvalId:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        amount:
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Money
+            - type: "null"
     ApplyCheckDiscountRequest:
       type: object
       required:

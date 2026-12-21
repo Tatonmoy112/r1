@@ -1,6 +1,6 @@
 # FR-DIN — Dining Sessions & Table Service
 
-> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-ORD](FR-ORD.md) · [FR-ORG](FR-ORG.md) · [FR-QR](FR-QR.md) · [FR-WTR](FR-WTR.md) · [FR-BIL](FR-BIL.md) · [state-machines](../../06-domain-model/state-machines.md)
+> Status: Baseline v1.2 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-ORD](FR-ORD.md) · [FR-ORG](FR-ORG.md) · [FR-QR](FR-QR.md) · [FR-WTR](FR-WTR.md) · [FR-BIL](FR-BIL.md) · [state-machines](../../06-domain-model/state-machines.md)
 
 ## 1. Scope
 
@@ -85,7 +85,7 @@
   - Command `transferSession(sessionId, toTableIds[], expectedVersion)`.
   - The target must be AVAILABLE (or shared, with explicit confirmation).
   - The previous table becomes CLEANING (configurable) or AVAILABLE.
-  - The QR session token is re-bound to the new table: guests on the old table's QR are told the session moved.
+  - The guest tokens issued on the old table's QR are revoked in the same transaction (CR-005). A guest using one gets `SESSION_NOT_OPEN` with the message that the table moved, and rescans the QR on the new table.
   - KDS tickets for unserved items show the new table number.
 - **Acceptance criteria:**
   - AC-1: Given a session on Table 5 with fired items, when transferred to Table 8, then KDS tickets show Table 8, Table 5 becomes CLEANING, and the timeline records the transfer.
@@ -127,7 +127,7 @@
     - closes the session's orders (FR-ORD-004);
     - moves the table to CLEANING (or AVAILABLE if cleaning tracking is disabled).
   - A session with no orders can be CANCELLED.
-  - Closing with an outstanding balance is not allowed. The alternatives are a write-off via an approved discount or a manager-approved open check transfer, which is R1 policy-limited ([Open Q-158]).
+  - Closing with an outstanding balance is not allowed. The R1 alternative is an approved write-off of the balance (FR-BIL-012, `billing.check.write_off`, CR-005); a manager-approved open check transfer stays policy-limited ([Open Q-158]).
 - **Acceptance criteria:**
   - AC-1: Given all checks PAID, when the session is closed, then the session is CLOSED, the table is CLEANING, and further QR orders with the old token fail with `SESSION_CLOSED`.
   - AC-2: Given an outstanding balance of ৳200, when close is attempted, then `SESSION_HAS_BALANCE`.
@@ -143,7 +143,8 @@
   - Request types are configurable (default: CALL_WAITER, WATER, CUTLERY, BILL, OTHER with a note ≤ 100 characters).
   - Routing: the assigned waiter, then the section's waiters, then all floor staff after the escalation timeout `dining.service_request_escalation_seconds`.
   - BILL also triggers FR-BIL-010.
-  - Rate limit: at most 1 open request per type per session, and N per minute (NFR-SEC-006).
+  - Rate limit: at most 1 open request per type per session, and one per type per `dining.service_request_rate_limit_seconds` (NFR-SEC-006).
+  - Before a session exists (STAFF_OPENS), a guest may raise CALL_WAITER with the table-token cookie only; it goes to the table's section and is attached to the session when staff open it (CR-005).
 - **Acceptance criteria:**
   - AC-1: Given Table 5 assigned to waiter A, when a guest taps "Call waiter", then waiter A's device gets a notification within NFR-PERF-003, with the table number.
   - AC-2: Given no acknowledgement within the escalation time, then all section waiters are notified.
@@ -247,3 +248,4 @@
 | Version | Date | Change | CR / APR |
 |---|---|---|---|
 | v1.1 | 2026-12-21 | CR-C20 ACs aligned to the error catalog | CR-003 / APR-007 |
+| v1.2 | 2026-12-21 | CR-C32 pre-session call waiter; CR-C33 transfer revokes old tokens; CR-C28 write-off | CR-005 / APR-008 |

@@ -16,6 +16,11 @@ info:
     * **Cloud link (cloudEdge).** While ONLINE the agent holds a `/edge` namespace connection to the cloud gateway. It receives the branch
       events to mirror its cache, print jobs to spool, and directives (pull a stream, update offered, certificate ready, device revoked).
       Uploads (commands, telemetry, print status) go over REST.
+    * **Local console (agentConsole, CR-C28).** The agent's own status page (SCR-EDG-001..003) opens a `/console` namespace on the agent.
+      A staff user signs in with their PIN, checked against the agent's cached verifiers, so it works while the cloud is down; the user must
+      hold `sync.status.view` on the agent's branch (support: `sync.edge_agent.manage`). The page then reads the local status (mode,
+      LAN clients, queues, printers, appliance health, release stage) as request/reply and receives live status pushes. Protocol prose in
+      offline-sync-protocol §9.7.
     * **Printers.** The agent renders ESC/POS (Bangla as raster) and writes to printers over TCP 9100 or USB. That link is not messaging and is
       described in offline-sync-protocol §9.3; this document only covers the print-job status the agent publishes.
 
@@ -43,6 +48,22 @@ servers:
         default: platform.example
     security:
       - $ref: "#/components/securitySchemes/deviceToken"
+    tags:
+      - name: lan
+  agentConsole:
+    host: "{agentId}.edge.{platformDomain}"
+    protocol: wss
+    pathname: /socket.io
+    title: Edge agent local console (namespace /console)
+    description: Same host and certificate as agentLan. Used by the agent's status page from any browser on the branch LAN; not by paired devices. Sign-in is a PIN checked locally (localSignIn); the session is an HttpOnly cookie valid 15 minutes idle.
+    variables:
+      agentId:
+        default: k3m9x2p7
+        description: org.edge_agent.hostname_label
+      platformDomain:
+        default: platform.example
+    security:
+      - $ref: "#/components/securitySchemes/consoleSession"
     tags:
       - name: lan
   cloudEdge:
@@ -108,6 +129,24 @@ channels:
       userId: { description: Staff user id of the current PIN session }
     messages:
       domainEvent: { $ref: "#/components/messages/domainEvent" }
+  consoleSignIn:
+    address: console.signin
+    title: Local PIN sign-in to the agent console
+    description: The page sends the user's staff code and PIN; the agent replies with a console session or a refusal. Five wrong PINs lock that user on this agent for 15 minutes (same rule as devices, FR-IAM-002).
+    servers:
+      - $ref: "#/servers/agentConsole"
+    messages:
+      localSignInRequest: { $ref: "#/components/messages/localSignInRequest" }
+      localSignInResult: { $ref: "#/components/messages/localSignInResult" }
+  consoleStatus:
+    address: console.status
+    title: Local agent status
+    description: Request/reply read of the agent's state, and a push of the same snapshot on every change (mode, queue depth, printer state) while the page is open.
+    servers:
+      - $ref: "#/servers/agentConsole"
+    messages:
+      localStatusRequest: { $ref: "#/components/messages/localStatusRequest" }
+      localStatus: { $ref: "#/components/messages/localStatus" }
   cloudEdgeBranch:
     address: "edge:t:{tenantId}:b:{branchId}"
     title: Cloud → agent link of one branch
@@ -168,6 +207,37 @@ operations:
     messages:
       - $ref: "#/channels/lanUserRoom/messages/domainEvent"
     tags: [ { name: lan } ]
+  localSignIn:
+    action: receive
+    title: Sign a staff user in to the local console with their PIN (CR-C28)
+    summary: Verified against the cached PIN verifiers of the branch's staff (works in LAN_ONLY). Needs sync.status.view on the agent's branch, or sync.edge_agent.manage for platform support. The sign-in is written to the agent's audit spool and uploaded like other audit entries (FR-AUD-001).
+    channel: { $ref: "#/channels/consoleSignIn" }
+    messages:
+      - $ref: "#/channels/consoleSignIn/messages/localSignInRequest"
+    reply:
+      channel: { $ref: "#/channels/consoleSignIn" }
+      messages:
+        - $ref: "#/channels/consoleSignIn/messages/localSignInResult"
+    tags: [ { name: lan } ]
+  readLocalStatus:
+    action: receive
+    title: Answer a local status read (CR-C28)
+    summary: Returns the status snapshot for SCR-EDG-001..003 from the agent's own state; no cloud call.
+    channel: { $ref: "#/channels/consoleStatus" }
+    messages:
+      - $ref: "#/channels/consoleStatus/messages/localStatusRequest"
+    reply:
+      channel: { $ref: "#/channels/consoleStatus" }
+      messages:
+        - $ref: "#/channels/consoleStatus/messages/localStatus"
+    tags: [ { name: lan } ]
+  publishLocalStatus:
+    action: send
+    title: Push the status snapshot to open console pages
+    channel: { $ref: "#/channels/consoleStatus" }
+    messages:
+      - $ref: "#/channels/consoleStatus/messages/localStatus"
+    tags: [ { name: lan } ]
   mirrorCloudEvents:
     action: receive
     title: Mirror the branch's cloud events into the agent cache
@@ -198,6 +268,11 @@ components:
       type: http
       scheme: bearer
       description: Device credential (EDGE_AGENT for /edge; POS, WAITER, KDS, EXPO for /staff) sent in the Socket.IO handshake `auth` (ADR-012). Staff sockets also send the current PIN session id.
+    consoleSession:
+      type: httpApiKey
+      in: cookie
+      name: __Host-agent-console
+      description: Console session cookie issued by localSignIn (HttpOnly, Secure, SameSite=Strict; 15 minutes idle). Only consoleSignIn is reachable without it.
   messages:
     domainEvent:
       name: event
@@ -279,6 +354,113 @@ components:
           language: { type: string, enum: [en, bn] }
           isTraining: { type: boolean, description: "Print with a TRAINING watermark." }
           payload: { type: object, description: "Template data (no card data; customer data only as printed on the document)." }
+    localSignInRequest:
+      name: console.signin.request
+      title: Local PIN sign-in request
+      contentType: application/json
+      payload:
+        type: object
+        required: [staffCode, pin]
+        properties:
+          staffCode: { type: string, minLength: 1, maxLength: 20, description: "The user's staff code as on the device sign-in." }
+          pin: { type: string, pattern: "^[0-9]{4,6}$", description: "Never logged or stored; compared with the cached verifier." }
+      examples:
+        - name: managerSignIn
+          payload: { staffCode: "M01", pin: "482915" }
+    localSignInResult:
+      name: console.signin.result
+      title: Local PIN sign-in result
+      contentType: application/json
+      payload:
+        type: object
+        required: [ok]
+        properties:
+          ok: { type: boolean }
+          userId: { type: string, format: uuid }
+          displayName: { type: string }
+          canManage: { type: boolean, description: "true with sync.edge_agent.manage (platform support): schedule install and pairing actions are shown." }
+          expiresAt: { type: string, format: date-time }
+          error: { type: string, enum: [PIN_INVALID, PIN_LOCKED, PERMISSION_DENIED, USER_UNKNOWN] }
+          lockedUntil: { type: string, format: date-time }
+      examples:
+        - name: signedIn
+          payload: { ok: true, userId: 01936f4e-0000-7000-8000-0000000000c5, displayName: "Manager 01", canManage: false, expiresAt: "2026-12-21T14:20:00Z" }
+    localStatusRequest:
+      name: console.status.request
+      title: Local status read
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          include: { type: array, items: { type: string, enum: [CLIENTS, QUEUES, PRINTERS, APPLIANCE, RELEASE] }, description: "Sections to return; default all." }
+    localStatus:
+      name: console.status
+      title: Local agent status snapshot
+      contentType: application/json
+      payload:
+        type: object
+        required: [edgeAgentId, mode, version, since, serverTime]
+        properties:
+          edgeAgentId: { type: string, format: uuid }
+          branchName: { type: string }
+          mode: { type: string, enum: [ONLINE, LAN_ONLY] }
+          since: { type: string, format: date-time }
+          version: { type: string }
+          releaseStage: { type: string, enum: [CANARY, PILOT, STABLE], description: "Release stage assigned by the platform (the inventory's 'update channel'); read-only here (CR-C35)." }
+          lastCloudSyncAt: { type: [string, "null"], format: date-time }
+          upstreamQueueDepth: { type: integer, minimum: 0 }
+          oldestUpstreamAt: { type: [string, "null"], format: date-time }
+          offlineDeadline: { type: [string, "null"], format: date-time }
+          clients:
+            type: array
+            items:
+              type: object
+              required: [deviceId, role, connected]
+              properties:
+                deviceId: { type: string, format: uuid }
+                name: { type: string }
+                role: { type: string, enum: [POS, WAITER, KDS, EXPO, ORDER_DISPLAY] }
+                connected: { type: boolean }
+                lastSeenAt: { type: string, format: date-time }
+                outboxDepth: { type: integer, minimum: 0 }
+          printers:
+            type: array
+            items:
+              type: object
+              required: [printerId, state]
+              properties:
+                printerId: { type: string, format: uuid }
+                name: { type: string }
+                state: { type: string, enum: [READY, PAPER_OUT, COVER_OPEN, OFFLINE, ERROR] }
+                queued: { type: integer, minimum: 0 }
+                failed: { type: integer, minimum: 0 }
+          appliance:
+            type: object
+            properties:
+              diskFreePercent: { type: number, minimum: 0, maximum: 100 }
+              memoryFreePercent: { type: number, minimum: 0, maximum: 100 }
+              certificateExpiresAt: { type: string, format: date-time }
+              uptimeSeconds: { type: integer, minimum: 0 }
+          serverTime: { type: string, format: date-time }
+      examples:
+        - name: lanOnly
+          payload:
+            edgeAgentId: 01936f4e-0000-7000-8000-000000000109
+            branchName: Test Kitchen · Dhanmondi
+            mode: LAN_ONLY
+            since: "2026-12-21T13:02:00Z"
+            version: 1.4.2
+            releaseStage: STABLE
+            lastCloudSyncAt: "2026-12-21T13:01:55Z"
+            upstreamQueueDepth: 42
+            oldestUpstreamAt: "2026-12-21T13:03:10Z"
+            offlineDeadline: "2026-12-22T01:02:00Z"
+            clients:
+              - { deviceId: 01936f4e-0000-7000-8000-000000000101, name: POS-1, role: POS, connected: true, lastSeenAt: "2026-12-21T13:20:00Z", outboxDepth: 0 }
+            printers:
+              - { printerId: 01936f4e-0000-7000-8000-000000000701, name: Kitchen-1, state: READY, queued: 0, failed: 0 }
+            appliance: { diskFreePercent: 61, memoryFreePercent: 48, certificateExpiresAt: "2027-02-10T00:00:00Z", uptimeSeconds: 86400 }
+            serverTime: "2026-12-21T13:20:01Z"
     agentDirective:
       name: agent.directive
       title: Directive from the cloud

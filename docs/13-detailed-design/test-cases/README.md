@@ -57,31 +57,31 @@ Named synthetic data sets. They are built on the seed ([seed.md](../data-model/s
 
 ## Coverage (generated)
 <!-- test-coverage:start -->
-Test cases: 914 in 23 files · R1 P0/P1 ACs covered: 614/614 · R1 edge cases covered: 61/61 · R1 NFRs covered: 40/40.
+Test cases: 981 in 24 files · R1 P0/P1 ACs covered: 625/625 · R1 edge cases covered: 61/61 · R1 NFRs covered: 40/40.
 
 | Area | File | R1 P0/P1 FRs | ACs | ACs covered | Test cases |
 |---|---|---|---|---|---|
 | AUD | [TC-AUD.md](TC-AUD.md) | 5 | 10 | 10 | 15 |
-| BIL | [TC-BIL.md](TC-BIL.md) | 10 | 32 | 32 | 39 |
-| CAT | [TC-CAT.md](TC-CAT.md) | 10 | 26 | 26 | 44 |
-| CFG | [TC-CFG.md](TC-CFG.md) | 13 | 30 | 30 | 40 |
+| BIL | [TC-BIL.md](TC-BIL.md) | 10 | 32 | 32 | 42 |
+| CAT | [TC-CAT.md](TC-CAT.md) | 10 | 26 | 26 | 45 |
+| CFG | [TC-CFG.md](TC-CFG.md) | 13 | 30 | 30 | 42 |
 | CSH | [TC-CSH.md](TC-CSH.md) | 8 | 26 | 26 | 32 |
 | CUS | [TC-CUS.md](TC-CUS.md) | 3 | 6 | 6 | 12 |
 | DIN | [TC-DIN.md](TC-DIN.md) | 9 | 26 | 26 | 39 |
-| IAM | [TC-IAM.md](TC-IAM.md) | 11 | 32 | 32 | 49 |
+| IAM | [TC-IAM.md](TC-IAM.md) | 12 | 39 | 39 | 64 |
 | INT | [TC-INT.md](TC-INT.md) | 2 | 7 | 7 | 11 |
 | KIT | [TC-KIT.md](TC-KIT.md) | 12 | 38 | 38 | 61 |
 | NTF | [TC-NTF.md](TC-NTF.md) | 1 | 3 | 3 | 5 |
 | ORD | [TC-ORD.md](TC-ORD.md) | 24 | 77 | 77 | 104 |
-| ORG | [TC-ORG.md](TC-ORG.md) | 10 | 26 | 26 | 44 |
+| ORG | [TC-ORG.md](TC-ORG.md) | 10 | 27 | 27 | 46 |
 | PAY | [TC-PAY.md](TC-PAY.md) | 9 | 32 | 32 | 37 |
-| PLT | [TC-PLT.md](TC-PLT.md) | 10 | 31 | 31 | 46 |
+| PLT | [TC-PLT.md](TC-PLT.md) | 10 | 32 | 32 | 47 |
 | POS | [TC-POS.md](TC-POS.md) | 14 | 35 | 35 | 46 |
 | PRC | [TC-PRC.md](TC-PRC.md) | 10 | 33 | 33 | 51 |
-| QR | [TC-QR.md](TC-QR.md) | 14 | 41 | 41 | 49 |
+| QR | [TC-QR.md](TC-QR.md) | 14 | 42 | 42 | 51 |
 | RPT | [TC-RPT.md](TC-RPT.md) | 10 | 20 | 20 | 21 |
-| SYN | [TC-SYN.md](TC-SYN.md) | 12 | 44 | 44 | 74 |
+| SYN | [TC-SYN.md](TC-SYN.md) | 12 | 45 | 45 | 77 |
 | TKW | [TC-TKW.md](TC-TKW.md) | 6 | 13 | 13 | 19 |
 | WTR | [TC-WTR.md](TC-WTR.md) | 12 | 26 | 26 | 28 |
-| NFR | [TC-NFR.md](TC-NFR.md) | 40 NFRs | — | 40 | 48 |
+| NFR | [TC-NFR.md](TC-NFR.md) | 40 NFRs | — | 40 | 53 |
 <!-- test-coverage:end -->

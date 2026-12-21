@@ -62,6 +62,11 @@ x-error-codes:
     meaning: The shift is CLOSED; movements and payment voids are no longer accepted
     fr:
       - FR-CSH-005
+  - code: SHIFT_HANDOVER_ACK_REQUIRED
+    http: 403
+    meaning: A TRANSFER hand-over needs the receiving shift's cashier to acknowledge with their PIN (X-Approval-Token from iam_createApproval by that cashier) (CR-C34)
+    fr:
+      - FR-CSH-006
   - code: SHIFT_OPEN_ORDERS
     http: 422
     meaning: The open-order policy is BLOCK and the shift still owns unpaid checks; details list them
@@ -623,7 +628,7 @@ components:
           oneOf:
             - allOf:
                 - $ref: ./common.yaml#/components/schemas/Money
-              description: Σ signed cash movements at count time. Hidden (null) during a blind close until the count is submitted (FR-CSH-010).
+              description: Σ signed cash movements at count time. Blind close is R2 (FR-CSH-010, CR-C35); then it is hidden (null) until the count is submitted. Always set in R1.
             - type: "null"
         countedCash:
           oneOf:
@@ -667,6 +672,7 @@ components:
             - type: "null"
         isBlindClose:
           type: boolean
+          description: Blind close is R2 (FR-CSH-010, CR-C35); always false in R1.
         closedAt:
           oneOf:
             - $ref: ./common.yaml#/components/schemas/Timestamp
@@ -749,7 +755,7 @@ components:
           oneOf:
             - allOf:
                 - $ref: ./common.yaml#/components/schemas/Money
-              description: Null during a blind close.
+              description: Null during a blind close (R2, FR-CSH-010, CR-C35); always set in R1.
             - type: "null"
     CloseShiftRequest:
       type: object
@@ -774,11 +780,11 @@ components:
               enum:
                 - TRANSFER
                 - FLAG
-              description: Applied to the shift's unpaid checks; must be allowed by the policy.
+              description: Applied to the shift's unpaid checks; must be allowed by `cash.shift_close_open_orders_policy` (BLOCK, TRANSFER or FLAG; CR-C27).
             toShiftId:
               allOf:
                 - $ref: ./common.yaml#/components/schemas/Uuid
-              description: "Receiving shift for TRANSFER (default: the next shift opened on the register)."
+              description: "Receiving shift for TRANSFER (default: the next shift opened on the register). The receiving shift's cashier acknowledges with their PIN: the request carries an X-Approval-Token from iam_createApproval by that cashier (CR-C34)."
         zReportId:
           allOf:
             - $ref: ./common.yaml#/components/schemas/Uuid

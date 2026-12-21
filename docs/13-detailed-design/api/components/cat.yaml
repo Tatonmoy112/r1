@@ -427,6 +427,22 @@ components:
         valid: { type: boolean }
         errors: { type: array, items: { $ref: "#/components/schemas/ValidationIssue" } }
         warnings: { type: array, items: { $ref: "#/components/schemas/ValidationIssue" } }
+        changes:
+          type: array
+          description: Draft versus the currently published version, per entity (SCR-ADM-015, FR-CAT-012; CR-C28). Empty when nothing changed.
+          items: { $ref: "#/components/schemas/CatalogChange" }
+    CatalogChange:
+      type: object
+      required: [entityType, entityId, change]
+      properties:
+        entityType: { type: string, enum: [MENU, CATEGORY, PRODUCT, VARIANT, MODIFIER_GROUP, MODIFIER, PRICE, AVAILABILITY_SCHEDULE, TAG] }
+        entityId: { $ref: "./common.yaml#/components/schemas/Uuid" }
+        name: { type: string, description: "Display name in the request language." }
+        change: { type: string, enum: [ADDED, CHANGED, REMOVED] }
+        fields: { type: array, items: { type: string }, description: "Changed field names (CHANGED only), e.g. price, name.bn, modifierGroups." }
+        branchIds: { type: array, items: { $ref: "./common.yaml#/components/schemas/Uuid" }, description: "Branches the change reaches; empty = every branch of the brand." }
+      examples:
+        - { entityType: PRODUCT, entityId: 01936f4e-0000-7000-8000-000000000501, name: Chicken Burger, change: CHANGED, fields: [price], branchIds: [] }
     RollbackCatalogRequest:
       type: object
       required: [id]

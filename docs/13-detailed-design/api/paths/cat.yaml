@@ -1208,7 +1208,7 @@
     operationId: cat_validateCatalog
     summary: Validate the draft catalog without publishing
     description: |
-      Runs the publish validation (tax category, routing, modifier rules, price-list ambiguity, translations as warnings, images). Writes nothing. Read access uses catalog.view (CR-003).
+      Runs the publish validation (tax category, routing, modifier rules, price-list ambiguity, translations as warnings, images). Writes nothing. Read access uses catalog.view (CR-003). The result also lists the draft-versus-published `changes`, which the publish screen shows before publishing (SCR-ADM-015, CR-C28).
     security:
       - staffSession: []
     x-fr-ids:
@@ -1570,6 +1570,7 @@
       - deviceToken: []
     x-fr-ids:
       - FR-CAT-010
+      - FR-POS-011
     x-permission: catalog.availability.toggle_sold_out
     x-idempotent: true
     x-audited: false
@@ -1609,6 +1610,7 @@
       - deviceToken: []
     x-fr-ids:
       - FR-CAT-010
+      - FR-POS-011
     x-permission: authenticated
     x-idempotent: false
     x-audited: false

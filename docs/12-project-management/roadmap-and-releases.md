@@ -1,6 +1,6 @@
 # Roadmap & Releases
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [scope-and-mvp](../01-overview/scope-and-mvp.md), [requirements catalog](../04-requirements/README.md), [wbs-and-mvp-backlog](wbs-and-mvp-backlog.md), [delivery-lifecycle](delivery-lifecycle.md), [risk-register](risk-register.md)
+> Status: Baseline v1.3 · Lifecycle stage: 2 — Document · Related: [scope-and-mvp](../01-overview/scope-and-mvp.md), [requirements catalog](../04-requirements/README.md), [wbs-and-mvp-backlog](wbs-and-mvp-backlog.md), [delivery-lifecycle](delivery-lifecycle.md), [risk-register](risk-register.md)
 
 ## 1. Principles
 
@@ -14,8 +14,8 @@
 | # | Phase | Lifecycle focus | Main outputs | Exit criteria |
 |---|---|---|---|---|
 | 1 | **Discovery & architecture baseline** ✅ | Plan, Document, Approve | `docs/` baseline (this folder) | APR-002 approved → Baseline v1.0 (2026-12-21) |
-| 2 | **Detailed design** ← *next* | Plan → Approve per design area | **Pilot discovery in weeks 1–2** ([Confirmed Q-109]: 2-day on-site visit, interviews, peak observation, OSC baselines, site survey for G-SITE; tax advisor and legal counsel booked for G-TAX/G-LEGAL); Physical data model + ERD and data dictionary; OpenAPI contracts and event schemas; wireframes and clickable prototypes for admin/ops/storefront; test cases for R1 FRs; hardware shortlist; Bangladesh tax/fiscal verification (Q items); environment and CI design | Design baseline approved; R1 features meet DoR |
-| 3 | **Foundation build** | Execute → Verify per feature | Monorepo, CI/CD, environments, observability; tenancy + RLS; IAM; configuration and entitlements; organization and devices; audit; design system package | Foundation verified on staging; tenant isolation and authz suites green |
+| 2 | **Detailed design** ✅ *(APR-007, APR-008, APR-009)* | Plan → Approve per design area | **Pilot discovery in weeks 1–2** ([Confirmed Q-109]: 2-day on-site visit, interviews, peak observation, OSC baselines, site survey for G-SITE; tax advisor and legal counsel booked for G-TAX/G-LEGAL); Physical data model + ERD and data dictionary; OpenAPI contracts and event schemas; wireframes and clickable prototypes for admin/ops/storefront; test cases for R1 FRs; hardware shortlist; Bangladesh tax/fiscal verification (Q items); environment and CI design | Design baseline approved; R1 features meet DoR |
+| 3 | **Foundation build** ← *next* | Execute → Verify per feature | Monorepo, CI/CD, environments, observability; tenancy + RLS; IAM; configuration and entitlements; organization and devices; audit; design system package | Foundation verified on staging; tenant isolation and authz suites green |
 | 4 | **R1 pilot build** | Execute → Verify per feature | Catalog, pricing/tax, order engine, dining sessions, kitchen, billing, payments, cash/shifts, POS, waiter, QR, KDS/KOT, edge agent + offline, reports | R1 feature set verified; release regression, performance and security green |
 | 5 | **Pilot UAT & rollout** | Verify, Deploy, Maintain | UAT with the casual-dining client; hardware installation; staff training; controlled go-live; hypercare | UAT sign-off; pilot running stable for an agreed period **[Open Q-406]** |
 | 6 | **R2** | Full lifecycle | Kiosk, online ordering, ready display, customer accounts, gateway payments, SMS | R2 verified and deployed |
@@ -31,7 +31,7 @@ FR IDs are from the [requirements catalog](../04-requirements/README.md); the ca
 
 | Area | Included |
 |---|---|
-| Platform & foundation | FR-PLT-001..007, 011, 012, 016; FR-ORG-001..010; FR-IAM-001..008, 011..013; FR-CFG-001..011, 013, 014; FR-AUD-001..003, 005, 006 |
+| Platform & foundation | FR-PLT-001..007, 011, 012, 016; FR-ORG-001..010; FR-IAM-001..009, 011..013; FR-CFG-001..011, 013, 014; FR-AUD-001..003, 005, 006 |
 | Catalog & pricing | FR-CAT-001..005, 008..010, 012, 016; FR-PRC-001, 003..006, 008, 011..014 |
 | Ordering & dining | FR-ORD-001..017, 019..024, 026; FR-DIN-001..009 |
 | Kitchen & takeaway | FR-KIT-001..007, 009..012, 015; FR-TKW-001..004, 006, 008 |
@@ -56,7 +56,7 @@ FR IDs are from the [requirements catalog](../04-requirements/README.md); the ca
 - FR-ORD-018
 - FR-DIN-012
 - FR-CFG-012
-- FR-IAM-009, 010
+- FR-IAM-010 (FR-IAM-009 moved to R1 by CR-007; SMS fallback for MFA stays R2)
 - FR-EMP-001, 002, 004
 - FR-INT-004..007, 013, 015
 - FR-NTF-002..004, 006
@@ -103,7 +103,7 @@ FR IDs are from the [requirements catalog](../04-requirements/README.md); the ca
 |---|---|---|
 | MS-1 | Discovery baseline approved ✅ 2026-12-21 | APR-002 in [approval-log](approval-log.md) |
 | MS-1a | Pilot discovery done; reference pilot profile replaced by measured profile | Discovery report; CR if the profile changes (R-506) |
-| MS-2 | Detailed design baseline approved | APR entry; R1 features meet DoR |
+| MS-2 | Detailed design baseline approved — ✅ **Approved (APR-009)**; tag `design-baseline-v1.0` after the merge to `main` ([design-baseline](../13-detailed-design/design-baseline.md); [DoR report](../13-detailed-design/dor-report.md): 36/36 R1 features ready) | APR entry; R1 features meet DoR |
 | MS-3 | Foundation verified (tenancy, IAM, config, devices, audit) | Stage 8 record; isolation + authz suites green |
 | MS-4 | Core engine verified (catalog → order → kitchen → bill → payment → shift close) on POS | Stage 8 record; workflow [03](../05-workflows/03-pos-dine-in-and-takeaway.md) passes E2E |
 | MS-5 | Full R1 channel set + offline verified | Workflows [12](../05-workflows/12-table-05-cross-channel-scenario.md) and [09](../05-workflows/09-offline-and-resync.md) pass E2E/offline suites |
@@ -160,3 +160,9 @@ gantt
 | [Open Q-406] | How long must the pilot run without S1/S2 incidents before R1 counts as complete and R2 rollout to more clients can begin? (Proposal: 4 consecutive trading weeks.) |
 | [Open Q-407] | What team size and composition are actually available? The timeline in §5 depends on it. |
 | [Assumption R-404] | The pilot client's hardware (printers, tablets, network) is procured and installed before Phase 5; procurement lead time could delay go-live. |
+
+## Change history
+
+| Version | Date | Change | Ref |
+|---|---|---|---|
+| v1.3 | 2026-12-21 | CR-C51 FR-IAM-009 (owner and org-admin MFA) moved from R2 to R1 | CR-007 / APR-009 |

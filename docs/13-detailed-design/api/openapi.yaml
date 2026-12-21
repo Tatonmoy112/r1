@@ -79,6 +79,11 @@ components:
       in: cookie
       name: __Host-guest
       description: Short-lived dining-session guest token for QR ordering, set as an HttpOnly cookie when the signed table token from the QR is exchanged; never in a URL after that (FR-QR-005 AC-3, BR-QR-003).
+    guestTable:
+      type: apiKey
+      in: cookie
+      name: __Host-guest-table
+      description: Table-scoped guest cookie set by ord_startGuestSession on every valid table-token exchange, also when no dining session exists yet. It carries tenant, branch and table only and allows nothing but a CALL_WAITER request before a session opens (CR-C32, FR-QR-004 AC-1). HttpOnly, same lifetime rules as the guest token.
     platformSession:
       type: apiKey
       in: cookie
@@ -105,6 +110,14 @@ paths:
     $ref: ./paths/iam.yaml#/~1api~1v1~1auth~1login
   /api/v1/auth/logout:
     $ref: ./paths/iam.yaml#/~1api~1v1~1auth~1logout
+  /api/v1/auth/mfa:verify:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1auth~1mfa:verify
+  /api/v1/auth/mfa/recovery-codes:regenerate:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1auth~1mfa~1recovery-codes:regenerate
+  /api/v1/auth/mfa/totp:confirm:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1auth~1mfa~1totp:confirm
+  /api/v1/auth/mfa/totp:start:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1auth~1mfa~1totp:start
   /api/v1/auth/password-resets:
     $ref: ./paths/iam.yaml#/~1api~1v1~1auth~1password-resets
   /api/v1/auth/password-resets:complete:
@@ -165,6 +178,8 @@ paths:
     $ref: ./paths/org.yaml#/~1api~1v1~1brands~1{brandId}
   /api/v1/brands/{brandId}:archive:
     $ref: ./paths/org.yaml#/~1api~1v1~1brands~1{brandId}:archive
+  /api/v1/brands/{brandId}/assets:
+    $ref: ./paths/org.yaml#/~1api~1v1~1brands~1{brandId}~1assets
   /api/v1/brands/{brandId}/theme:
     $ref: ./paths/org.yaml#/~1api~1v1~1brands~1{brandId}~1theme
   /api/v1/business-days:
@@ -261,6 +276,10 @@ paths:
     $ref: ./paths/bil.yaml#/~1api~1v1~1checks~1{checkId}:split
   /api/v1/checks/{checkId}:void:
     $ref: ./paths/bil.yaml#/~1api~1v1~1checks~1{checkId}:void
+  /api/v1/checks/{checkId}:waiveServiceCharge:
+    $ref: ./paths/bil.yaml#/~1api~1v1~1checks~1{checkId}:waiveServiceCharge
+  /api/v1/checks/{checkId}:writeOff:
+    $ref: ./paths/bil.yaml#/~1api~1v1~1checks~1{checkId}:writeOff
   /api/v1/checks/{checkId}/buyer:
     $ref: ./paths/bil.yaml#/~1api~1v1~1checks~1{checkId}~1buyer
   /api/v1/checks/{checkId}/discounts:
@@ -395,6 +414,8 @@ paths:
     $ref: ./paths/aud.yaml#/~1api~1v1~1discount-reasons~1{reasonCodeId}:archive
   /api/v1/document-templates:
     $ref: ./paths/cfg.yaml#/~1api~1v1~1document-templates
+  /api/v1/document-templates:preview:
+    $ref: ./paths/cfg.yaml#/~1api~1v1~1document-templates:preview
   /api/v1/document-templates/{templateId}:
     $ref: ./paths/cfg.yaml#/~1api~1v1~1document-templates~1{templateId}
   /api/v1/document-templates/{templateId}:archive:
@@ -613,6 +634,16 @@ paths:
     $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1tenants~1{tenantId}~1subscription:cancel
   /api/v1/platform/tenants/{tenantId}/support-access-grants:
     $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1tenants~1{tenantId}~1support-access-grants
+  /api/v1/platform/users:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1users
+  /api/v1/platform/users/{platformUserId}:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1users~1{platformUserId}
+  /api/v1/platform/users/{platformUserId}:deactivate:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1users~1{platformUserId}:deactivate
+  /api/v1/platform/users/{platformUserId}:resetMfa:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1users~1{platformUserId}:resetMfa
+  /api/v1/platform/users/{platformUserId}:revokeSessions:
+    $ref: ./paths/plt.yaml#/~1api~1v1~1platform~1users~1{platformUserId}:revokeSessions
   /api/v1/pricing:quote:
     $ref: ./paths/prc.yaml#/~1api~1v1~1pricing:quote
   /api/v1/pricing/branches/{branchId}/tax-profiles:
@@ -847,6 +878,8 @@ paths:
     $ref: ./paths/iam.yaml#/~1api~1v1~1users~1{userId}~1branches
   /api/v1/users/{userId}/invitations:
     $ref: ./paths/iam.yaml#/~1api~1v1~1users~1{userId}~1invitations
+  /api/v1/users/{userId}/mfa:reset:
+    $ref: ./paths/iam.yaml#/~1api~1v1~1users~1{userId}~1mfa:reset
   /api/v1/users/{userId}/pin:reset:
     $ref: ./paths/iam.yaml#/~1api~1v1~1users~1{userId}~1pin:reset
   /api/v1/users/{userId}/role-assignments:

@@ -14,6 +14,7 @@ x-error-codes:
   - { code: LEASE_BUSINESS_DAY_NOT_OPEN, http: 409, meaning: "Order-number leases are allocated only for an open business day of the branch", fr: [FR-SYN-006] }
   - { code: LEASE_RANGE_UNAVAILABLE, http: 409, meaning: "No free order-number block of the requested size remains for this branch and business day", fr: [FR-SYN-006, FR-ORD-016] }
   - { code: LEASE_NOT_WITHIN_PARENT, http: 422, meaning: "A sub-lease must lie inside the holder agent's active parent lease", fr: [FR-SYN-006, BR-SYN-009] }
+  - { code: LEASE_LIMIT_REACHED, http: 429, meaning: "The device already holds 3 outstanding leases for this series (NFR-SEC-006, CR-007)", fr: [FR-SYN-006] }
   - { code: LEASE_NOT_ACTIVE, http: 409, meaning: "The lease is already EXHAUSTED or RELEASED", fr: [FR-SYN-006] }
   - { code: SYNC_OFFLINE_EXTENSION_INVALID, http: 422, meaning: "An offline extension must move the deadline forward by at most 24 hours from the previous deadline", fr: [FR-SYN-007, BR-SYN-011] }
   - { code: CONFLICT_ALREADY_RESOLVED, http: 409, meaning: "The conflict case is already RESOLVED", fr: [FR-SYN-009] }

@@ -8,10 +8,10 @@ Risks and assumptions raised while preparing the baseline. **Score = Likelihood 
 
 | Band | Count |
 |---|---|
-| 🔴 High (6–9) | 18 |
-| 🟠 Medium (3–4) | 31 |
+| 🔴 High (6–9) | 21 |
+| 🟠 Medium (3–4) | 36 |
 | 🟢 Low (1–2) | 13 |
-| **Total** | 62 |
+| **Total** | 70 |
 
 ## Risk themes
 
@@ -45,8 +45,11 @@ Risks and assumptions raised while preparing the baseline. **Score = Likelihood 
 | R-361 | Assumption: PDPO 18-month transition ends ~May 2027 near R1 pilot | M | H | 6 | 🔴 High | early legal review Q-351 | Legal | Hosting, latency & data residency | Fork D2 (tech stack + ADRs) | Open |
 | R-402 | Pilot client UAT availability insufficient | M | H | 6 | 🔴 High | book UAT early; scripted from workflows | PO | — | Fork E | Open |
 | R-404 | Pilot hardware procurement/install delays go-live | M | H | 6 | 🔴 High | shortlist Phase 2; order early | PO + DevOps | — | Fork E | Open |
-| R-405 | T-shirt estimates wrong before data model/API | H | M | 6 | 🔴 High | re-estimate after detailed design | Tech lead | Estimates & timeline | Fork E | Open |
+| R-405 | T-shirt estimates wrong before data model/API | H | M | 6 | 🔴 High | re-estimate after detailed design | Tech lead | Estimates & timeline | Fork E | Closed — re-estimated in D-12 (APR-009) |
 | R-500 | G-TAX sign-off late or contradicts the default tax answers (rate, service-charge base, Mushak template, numbering) | M | H | 6 | 🔴 High | defaults are effective-dated configuration; book VAT consultant in pilot discovery weeks 1–2; golden fixtures rerun on change | PO + Tax advisor | Bangladesh tax/fiscal rules | Stage 3 decisions (main thread, CR-001) | Open |
+| R-507 | Any host on the branch LAN can send raw ESC/POS commands to printers, including a cash-drawer kick (THR-KIT-01) | M | H | 6 | 🔴 High | guest Wi-Fi isolated from printers, drawer and agent as a G-SITE condition (CR-C49); drawer-open audit vs sales | Tech lead + pilot client | — | Wave C threat model (D-11, APR-009) | Open |
+| R-508 | Cached PIN verifiers on a stolen device guessed offline; cracked manager PIN reused on another device (THR-DEV-05) | M | H | 6 | 🔴 High | remote revoke; forced PIN reset for users cached on a revoked device; manager PIN ≥ 6 digits (CR-C48); device disk encryption | Tech lead | — | Wave C threat model (D-11, APR-009) | Open |
+| R-511 | Owner accounts without MFA (THR-AUTH-01, THR-ADM-01) | M | H | 6 | 🔴 High | owner MFA brought into R1 (CR-C51, FR-IAM-009) | Tech lead | — | Wave C threat model (D-11, APR-009) | Mitigated — owner and org-admin MFA in R1 (CR-007) |
 | R-002 | Payment gateway merchant onboarding/certification lead times delay R2 | M | M | 4 | 🟠 Medium | Start merchant onboarding during R1; manual MFS in R1 | PO | — | Main thread | Open |
 | R-101 | Assumed casual-dining profile differs from pilot | M | M | 4 | 🟠 Medium | Q-103 discovery | BA | Pilot validation of assumptions | Fork A (analysis, business domain, UI/UX) | Open |
 | R-103 | Assumed pain points/practices | M | M | 4 | 🟠 Medium | Q-109 interviews | BA | Pilot validation of assumptions | Fork A (analysis, business domain, UI/UX) | Open |
@@ -75,9 +78,14 @@ Risks and assumptions raised while preparing the baseline. **Score = Likelihood 
 | R-504 | Pilot router blocks public DNS answers pointing to private IPs (DNS-rebinding protection) | M | M | 4 | 🟠 Medium | site survey check (G-SITE); router DNS exception or local DNS override; documented in install checklist | Tech lead | Branch LAN & browser constraints | Stage 3 decisions (main thread, CR-001) | Open |
 | R-505 | Chrome Local Network Access permission denied or reset on a device | M | M | 4 | 🟠 Medium | grant during pairing; health check shows LNA state; managed-device policy where available | Tech lead | Branch LAN & browser constraints | Stage 3 decisions (main thread, CR-001) | Open |
 | R-506 | Real pilot profile differs from the reference profile (size, devices, payment mix) | M | M | 4 | 🟠 Medium | pilot discovery (Q-109) replaces the profile via change control before Phase 2 capacity and hardware sign-off | PO | Pilot validation of assumptions | Stage 3 decisions (main thread, CR-001) | Open |
+| R-509 | Volumetric flood of the public QR pages (THR-QR-12) | M | M | 4 | 🟠 Medium | CDN/WAF rate rules; static menu caching; depends on the hosting provider | DevOps | — | Wave C threat model (D-11, APR-009) | Open |
+| R-513 | Card approval codes keyed in from a non-integrated terminal are wrong or fabricated (THR-PAY-02) | M | M | 4 | 🟠 Medium | day-close reconciliation against terminal settlement; integrated terminals in R2 (Q-318) | PO | — | Wave C threat model (D-11, APR-009) | Open |
 | R-250 | Gapless invoice numbering vs offline issuance | L | H | 3 | 🟠 Medium | provisional/edge-allocated ranges validated with NBR (Q-267). **2026-12-21:** Decided: per-register invoice series (Q-116); confirmation at G-TAX; fallback R-502 | Tech lead + Tax advisor | Bangladesh tax/fiscal rules | Fork C (domain + workflows) | Open |
 | R-353 | RLS misconfig / pooled connection leak → cross-tenant exposure | L | H | 3 | 🟠 Medium | SET LOCAL; non-bypass role; isolation tests; pen test | Security | — | Fork D2 (tech stack + ADRs) | Open |
 | R-501 | G-LEGAL requires BD-local storage for some personal-data class | L | H | 3 | 🟠 Medium | data-classification tags (NFR-PRIV-003); ADR-015 option D kept ready; IaC | PO + Legal | Hosting, latency & data residency | Stage 3 decisions (main thread, CR-001) | Open |
+| R-510 | Physical takeover of the edge-agent box (THR-SYN-06) | L | H | 3 | 🟠 Medium | LUKS2 + TPM disk encryption (APR-009); sealed enclosure; revoke and swap runbook | DevOps | — | Wave C threat model (D-11, APR-009) | Open |
+| R-512 | Platform support account takeover or over-broad support grants (THR-SUP-01, THR-SUP-02) | L | H | 3 | 🟠 Medium | platform MFA (CR-003); step-up MFA to enter a grant (CR-C50); grants visible to the tenant in audit | Tech lead | — | Wave C threat model (D-11, APR-009) | Open |
+| R-514 | Region loss loses the last minutes of cloud data (RPO ≤ 5 min needs cross-region copy) | L | H | 3 | 🟠 Medium | cross-region automated-backup replication approved at APR-009 (CR-C47); region-failover runbook | DevOps | — | Wave C threat model (D-11, APR-009) | Mitigated — cross-region backup replication approved (APR-009) |
 | R-100 | Outfit font may not load (next/font var not wired in globals.css) | M | L | 2 | 🟢 Low | verify in browser; use var(--font-outfit) | Frontend lead | — | Fork A (analysis, business domain, UI/UX) | Open |
 | R-252 | Seats rarely assigned → weak split-by-seat | M | L | 2 | 🟢 Low | equal-share/manual assign for unseated items | UX lead | — | Fork C (domain + workflows) | Open |
 | R-301 | Telemetry PII retention | L | M | 2 | 🟢 Low | scrubbing; 30–90 day retention | Tech lead | — | Fork D1 (architecture) | Open |

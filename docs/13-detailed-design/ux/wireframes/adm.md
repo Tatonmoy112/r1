@@ -23,13 +23,13 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 
 ---
 
-## SCR-ADM-001 — Sign-in, password reset
+## SCR-ADM-001 — Sign-in, MFA, password reset
 
 | | |
 |---|---|
 | App · density | admin (back office) · admin |
 | Roles · permissions | All tenant staff with an admin login · `public` (sign-in, reset, invitation), `authenticated` (session, change password) |
-| FRs | FR-IAM-001, FR-IAM-007, FR-IAM-008, FR-IAM-013 |
+| FRs | FR-IAM-001, FR-IAM-007, FR-IAM-008, FR-IAM-009, FR-IAM-013 |
 | Edge cases | EC-025, EC-067, EC-070 |
 | Entry | Direct URL; redirect when the session has expired; invitation or reset link from SMS or email |
 | Exits | SCR-ADM-002 (OWNER, BRANCH_MANAGER) or the first permitted page; reset flow; invitation flow |
@@ -48,6 +48,13 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 │  Reset: Phone/email [_____] [Send code] → Code [____]        │[7]
 │         New password [______] Confirm [______] [Save]        │
 │  Invitation: Set password [______] Set PIN [____] [Activate] │[8]
+│  Privacy notice (BN | EN) · Terms                            │[9]
+│ ─ MFA step (OWNER, ORG_ADMIN) ─────────────────────────────  │
+│  Code from your authenticator app [______] [Verify]          │[10]
+│  Use a recovery code instead                                 │
+│ ─ MFA set-up (first sign-in) ──────────────────────────────  │
+│  [QR code]  key: ABCD EFGH …   Code [______] [Confirm]       │[11]
+│  Recovery codes: 10 × xxxx-xxxx [Download] [I saved them]    │[12]
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -60,7 +67,11 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 | 5 | Forgot password | Opens the reset steps (7) | UI-only |
 | 6 | Error line | The same generic text for every failure; locked: "Try again in 15 minutes" (AUTH_ACCOUNT_LOCKED, FR-IAM-007 AC-3) | UI-only |
 | 7 | Reset steps | Request a code by SMS or email; complete with a new password. Common passwords are rejected (PASSWORD_TOO_WEAK); completing a reset ends all sessions (FR-IAM-007 AC-2) | `iam_requestPasswordReset`, `iam_completePasswordReset` |
-| 8 | Invitation | New staff set a password (admin users) and a PIN for devices | `iam_acceptInvitation`, `iam_setOwnPin` |
+| 8 | Invitation | New staff set a password (admin users) and a PIN for devices. An approver role (manager, owner) needs a PIN of at least 6 digits (PIN_TOO_SHORT_FOR_APPROVER, BR-IAM-019) | `iam_acceptInvitation`, `iam_setOwnPin` |
+| 9 | Privacy notice | Link to the privacy notice in Bangla and English on the invitation page, where staff data is collected (NFR-PRIV-001, CR-C40). Wording [Pending G-LEGAL] | UI-only |
+| 10 | MFA step | Shown when sign-in returns an MFA challenge (OWNER, ORG_ADMIN; FR-IAM-009 AC-1). Accepts a 6-digit TOTP code or one recovery code. The challenge lasts 5 minutes; after 5 wrong codes it ends (MFA_CHALLENGE_EXPIRED) and the account lockout counts the failures (FR-IAM-009 AC-5). A used recovery code can't be used again (AC-3) | `iam_verifyLoginMfa` |
+| 11 | MFA set-up | An OWNER or ORG_ADMIN without a factor gets an enrolment-only session: every other call answers MFA_ENROLMENT_REQUIRED (FR-IAM-009 AC-2). Shows the QR code and the text key; the first valid code confirms the factor | `iam_startMfaEnrolment`, `iam_confirmMfaEnrolment` |
+| 12 | Recovery codes | 10 single-use codes, shown once after set-up; the user must tick "I saved them". Regenerating them (in the profile menu) voids the old set (FR-IAM-009 AC-3) | `iam_regenerateMfaRecoveryCodes` |
 
 | State | Behaviour |
 |---|---|
@@ -75,6 +86,7 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 - The reset request always answers "If the account exists, a code was sent", so it never shows whether an account exists.
 - Bangla labels are about 30 % longer: the card is 420 px wide with labels above the fields.
 - `autocomplete="username"` and `"current-password"`; the error is announced with `aria-live="assertive"`.
+- MFA (CR-007): the code field uses `autocomplete="one-time-code"` and `inputmode="numeric"`. No SMS option in R1 (Q-171 → R2). A user who lost the authenticator and the recovery codes asks the OWNER to reset MFA (SCR-ADM-010); a sole OWNER is recovered through the platform emergency path (FR-PLT-011).
 
 ---
 
@@ -161,7 +173,7 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 | # | Element | Behaviour | Contract |
 |---|---|---|---|
 | 1 | New brand | Name EN/BN and code; a duplicate code returns BRAND_CODE_TAKEN | `org_createBrand` · `org.brand.changed` |
-| 2 | Profile | Bilingual name; logo upload (PNG/SVG, ≤ 1 MB) | `org_listBrands`, `org_getBrand`, `org_updateBrand` |
+| 2 | Profile | Bilingual name; logo upload (PNG, SVG or WebP, ≤ 1 MB; BRAND_ASSET_INVALID otherwise) | `org_listBrands`, `org_getBrand`, `org_updateBrand`, `org_uploadBrandAsset` |
 | 3 | Theme | Primary and accent colours; the theme belongs to the brand (CR-C15) | `org_setBrandTheme` |
 | 4 | Contrast guard | Computed live. Below 4.5:1 the save is refused with CONTRAST_TOO_LOW and a suggested darker shade (FR-CFG-011 AC-2) | `org_setBrandTheme` |
 | 5 | Preview | Storefront button, badge and receipt header with the chosen colours | UI-only |
@@ -177,7 +189,7 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 
 **Notes**
 - Status and danger colours can't be themed (design-system §3).
-- **Design gap:** the contract has no brand-logo upload operation (only product images). Proposed: a brand-asset upload operation in the org context, or a shared media upload. Until then the logo field takes a URL from the asset store.
+- The logo is uploaded as a file (`org_uploadBrandAsset`, CR-005); the returned URL is saved on the brand. SVG files are sanitised.
 - The colour inputs have a text field (hex) for keyboard users, not only a colour picker.
 
 ---
@@ -489,8 +501,8 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 | | |
 |---|---|
 | App · density | admin (back office) · admin |
-| Roles · permissions | ORG_ADMIN, HR_MANAGER, OWNER, BRANCH_MANAGER (own branch) · `iam.user.manage`, `iam.user.reset_pin`, `iam.session.revoke` |
-| FRs | FR-IAM-013, FR-IAM-002, FR-IAM-008, FR-PLT-006 |
+| Roles · permissions | ORG_ADMIN, HR_MANAGER, OWNER, BRANCH_MANAGER (own branch) · `iam.user.manage`, `iam.user.reset_pin`, `iam.session.revoke`, `iam.user.reset_mfa` (OWNER) |
+| FRs | FR-IAM-013, FR-IAM-002, FR-IAM-008, FR-IAM-009, FR-PLT-006 |
 | Edge cases | EC-069, EC-070 |
 | Entry | Sidebar Staff & roles → Staff |
 | Exits | SCR-ADM-011 (role assignment) |
@@ -517,7 +529,7 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 | 2 | Staff list | Filters by branch, role, status | `iam_listUsers` · `iam.user.changed`, `iam.user.deactivated` |
 | 3 | PIN lockout | A user locked on a device after 5 wrong PINs shows LOCKED with the device (EC-069) | `iam_getUser` · `iam.device_pin.locked_out` |
 | 4 | Profile drawer | Edit profile and branch assignment. "Admin login" off = device PIN only (FR-IAM-013 AC-1). Duplicate phone or email: USER_LOGIN_TAKEN | `iam_getUser`, `iam_updateUser`, `iam_setUserBranches` |
-| 5 | Actions | Invitation by SMS or email; Reset PIN (the user sets a new one at next device sign-in); sign out all sessions; deactivate (ends sessions at once, history keeps the name, FR-IAM-013 AC-2). The owner can't be deactivated (USER_OWNER_PROTECTED) | `iam_sendInvitation`, `iam_resetPin`, `iam_listUserSessions`, `iam_revokeUserSessions`, `iam_deactivateUser`, `iam_reactivateUser` · `iam.user.pin_changed`, `iam.session.revoked` |
+| 5 | Actions | Invitation by SMS or email; Reset PIN (the user sets a new one at next device sign-in); sign out all sessions; Reset MFA for an OWNER or ORG_ADMIN who lost the authenticator (OWNER only, needs a reason; the user sets up MFA again at next sign-in; not for yourself, MFA_SELF_RESET_NOT_ALLOWED; FR-IAM-009 AC-4); deactivate (ends sessions at once, history keeps the name, FR-IAM-013 AC-2). The owner can't be deactivated (USER_OWNER_PROTECTED) | `iam_sendInvitation`, `iam_resetPin`, `iam_resetUserMfa`, `iam_listUserSessions`, `iam_revokeUserSessions`, `iam_deactivateUser`, `iam_reactivateUser` · `iam.user.pin_changed`, `iam.session.revoked` |
 
 | State | Behaviour |
 |---|---|
@@ -771,7 +783,7 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 | # | Element | Behaviour | Contract |
 |---|---|---|---|
 | 1 | Current version | Latest published version per brand and branch | `cat_listVersions`, `cat_getVersion` |
-| 2 | Changes | Draft versus published, grouped by type (see gap note) | `cat_validateCatalog` |
+| 2 | Changes | Draft versus published, grouped by type, from the `changes` list of the validation result (added, changed with field names, removed; branches reached) | `cat_validateCatalog` |
 | 3 | Validation | Every error is listed with a fix link; publishing with errors publishes nothing (FR-CAT-012 AC-2, CATALOG_PUBLISH_VALIDATION_FAILED); routing to an unmonitored station is a warning (EC-041) | `cat_validateCatalog` |
 | 4 | Publish | Branch selection and optional schedule; one publication at a time (CATALOG_PUBLISH_IN_PROGRESS); a scheduled one can be cancelled. Also publishes the pricing snapshot (FR-PRC-012) | `cat_publishCatalog`, `cat_listPublications`, `cat_getPublication`, `cat_cancelPublication` · `catalog.version.published`, `catalog.publication.failed`, `pricing.snapshot.published` |
 | 5 | History and rollback | Rollback creates a new version with the old content (FR-CAT-012 AC-4) | `cat_rollbackCatalog` |
@@ -787,7 +799,7 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 | In progress | Progress per branch; the page can be left and the result arrives as a notification |
 
 **Notes**
-- **Design gap (CR candidate):** the contract has no explicit draft-versus-published diff. The diff could come from `cat_validateCatalog` (add a `changes` list to its response) or from a separate diff operation.
+- The diff is the `changes` list on the `cat_validateCatalog` result (CR-005); an empty list means nothing to publish.
 - Price changes take effect at publish; open carts keep their snapshot price (EC-012).
 - The Publish button repeats the version number and branch count: "Publish v15 to 2 branches".
 
@@ -1039,8 +1051,8 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 |---|---|---|---|
 | 1 | Branch | Templates per branch | `cfg_listDocumentTemplates` |
 | 2 | Kind | The 8 kinds (CR-C15 adds CREDIT_NOTE and TEST) | `cfg_listDocumentTemplates` |
-| 3 | Fields and preview | Toggle fields, footer EN/BN, language, paper width; legal fields on the VAT invoice can't be removed (TEMPLATE_FIELD_LOCKED, FR-CFG-009 AC-2) | `cfg_createDocumentTemplate`, `cfg_updateDocumentTemplate`, `cfg_archiveDocumentTemplate` · `config.document_template.changed` |
-| 4 | Test print | Prints the template with sample data on a chosen printer | `intg_testPrint` |
+| 3 | Fields and preview | Toggle fields, footer EN/BN, language, paper width; legal fields on the VAT invoice can't be removed (TEMPLATE_FIELD_LOCKED, FR-CFG-009 AC-2). The preview is rendered by the server from the unsaved state, as the agent would print it | `cfg_createDocumentTemplate`, `cfg_updateDocumentTemplate`, `cfg_archiveDocumentTemplate`, `cfg_previewDocumentTemplate` · `config.document_template.changed` |
+| 4 | Test print | Prints this template (`templateId`) with sample data on a chosen printer; a paper-width mismatch shows TEMPLATE_PAPER_MISMATCH | `intg_testPrint` |
 
 | State | Behaviour |
 |---|---|
@@ -1051,7 +1063,7 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 | No permission | Hidden without `config.template.manage` |
 
 **Notes**
-- The preview is rendered in the browser from sample data; the printed result may differ for printers that need bitmap Bangla (R-106). The test print is the real check.
+- The preview comes from `cfg_previewDocumentTemplate` (CR-005) with the agent's renderer, Bangla as bitmap (R-106); the test print on paper is still the real check.
 - Long Bangla item names wrap to the next line with the price kept right-aligned (EC-071).
 - Invoice numbering format and sub-series suffix follow CR-C10 (pending G-TAX).
 
@@ -1559,8 +1571,8 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 
 | # | Element | Behaviour | Contract |
 |---|---|---|---|
-| 1 | Plan | Plan, version, state and term | `plt_getEntitlements` · `platform.subscription.changed` |
-| 2 | Expiry notice | Trial or expiry warnings; grace period and restricted mode explained (FR-PLT-007, EC-064) | `plt_getEntitlements` |
+| 1 | Plan | Plan, version, state and term (`subscriptionStatus`, `subscriptionTerm`) | `plt_getEntitlements` · `platform.subscription.changed` |
+| 2 | Expiry notice | Trial or expiry warnings from `trialEndsAt` and `graceEndsAt`; grace period and restricted mode explained (FR-PLT-007, EC-064) | `plt_getEntitlements` |
 | 3 | Usage | Usage against limits with overrides and their end dates | `plt_getEntitlements` · `platform.entitlements.changed` |
 | 4 | Modules | Included modules and channels | `plt_getEntitlements` |
 

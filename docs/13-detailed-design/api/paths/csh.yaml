@@ -991,14 +991,15 @@
     operationId: csh_closeShift
     summary: Submit the closing count and close the shift
     description: |-
-      Records the closing count (by denomination or total, card-slip total), computes expected vs counted and the variance, applies the open-order policy (FR-CSH-006) and produces the Z report. Within the threshold the shift is CLOSED; above it, PENDING_APPROVAL (FR-CSH-005 AC-2). In LAN_ONLY the close is provisional and recomputed after sync (AC-4); blocked in DEVICE_ONLY.
+      Records the closing count (by denomination or total, card-slip total), computes expected vs counted and the variance, applies the open-order policy `cash.shift_close_open_orders_policy` (FR-CSH-006) and produces the Z report. Under TRANSFER the receiving cashier confirms on the same sheet with their PIN: the POS calls `iam_createApproval` (approver = the receiving shift's cashier, permission `cash.shift.close`, commandType `csh_closeShift`) and sends the token as `X-Approval-Token`; the hand-over is audited with both users (CR-C34). Within the threshold the shift is CLOSED; above it, PENDING_APPROVAL (FR-CSH-005 AC-2). In LAN_ONLY the close is provisional and recomputed after sync (AC-4); blocked in DEVICE_ONLY. The expected amount is always shown in R1; blind close is R2 (FR-CSH-010).
 
-      Context errors: `SHIFT_NOT_OPEN`, `SHIFT_OPEN_ORDERS`, `CASH_COUNT_TOTAL_MISMATCH` ([api-guide §4.2](../api-guide.md)).
+      Context errors: `SHIFT_NOT_OPEN`, `SHIFT_OPEN_ORDERS`, `SHIFT_HANDOVER_ACK_REQUIRED`, `CASH_COUNT_TOTAL_MISMATCH` ([api-guide §4.2](../api-guide.md)).
     x-fr-ids:
       - FR-CSH-005
       - FR-CSH-006
       - FR-CSH-007
       - FR-POS-012
+      - FR-IAM-006
     x-permission: cash.shift.close
     x-idempotent: true
     x-audited: false
@@ -1007,6 +1008,7 @@
       - $ref: ../components/csh.yaml#/components/parameters/ShiftId
       - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
       - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/ApprovalToken
       - $ref: ../components/common.yaml#/components/parameters/AppVersion
     requestBody:
       required: true

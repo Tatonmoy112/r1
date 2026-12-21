@@ -1,6 +1,6 @@
 # FR-TKW — Takeaway & Pickup
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [channel-fulfillment-matrix](../../03-business-domain/channel-fulfillment-matrix.md) · [FR-ORD](FR-ORD.md) · [FR-KIT](FR-KIT.md) · [FR-POS](FR-POS.md) · [03-pos-dine-in-and-takeaway](../../05-workflows/03-pos-dine-in-and-takeaway.md)
+> Status: Baseline v1.2 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [channel-fulfillment-matrix](../../03-business-domain/channel-fulfillment-matrix.md) · [FR-ORD](FR-ORD.md) · [FR-KIT](FR-KIT.md) · [FR-POS](FR-POS.md) · [03-pos-dine-in-and-takeaway](../../05-workflows/03-pos-dine-in-and-takeaway.md)
 
 ## 1. Scope
 
@@ -38,7 +38,7 @@
 - **Story:** As a CASHIER taking a phone order, I want to set a pickup time, so that the food is ready when the customer arrives.
 - **Details:** In R1, POS/PHONE can set a pickup time on the same business day, and kitchen fire time is computed per FR-KIT-008 (R2). Until then, scheduled orders show the promised time and staff fire them manually **[Proposed]**. Slot capacity limits apply to online orders (FR-ONL-007).
 - **Acceptance criteria:**
-  - AC-1: A pickup time in the past, or outside opening hours, is rejected.
+  - AC-1: A pickup time in the past, or outside opening hours, is rejected with `VALIDATION_FAILED` naming the field (CR-005).
   - AC-2: The promised time is shown on the queue and the KOT.
 - **Depends on:** FR-ORD-018, FR-KIT-008
 
@@ -118,3 +118,9 @@ Order (fulfillment_type, promised_time, token, packing_note, fulfillment status)
 
 ## 6. Open questions
 - **Q-203:** Should takeaway tokens reuse the order number or use a separate short token series (e.g. T-001 per day)? This affects receipt and display design.
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.2 | 2026-12-21 | CR-C26 pickup time → `VALIDATION_FAILED` | CR-005 / APR-008 |

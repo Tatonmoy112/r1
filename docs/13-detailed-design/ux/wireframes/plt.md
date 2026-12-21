@@ -358,9 +358,9 @@ The sidebar shows only the items the platform role allows (permissions come from
 
 | # | Element | Behaviour | Contract |
 |---|---|---|---|
-| 1 | Invite user | Email and platform role; the invitee sets a password and enrols MFA (CR-C04) | UI-only until the contract adds platform-user operations (gap, see notes) |
-| 2 | Users list | Name, email, platform role, MFA status, status | UI-only until the contract adds platform-user operations (gap, see notes) |
-| 3 | User drawer | Change role, reset MFA, sign out sessions, deactivate. You can't deactivate yourself or the last SUPER_ADMIN | UI-only until the contract adds platform-user operations (gap, see notes) |
+| 1 | Invite user | Email and platform role; the invitee sets a password and enrols MFA (CR-C04). A used email shows PLATFORM_USER_EMAIL_TAKEN | `plt_invitePlatformUser` |
+| 2 | Users list | Name, email, platform role, MFA status, status; filter by role and status | `plt_listPlatformUsers` |
+| 3 | User drawer | Change role, reset MFA, sign out sessions, deactivate; each needs a reason. You can't act on yourself (PLATFORM_USER_SELF_ACTION) or remove the last SUPER_ADMIN (PLATFORM_USER_LAST_SUPER_ADMIN) | `plt_updatePlatformUser`, `plt_resetPlatformUserMfa`, `plt_revokePlatformUserSessions`, `plt_deactivatePlatformUser` |
 | — | Own session | Signed-in platform user and sign-out | `plt_getSession`, `plt_logout` |
 
 | State | Behaviour |
@@ -372,7 +372,7 @@ The sidebar shows only the items the platform role allows (permissions come from
 | No permission | PLATFORM_SUPPORT and FINANCE: the sidebar item is hidden; the URL shows a 403 page |
 
 **Notes**
-- **Design gap (new CR candidate):** the D-03 contract has no platform-user management operations (list, invite, update role, reset MFA, deactivate, revoke sessions), although CR-C19 adds the `platform.user.manage` permission and `plt.platform_user` exists in the data model. Proposed: add list, invite, update-role, reset-MFA, deactivate and revoke-sessions operations for platform users (plt context) before build.
+- The platform-user operations were added by CR-005 (CR-C28); all need `platform.user.manage` and are audited. Reset MFA returns the user to INVITED with a new enrolment link.
 - Platform roles map to permissions in code (CR-C12). The role select shows a read-only list of what each role can do.
 - Deactivating a user ends their sessions at once (EC-070).
 

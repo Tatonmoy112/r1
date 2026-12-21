@@ -1,6 +1,6 @@
 # FR-AUD — Audit
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [security-architecture](../../07-architecture/security-architecture.md) · [FR-IAM](FR-IAM.md) · [FR-PLT](FR-PLT.md) · [ADR-009](../../11-adr/ADR-009-money-snapshots-append-only.md)
+> Status: Baseline v1.2 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [security-architecture](../../07-architecture/security-architecture.md) · [FR-IAM](FR-IAM.md) · [FR-PLT](FR-PLT.md) · [ADR-009](../../11-adr/ADR-009-money-snapshots-append-only.md)
 
 ## 1. Scope
 
@@ -78,7 +78,7 @@
   - Old entries move to cold storage, stay queryable on request, and are never deleted before retention ends.
 - **Acceptance criteria:**
   - AC-1: Given an entry older than the hot-storage window, then it is still retrievable through the archive request within 24 h.
-  - AC-2: Given retention end (from R3 at the earliest, after the G-TAX period is confirmed), then a deletion job removes entries and logs a summary (count, range), not the content. In R1 no deletion job exists.
+  - AC-2: In R1 no deletion job exists: audit and financial entries older than the retention period stay stored and retrievable, and the database role used by the application cannot delete them. *(R3, after the G-TAX period is confirmed: a deletion job removes entries past retention and logs a summary (count, range), not the content.)*
 - **Business rules:** BR-AUD-007
 - **Depends on:** NFR-AUD-001
 
@@ -124,3 +124,9 @@
 | ID | Question |
 |---|---|
 | Q-173 | **Answered 2026-12-21 (primary Q-118):** default ≥ 6 years, configurable upward; nothing deleted in R1; final period set at G-TAX before any purge feature exists. |
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.2 | 2026-12-21 | CR-C30 FR-AUD-005 AC-2 R1 wording, R3 part tagged | CR-005 / APR-008 |

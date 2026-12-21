@@ -50,7 +50,7 @@
  },
  "FR-PLT-011": {
   "tables": 4,
-  "operations": 10,
+  "operations": 11,
   "events": 4,
   "protocol": 0,
   "exception": false
@@ -71,7 +71,7 @@
  },
  "FR-ORG-001": {
   "tables": 1,
-  "operations": 7,
+  "operations": 8,
   "events": 1,
   "protocol": 0,
   "exception": false
@@ -176,22 +176,29 @@
  },
  "FR-IAM-006": {
   "tables": 1,
-  "operations": 1,
+  "operations": 5,
   "events": 1,
   "protocol": 0,
   "exception": false
  },
  "FR-IAM-007": {
-  "tables": 3,
-  "operations": 5,
+  "tables": 4,
+  "operations": 6,
   "events": 1,
   "protocol": 0,
   "exception": false
  },
  "FR-IAM-008": {
   "tables": 4,
-  "operations": 8,
+  "operations": 9,
   "events": 2,
+  "protocol": 0,
+  "exception": false
+ },
+ "FR-IAM-009": {
+  "tables": 5,
+  "operations": 6,
+  "events": 1,
   "protocol": 0,
   "exception": false
  },
@@ -204,7 +211,7 @@
  },
  "FR-IAM-012": {
   "tables": 4,
-  "operations": 5,
+  "operations": 11,
   "events": 0,
   "protocol": 0,
   "exception": false
@@ -274,7 +281,7 @@
  },
  "FR-CFG-009": {
   "tables": 2,
-  "operations": 5,
+  "operations": 7,
   "events": 1,
   "protocol": 0,
   "exception": false
@@ -288,7 +295,7 @@
  },
  "FR-CFG-011": {
   "tables": 0,
-  "operations": 1,
+  "operations": 2,
   "events": 1,
   "protocol": 0,
   "exception": false
@@ -399,9 +406,9 @@
   "exception": false
  },
  "FR-PRC-005": {
-  "tables": 2,
-  "operations": 5,
-  "events": 0,
+  "tables": 3,
+  "operations": 6,
+  "events": 1,
   "protocol": 0,
   "exception": false
  },
@@ -414,7 +421,7 @@
  },
  "FR-PRC-008": {
   "tables": 3,
-  "operations": 6,
+  "operations": 7,
   "events": 2,
   "protocol": 0,
   "exception": false
@@ -639,7 +646,7 @@
  "FR-DIN-004": {
   "tables": 3,
   "operations": 1,
-  "events": 1,
+  "events": 2,
   "protocol": 0,
   "exception": false
  },
@@ -659,8 +666,8 @@
  },
  "FR-DIN-007": {
   "tables": 3,
-  "operations": 3,
-  "events": 4,
+  "operations": 4,
+  "events": 5,
   "protocol": 0,
   "exception": false
  },
@@ -764,7 +771,7 @@
  },
  "FR-BIL-001": {
   "tables": 4,
-  "operations": 6,
+  "operations": 7,
   "events": 3,
   "protocol": 0,
   "exception": false
@@ -792,7 +799,7 @@
  },
  "FR-BIL-005": {
   "tables": 9,
-  "operations": 9,
+  "operations": 10,
   "events": 4,
   "protocol": 0,
   "exception": false
@@ -834,8 +841,8 @@
  },
  "FR-BIL-012": {
   "tables": 1,
-  "operations": 4,
-  "events": 2,
+  "operations": 5,
+  "events": 3,
   "protocol": 0,
   "exception": false
  },
@@ -869,8 +876,8 @@
  },
  "FR-PAY-005": {
   "tables": 1,
-  "operations": 2,
-  "events": 1,
+  "operations": 3,
+  "events": 2,
   "protocol": 0,
   "exception": false
  },
@@ -981,8 +988,8 @@
  },
  "FR-QR-004": {
   "tables": 2,
-  "operations": 2,
-  "events": 1,
+  "operations": 3,
+  "events": 2,
   "protocol": 0,
   "exception": false
  },
@@ -1128,7 +1135,7 @@
  },
  "FR-POS-011": {
   "tables": 1,
-  "operations": 0,
+  "operations": 2,
   "events": 0,
   "protocol": 0,
   "exception": false
@@ -1221,7 +1228,7 @@
   "tables": 0,
   "operations": 1,
   "events": 0,
-  "protocol": 0,
+  "protocol": 1,
   "exception": false
  },
  "FR-WTR-011": {
@@ -1332,7 +1339,7 @@
  "FR-RPT-005": {
   "tables": 4,
   "operations": 2,
-  "events": 6,
+  "events": 7,
   "protocol": 0,
   "exception": false
  },
@@ -1508,7 +1515,7 @@
   "tables": 4,
   "operations": 3,
   "events": 3,
-  "protocol": 2,
+  "protocol": 3,
   "exception": false
  },
  "FR-SYN-012": {

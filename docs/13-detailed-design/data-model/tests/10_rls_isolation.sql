@@ -28,7 +28,7 @@ begin
   if bad <> '' then raise exception 'T1 non-standard RLS policies:%', bad; end if;
 end $$;
 
--- T2  app_runtime can never bypass RLS; app_platform is the only BYPASSRLS application role.
+-- T2  app_runtime, app_readonly and app_migrator can never bypass RLS; app_platform is the only BYPASSRLS application role.
 do $$
 begin
   if exists (select 1 from pg_roles where rolname = 'app_runtime' and (rolbypassrls or rolsuper)) then
@@ -36,6 +36,10 @@ begin
   end if;
   if exists (select 1 from pg_roles where rolname = 'app_readonly' and (rolbypassrls or rolsuper)) then
     raise exception 'T2 app_readonly must not be superuser or BYPASSRLS';
+  end if;
+  if not exists (select 1 from pg_roles where rolname = 'app_migrator')
+     or exists (select 1 from pg_roles where rolname = 'app_migrator' and (rolbypassrls or rolsuper)) then
+    raise exception 'T2 app_migrator must exist and must not be superuser or BYPASSRLS (CR-007)';
   end if;
 end $$;
 

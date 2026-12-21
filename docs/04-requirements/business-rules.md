@@ -2,7 +2,7 @@
 
 > Status: Baseline v1.1 · Lifecycle stage: 2 — Document · **Generated** index of all business rules defined in the [functional requirement files](functional/) (do not edit by hand; edit the rule in its FR file and regenerate) · Related: [requirements catalog](README.md), [permissions-matrix](permissions-matrix.md)
 
-Business rules are owned by the FR file of their area; this index lets reviewers and testers see every rule in one place. **Total rules: 278.**
+Business rules are owned by the FR file of their area; this index lets reviewers and testers see every rule in one place. **Total rules: 281.**
 
 ## BR-AUD
 
@@ -155,11 +155,14 @@ Business rules are owned by the FR file of their area; this index lets reviewers
 | BR-IAM-010 | Approvals are single-use and bound to the command hash. | [Proposed] | FR-IAM-006 | [FR-IAM](functional/FR-IAM.md) |
 | BR-IAM-011 | Password: ≥10 chars, blocklist check, lockout after 5 failures. | [Proposed] | FR-IAM-007 | [FR-IAM](functional/FR-IAM.md) |
 | BR-IAM-012 | Deactivating a user revokes all their sessions. | [Proposed] | FR-IAM-008 | [FR-IAM](functional/FR-IAM.md) |
-| BR-IAM-013 | MFA mandatory for platform users from R1 (FR-IAM-012) and for tenant owners from R2 (FR-IAM-009). | [Confirmed CR-003] | FR-IAM-009, FR-IAM-012 | [FR-IAM](functional/FR-IAM.md) |
+| BR-IAM-013 | MFA (TOTP) mandatory from R1 for platform users (FR-IAM-012) and for tenant OWNER and ORG_ADMIN accounts (FR-IAM-009); other admin users may enrol. | [Confirmed CR-007] | FR-IAM-009, FR-IAM-012 | [FR-IAM](functional/FR-IAM.md) |
 | BR-IAM-014 | OTP: 6 digits, 5-minute validity, 3 attempts, send rate-limited. | [Proposed] | FR-IAM-010 | [FR-IAM](functional/FR-IAM.md) |
 | BR-IAM-015 | Guest identity is limited to the session/order; no account without opt-in. | [Proposed] | FR-IAM-011 | [FR-IAM](functional/FR-IAM.md) |
 | BR-IAM-016 | Platform and tenant identities are separate realms. | [Proposed] | FR-IAM-012 | [FR-IAM](functional/FR-IAM.md) |
 | BR-IAM-017 | Staff records are deactivated, never deleted, once referenced by transactions. | [Proposed] | FR-IAM-013 | [FR-IAM](functional/FR-IAM.md) |
+| BR-IAM-018 | Revoking a device forces a PIN reset for every user whose PIN verifier was cached on it; their old PIN is refused tenant-wide. | [Confirmed CR-007] | FR-IAM-002, FR-ORG-009 | [FR-IAM](functional/FR-IAM.md) |
+| BR-IAM-019 | A user who can approve sensitive actions (manager PIN) has a PIN of at least 6 digits. | [Confirmed CR-007] | FR-IAM-002, FR-IAM-006 | [FR-IAM](functional/FR-IAM.md) |
+| BR-IAM-020 | MFA recovery codes are single-use; nobody resets their own MFA; a reset ends all the user's sessions. | [Confirmed CR-007] | FR-IAM-009 | [FR-IAM](functional/FR-IAM.md) |
 
 ## BR-INT
 
@@ -360,7 +363,7 @@ Business rules are owned by the FR file of their area; this index lets reviewers
 | ID | Rule | Tag | Applies to | Defined in |
 |---|---|---|---|---|
 | BR-QR-001 | A table token alone grants only menu browsing; a revoked token version resolves to an "invalid code" page | [Proposed] | FR-QR-001 | [FR-QR](functional/FR-QR.md) |
-| BR-QR-002 | QR orders and service requests require a valid dining-session token for an OPEN session of that table | [Proposed] | FR-QR-004, 005, 010 | [FR-QR](functional/FR-QR.md) |
+| BR-QR-002 | QR orders and service requests require a valid dining-session token for an OPEN session of that table. Exception: before a session opens, a CALL_WAITER request needs only the table-token cookie (CR-005). A transfer revokes the old table's tokens; they then get `SESSION_NOT_OPEN` (CR-005) | [Proposed] | FR-QR-004, 005, 010; FR-DIN-004 | [FR-QR](functional/FR-QR.md) |
 | BR-QR-003 | Session tokens expire at session close or after idle timeout and are never placed in URLs after exchange | [Proposed] | FR-QR-005 | [FR-QR](functional/FR-QR.md) |
 | BR-QR-004 | Orders above the configured value/quantity cap require waiter approval regardless of auto-accept | [Proposed] | FR-QR-014 | [FR-QR](functional/FR-QR.md) |
 | BR-QR-005 | The first QR round of every dining session requires staff acceptance, regardless of the branch auto-accept setting | [Confirmed Q-213] | FR-QR-004, 008 | [FR-QR](functional/FR-QR.md) |

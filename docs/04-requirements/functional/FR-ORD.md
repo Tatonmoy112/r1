@@ -1,6 +1,6 @@
 # FR-ORD — Central Order Engine
 
-> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [bounded-contexts](../../06-domain-model/bounded-contexts.md) · [state-machines](../../06-domain-model/state-machines.md) · [FR-PRC](FR-PRC.md) · [FR-DIN](FR-DIN.md) · [FR-KIT](FR-KIT.md) · [FR-SYN](FR-SYN.md) · [ADR-008](../../11-adr/ADR-008-uuidv7-idempotency.md) · [ADR-009](../../11-adr/ADR-009-money-snapshots-append-only.md) · [ADR-010](../../11-adr/ADR-010-outbox-domain-events.md)
+> Status: Baseline v1.2 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [bounded-contexts](../../06-domain-model/bounded-contexts.md) · [state-machines](../../06-domain-model/state-machines.md) · [FR-PRC](FR-PRC.md) · [FR-DIN](FR-DIN.md) · [FR-KIT](FR-KIT.md) · [FR-SYN](FR-SYN.md) · [ADR-008](../../11-adr/ADR-008-uuidv7-idempotency.md) · [ADR-009](../../11-adr/ADR-009-money-snapshots-append-only.md) · [ADR-010](../../11-adr/ADR-010-outbox-domain-events.md)
 
 ## 1. Scope
 
@@ -202,7 +202,7 @@
 - **Acceptance criteria:**
   - AC-1: Given an ACCEPTED order with no fired items, when cancelled with a reason, then it becomes CANCELLED and an `OrderCancelled` event is published.
   - AC-2: Given an IN_PROGRESS order, when a CASHIER without override cancels it, then `APPROVAL_REQUIRED`.
-  - AC-3: Given a prepaid kiosk order (R2) in ACCEPTED, when cancelled, then a refund request is created automatically and linked.
+  - AC-3: Given a POS takeaway order paid at the counter and still ACCEPTED with no item fired, when cancelled, then a refund request is created automatically and linked. *(R2: the same for a prepaid kiosk or online order.)*
   - AC-4: Given a CLOSED order, when a cancel is attempted, then `INVALID_TRANSITION`.
 - **Business rules:** BR-ORD-017, BR-ORD-016
 - **Depends on:** FR-ORD-009, FR-PAY-010, FR-IAM-006
@@ -522,3 +522,4 @@
 | Version | Date | Change | CR / APR |
 |---|---|---|---|
 | v1.1 | 2026-12-21 | CR-C08 kitchen status derived (top-down rule); CR-C20 ACs aligned to the error catalog | CR-003 / APR-007 |
+| v1.2 | 2026-12-21 | CR-C30 FR-ORD-010 AC-3 R1 example | CR-005 / APR-008 |

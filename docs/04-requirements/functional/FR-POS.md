@@ -1,6 +1,6 @@
 # FR-POS — Cashier POS (Channel)
 
-> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-ORD](FR-ORD.md) · [FR-BIL](FR-BIL.md) · [FR-PAY](FR-PAY.md) · [FR-CSH](FR-CSH.md) · [FR-SYN](FR-SYN.md) · [03-pos-dine-in-and-takeaway](../../05-workflows/03-pos-dine-in-and-takeaway.md) · [09-offline-and-resync](../../05-workflows/09-offline-and-resync.md)
+> Status: Baseline v1.2 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-ORD](FR-ORD.md) · [FR-BIL](FR-BIL.md) · [FR-PAY](FR-PAY.md) · [FR-CSH](FR-CSH.md) · [FR-SYN](FR-SYN.md) · [03-pos-dine-in-and-takeaway](../../05-workflows/03-pos-dine-in-and-takeaway.md) · [09-offline-and-resync](../../05-workflows/09-offline-and-resync.md)
 
 ## 1. Scope
 
@@ -16,7 +16,7 @@
 ### FR-POS-001 — Fast order entry: category grid, search, favorites, barcode
 `Release: R1 · Priority: P0 · Status: [Proposed]`
 - **Story:** As a CASHIER, I want to add items in as few taps as possible, so that queues move fast.
-- **Details:** Category tabs and a product grid (image optional), type-ahead search (EN/BN names, SKU), a favorites page per branch/device, and barcode input via keyboard-wedge scanners (FR-INT-003). A modifier dialog opens only when the product has required groups. Quantity uses a keypad or repeat taps.
+- **Details:** Category tabs and a product grid (image optional), type-ahead search (EN/BN names, SKU), a favorites page (in R1 a device-local list kept on each POS; a shared per-branch list is a later option, CR-005), and barcode input via keyboard-wedge scanners (FR-INT-003). A modifier dialog opens only when the product has required groups. Quantity uses a keypad or repeat taps.
 - **Acceptance criteria:**
   - AC-1: A product without required modifiers is added in a single tap (NFR-USAB-001).
   - AC-2: The UI response to a tap is within NFR-PERF-004.
@@ -84,6 +84,7 @@
 - **Story:** As a CASHIER, I want to attach a customer by phone number, so that their history is kept and loyalty works later.
 - **Acceptance criteria:**
   - AC-1: Enter a BD mobile number (validated format **[Verify]**), then attach the existing profile or create a minimal one with consent capture (FR-CUS-008).
+- **Note (CR-005):** lookup and create are online-only in R1. Offline, the cashier types the name and phone, which are stored on the order and matched to a profile after sync.
 - **Depends on:** FR-CUS-001, FR-CUS-008
 
 ### FR-POS-009 — Keyboard shortcuts and touch-optimized layout
@@ -176,3 +177,4 @@ POS has no permissions of its own. It requires the role's ordering, billing, pay
 | Version | Date | Change | CR / APR |
 |---|---|---|---|
 | v1.1 | 2026-12-21 | CR-C25 accepted, pending G-TAX | CR-003 / APR-007 |
+| v1.2 | 2026-12-21 | CR-C35 favourites device-local; customer lookup online-only | CR-005 / APR-008 |

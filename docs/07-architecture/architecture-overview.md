@@ -1,6 +1,6 @@
 # Architecture Overview
 
-> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [bounded-contexts](../06-domain-model/bounded-contexts.md), [data-flow](data-flow.md), [multi-tenancy-and-config](multi-tenancy-and-config.md), [realtime](realtime.md), [offline-and-sync](offline-and-sync.md), [security-architecture](security-architecture.md), [integrations-and-hardware](integrations-and-hardware.md), [deployment-and-infrastructure](deployment-and-infrastructure.md), [tech-stack](../08-tech-stack/tech-stack.md), [ADR index](../11-adr/README.md)
+> Status: Baseline v1.2 · Lifecycle stage: 2 — Document · Related: [bounded-contexts](../06-domain-model/bounded-contexts.md), [data-flow](data-flow.md), [multi-tenancy-and-config](multi-tenancy-and-config.md), [realtime](realtime.md), [offline-and-sync](offline-and-sync.md), [security-architecture](security-architecture.md), [integrations-and-hardware](integrations-and-hardware.md), [deployment-and-infrastructure](deployment-and-infrastructure.md), [tech-stack](../08-tech-stack/tech-stack.md), [ADR index](../11-adr/README.md)
 
 Everything in this document is **[Proposed]** unless tagged otherwise. It becomes binding once the baseline is approved.
 
@@ -209,6 +209,7 @@ These codes are stable and part of every API version. Context-specific codes (e.
 | `IDEMPOTENCY_KEY_REQUIRED` | 400 | A mutating request arrived without an `Idempotency-Key` header |
 | `IDEMPOTENCY_KEY_REUSED` | 422 | The key was already used with a different request body |
 | `REQUEST_IN_PROGRESS` | 409 | The same key is still being processed; retry with the same key after `Retry-After` |
+| `DUPLICATE_ENTITY` | 409 | A request with a new idempotency key carries a client-generated ID that already exists (FR-ORD-002); the client fetches the existing entity |
 | `MODULE_NOT_ENABLED` | 403 | The tenant is entitled but the module/feature is not enabled at this level (configuration) |
 | `NOT_ENTITLED` | 403 | The tenant's plan does not include the module (FR-PLT-006). A numeric plan cap is the context code `LIMIT_REACHED` (403) |
 | `SESSION_CLOSED` | 410 | The dining session or staff session is closed; QR guests must rescan or call staff |
@@ -260,3 +261,4 @@ The last seven codes were added by CR-003 to match the API contract ([api-guide 
 | Version | Date | Change | CR / APR |
 |---|---|---|---|
 | v1.1 | 2026-12-21 | CR-C21 platform error codes extended; CR-C20 NOT_ENTITLED vs LIMIT_REACHED | CR-003 / APR-007 |
+| v1.2 | 2026-12-21 | CR-C26 `DUPLICATE_ENTITY` added to §7.1 | CR-005 / APR-008 |

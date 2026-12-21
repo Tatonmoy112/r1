@@ -1,6 +1,6 @@
 # Delivery Lifecycle
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [approval-log](approval-log.md), [change-control](change-control.md), [dor-dod](dor-dod.md), [test-strategy](../10-quality/test-strategy.md), [engineering-standards](engineering-standards.md), [roadmap-and-releases](roadmap-and-releases.md)
+> Status: Baseline v1.3 · Lifecycle stage: 2 — Document · Related: [approval-log](approval-log.md), [change-control](change-control.md), [dor-dod](dor-dod.md), [test-strategy](../10-quality/test-strategy.md), [engineering-standards](engineering-standards.md), [roadmap-and-releases](roadmap-and-releases.md)
 
 ## 1. The rule
 
@@ -145,8 +145,8 @@ Some stage 3 answers were taken by the product owner as **design-safe defaults**
 |---|---|---|---|---|
 | **G-TAX** | Bangladesh VAT consultant | Tax profile and rate, SD, service charge in the VAT base, calculation order, VAT-exclusive menu prices, Mushak 6.3/6.7 templates, per-register invoice series, one invoice per check, rounding line, EFD/SDC obligation for the pilot site, retention period | Q-007, Q-008, Q-112, Q-113, Q-114, Q-115, Q-116, Q-118, Q-155, Q-206, Q-251, Q-262 | APR-003 |
 | **G-LEGAL** | Legal counsel | PDPO 2025 applicability, cross-border hosting conditions, DPA template, privacy notice | Q-351 | APR-004 |
-| **G-SITE** | Tech lead + pilot client | Site survey: LAN/Wi-Fi layout, UPS, router DNS behaviour, devices and printers against the hardware matrix, edge agent appliance installed ([site-survey checklist](templates/site-survey-checklist.md)) | Q-003, Q-103, Q-180, Q-312, Q-353 | APR-005 |
-| **G-ACCT** | Accountant (during UAT) | Report metric definitions, day-close and carry-over treatment, Mushak 9.1-ready VAT summary | Q-221, Q-404 | APR-006 |
+| **G-SITE** | Tech lead + pilot client | Site survey: LAN/Wi-Fi layout, UPS, router DNS behaviour, devices and printers against the hardware matrix, edge agent appliance installed ([site-survey checklist](templates/site-survey-checklist.md)); **guest Wi-Fi cannot reach printers, the cash drawer or the edge agent** (NFR-SEC-007, CR-007) | Q-003, Q-103, Q-180, Q-312, Q-353 | APR-005 |
+| **G-ACCT** | Accountant (during UAT) | Report metric definitions, day-close and carry-over treatment, Mushak 9.1-ready VAT summary. **Pass rule [CR-007]:** the system reproduces one real pilot trading day's totals (sales, VAT, payments by method, cash) within ৳1 of the accountant's own figures | Q-221, Q-404 | APR-006 |
 
 ### Stage 10 — Maintain (§27)
 | Aspect | Content |
@@ -188,3 +188,9 @@ The stages are never skipped. They are compressed:
 | 2 Document | `docs/` baseline written (overview, analysis, business domain, requirements, workflows, domain model, architecture, stack, ADRs, UI/UX, quality, project management, templates); internal doc QA run | This folder; QA results reported at hand-over | ✅ Draft v0.1 complete at hand-over |
 | 3 Approve | PO asked for recommended answers to the 36 blocking R1 decisions and the 20 candidate requirements; answers and candidate decisions approved with the stage 3 plan and applied through CR-001; four go-live gates defined | [approval-log](approval-log.md) APR-002, [change-control](change-control.md) CR-001, [open-questions](open-questions.md) answer log | ✅ **Baseline v1.0 approved (2026-12-21)** |
 | 4–10 | Phase 2 (detailed design) may start: pilot discovery (Q-109) in weeks 1–2, then physical schema, OpenAPI and wireframes. Each R1 feature then runs the full loop. Go-live gates G-TAX/G-LEGAL/G-SITE/G-ACCT are prerequisites of stage 9 | — | ▶ Ready to start |
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.3 | 2026-12-21 | CR-C41 G-ACCT pass rule; CR-C49 LAN segmentation as a G-SITE condition | CR-007 / APR-009 |

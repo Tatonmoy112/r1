@@ -1,6 +1,6 @@
 # Permissions Matrix
 
-> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](README.md) · [FR-IAM](functional/FR-IAM.md) · [stakeholders-and-roles](../03-business-domain/stakeholders-and-roles.md) · [security-architecture](../07-architecture/security-architecture.md) · [ADR-012](../11-adr/ADR-012-authentication-devices-pin.md)
+> Status: Baseline v1.3 · Lifecycle stage: 2 — Document · Related: [catalog](README.md) · [FR-IAM](functional/FR-IAM.md) · [stakeholders-and-roles](../03-business-domain/stakeholders-and-roles.md) · [security-architecture](../07-architecture/security-architecture.md) · [ADR-012](../11-adr/ADR-012-authentication-devices-pin.md)
 
 ## 1. Principles [Proposed]
 
@@ -48,6 +48,7 @@ Legend: **Sens** = sensitive (audited with before/after) · **Reason** = reason 
 | `iam.role.manage` | Create and edit roles and permissions | Y | Y | N |
 | `iam.role.assign` | Assign roles and scopes to users | Y | Y | N |
 | `iam.session.revoke` | Revoke user or device sessions | Y | Y | N |
+| `iam.user.reset_mfa` | Reset another user's MFA (lost authenticator); never one's own (FR-IAM-009, CR-007) | Y | Y | N |
 | `iam.override.grant` | Act as an approver for overrides (implicit for holders of the target permission) | Y | — | — |
 
 ### 2.4 Configuration (CFG)
@@ -117,6 +118,7 @@ Legend: **Sens** = sensitive (audited with before/after) · **Reason** = reason 
 | `billing.check.split` / `billing.check.merge` | Split or merge checks | N | N | N |
 | `billing.check.merge_cross_session` | Merge checks across sessions | Y | Y | Y |
 | `billing.check.void` | Void a check (no payments) | Y | Y | Y |
+| `billing.check.write_off` | Write off the unpaid balance of a check (walk-out, EC-017; CR-005) | Y | Y | Y |
 | `billing.prebill.print` | Print pre-bill | N | N | N |
 | `billing.receipt.reprint` | Reprint receipt or invoice | Y | N | Y |
 | `billing.invoice.view` | View invoices and credit notes | N | N | N |
@@ -254,7 +256,7 @@ Group columns:
 | KITCHEN_MANAGER | — | stations | — | — | sold-out | — | — | — | ✓ | — | — | — | — | — | kitchen | — | — | — |
 | KITCHEN_STAFF / BARTENDER | — | — | — | — | sold-out (config) | — | — | — | ✓ (station) | — | — | — | — | — | — | — | — | — |
 | EXPO | — | — | — | — | — | — | — | — | ✓ + served | — | — | — | — | — | — | — | — | — |
-| PACKER | — | — | — | — | — | — | — | — | view | — | — | — | — | — | — | — | — | — |
+| PACKER | — | — | — | — | — | — | — | — | view + collect | — | — | — | — | — | — | — | — | — |
 | ACCOUNTANT | — | — | — | — | — | — | — | — | — | view | MFS verify | — | reports | — | ✓ incl. financial | view | — | — |
 | AUDITOR | — | view | view | view | view | view | — | view | — | view | view | view | view | — | ✓ | ✓ | view | view |
 | MARKETING_MANAGER | — | — | — | theme | promos (R2) | — | — | — | — | — | — | — | — | — | sales | — | — | — |
@@ -266,6 +268,7 @@ Notes:
   - ORG_ADMIN gets **no** `reports.export` and **no** `audit.log.export`, as the owning FRs say; exports stay with OWNER, ACCOUNTANT (reports) and AUDITOR (audit log).
   - The 16 permissions added by CR-003 are granted by the role templates as in the [seed](../13-detailed-design/data-model/seed.md#3-role-templates): `catalog.view` to every staff role; `pricing.view` to ORG_ADMIN, BRANCH_MANAGER, ACCOUNTANT, AUDITOR; `dining.floor.view` to BRANCH_MANAGER, SUPERVISOR, CASHIER, WAITER, HOST, AUDITOR; `dining.session.request_bill` to BRANCH_MANAGER, SUPERVISOR, CASHIER, WAITER; `fulfillment.pickup.view` to BRANCH_MANAGER, SUPERVISOR, CASHIER, EXPO, PACKER; `kitchen.print_queue.manage` to BRANCH_MANAGER, SUPERVISOR, CASHIER, KITCHEN_MANAGER; `billing.invoice_series.manage` to ORG_ADMIN, BRANCH_MANAGER; `billing.invoice_number.resolve` to BRANCH_MANAGER, ACCOUNTANT; `payments.refund.view` to ORG_ADMIN, BRANCH_MANAGER, SUPERVISOR, CASHIER, ACCOUNTANT, AUDITOR; `cash.business_day.open` and `cash.movement.correct` to BRANCH_MANAGER, SUPERVISOR; `customers.data_request.manage` to ORG_ADMIN. OWNER holds every tenant permission. `catalog.import`/`catalog.export` are R2.
   - **Platform roles map to permissions in code**, not in data (`plt.platform_user.platform_role`); §2.1 lists the permissions that code uses, including `platform.user.manage` and `platform.agent_release.manage`.
+- **CR-005 (CR-C28, CR-C35), decided 2026-12-21 with APR-008:** `billing.check.write_off` is added (OWNER, BRANCH_MANAGER; others need an approval). PACKER gets `fulfillment.pickup.collect` (KIT "view + collect"), as the seed already granted.
 - WAITER **PAY = config, default off** **[Confirmed Q-210]**: in R1 the waiter brings the bill folder to the cashier, who settles it. Waiters capture payments only if the tenant enables `payments.payment.capture` for waiters (FR-WTR-010).
 - WAITER discounts: **request only** (`pricing.discount.request`); a SUPERVISOR or BRANCH_MANAGER approves **[Confirmed Q-228]**.
 
@@ -305,6 +308,7 @@ Reason codes are always required for these actions (OSC-08). An OWNER may raise 
 - **Q-227 (+ Q-208, Q-211, Q-164) — Answered 2026-12-21:** pilot default limits as in §3.1.
 - **Q-228 — Answered 2026-12-21:** waiters request discounts only.
 - **Q-210 — Answered 2026-12-21:** waiter payment capture is config-off by default.
+- **CR-007 (CR-C51), decided 2026-12-21 with APR-009:** `iam.user.reset_mfa` is added; only OWNER holds it by default (OWNER holds every TENANT-realm R1 permission).
 - **Q-104 — Answered 2026-12-21:** owner/manager self-approval allowed by default, audited and flagged (SoD-1 exception).
 
 ## Change history
@@ -312,3 +316,5 @@ Reason codes are always required for these actions (OSC-08). An OWNER may raise 
 | Version | Date | Change | CR / APR |
 |---|---|---|---|
 | v1.1 | 2026-12-21 | CR-C12/C19 16 permissions added; catalog.publish and export grants decided | CR-003 / APR-007 |
+| v1.2 | 2026-12-21 | CR-C28 `billing.check.write_off`; CR-C35 PACKER collect | CR-005 / APR-008 |
+| v1.3 | 2026-12-21 | CR-C51 `iam.user.reset_mfa` | CR-007 / APR-009 |

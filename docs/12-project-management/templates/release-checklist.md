@@ -1,6 +1,6 @@
 # Template — Release Checklist
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [delivery-lifecycle](../delivery-lifecycle.md) (stage 9 Deploy), [dor-dod](../dor-dod.md), [deployment-and-infrastructure](../../07-architecture/deployment-and-infrastructure.md)
+> Status: Baseline v1.3 · Lifecycle stage: 2 — Document · Related: [delivery-lifecycle](../delivery-lifecycle.md) (stage 9 Deploy), [dor-dod](../dor-dod.md), [deployment-and-infrastructure](../../07-architecture/deployment-and-infrastructure.md)
 
 Release: `vX.Y.Z` · Scope: R? / hotfix · Date: YYYY-MM-DD · Release owner: role
 
@@ -12,6 +12,7 @@ Release: `vX.Y.Z` · Scope: R? / hotfix · Date: YYYY-MM-DD · Release owner: ro
 - [ ] Performance results meet NFR targets (report link)
 - [ ] Hardware lab certification for supported devices (printers, tablets, kiosk, edge-agent host)
 - [ ] Release approval recorded in the [approval-log](../approval-log.md) (APR-ID)
+- [ ] **R1 pilot only, if G-TAX / G-LEGAL confirm it is required [CR-007]:** registration or notification to NBR (VAT system in use, EFD/SDC status) and to the data-protection authority done; reference numbers recorded in the release record
 - [ ] **R1 pilot only:** go-live gates signed: G-TAX (APR-003), G-LEGAL (APR-004), G-SITE (APR-005, with a completed [site-survey checklist](site-survey-checklist.md)), G-ACCT (APR-006)
 
 ## B. Compatibility
@@ -41,3 +42,9 @@ Release: `vX.Y.Z` · Scope: R? / hotfix · Date: YYYY-MM-DD · Release owner: ro
 ## F. After release (enter stage 10 — Maintain)
 - [ ] Monitor for 24–72 h; incidents logged
 - [ ] Release retrospective; improvements logged as new Plan items
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.3 | 2026-12-21 | CR-C38 NBR and data-protection regulator notification step | CR-007 / APR-009 |

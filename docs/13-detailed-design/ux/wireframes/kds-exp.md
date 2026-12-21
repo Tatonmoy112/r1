@@ -196,7 +196,7 @@
 | No permission | [Served] is hidden without `kitchen.item.mark_served` |
 
 - The waiter is called automatically: the ready notification goes to the assigned waiter and escalates to the supervisor after `kitchen.ready_escalation_minutes` (FR-KIT-012).
-- **Design gap (W3-2):** the inventory lists "call waiter" on the expo board, but the contract has no manual page-waiter operation. R1 relies on the automatic ready notification and its escalation. Proposal: keep it automatic in R1 and record a CR candidate for a manual "re-page" (`ntf` command) if the pilot asks for it.
+- R1 has no manual re-page from the expo board (FR-KIT-012, CR-005): the automatic ready notification and its escalation call the waiter.
 
 ## SCR-EXP-002 — Packing view
 

@@ -6,9 +6,9 @@
     operationId: intg_testPrint
     summary: Print a test page (EN + BN) on a registered printer
     description: |-
-      Queues a TEST print job for the edge agent. The result updates org.printer lastTestPrintAt/lastTestPrintOk. Offline (LAN_ONLY) the POS sends it straight to the edge agent.
+      Queues a TEST print job for the edge agent. The result updates org.printer lastTestPrintAt/lastTestPrintOk. Offline (LAN_ONLY) the POS sends it straight to the edge agent. With `templateId` it prints that document template with sample data, which is the template test print of SCR-ADM-022 (FR-CFG-009, CR-C28).
 
-      Error codes: EDGE_AGENT_REQUIRED, PRINTER_INACTIVE.
+      Error codes: EDGE_AGENT_REQUIRED, PRINTER_INACTIVE, TEMPLATE_PAPER_MISMATCH.
 
       Emits: org.printer.changed.
     security:
@@ -16,6 +16,7 @@
       - deviceToken: []
     x-fr-ids:
       - FR-INT-001
+      - FR-CFG-009
       - FR-ORG-010
     x-permission: devices.printer.test
     x-idempotent: true

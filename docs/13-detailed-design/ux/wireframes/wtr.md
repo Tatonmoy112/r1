@@ -485,10 +485,10 @@
 | Loading | Button spinner |
 | Empty | Not applicable |
 | Error | The check was paid on another device: "Already paid by Nusrat" (EC-043) |
-| Offline | `pay_recordPayment` is `device`; offline methods are limited to `offline.allowed_payment_methods`; MFS needs a TrxID. Note: the waiter device has no invoice series of its own, so it settles only in ONLINE or LAN_ONLY (see Notes). |
+| Offline | `pay_recordPayment` is `device`; offline methods are limited to `offline.allowed_payment_methods`; MFS needs a TrxID. The waiter device has no invoice series of its own, so it settles only in ONLINE or LAN_ONLY; DEVICE_ONLY shows "Ask the cashier" (see Notes). |
 | No permission | Without `payments.payment.capture`, the screen is hidden and the server rejects the action (FR-WTR-010 AC-1) |
 
-- **Design gap (W3-1):** the invoice-number design gives series to POS registers only ([sync §5.2](../../sync/offline-sync-protocol.md#52-invoice-numbers-per-register-series-fr-syn-006-ac-46-br-bil-012-q-116--g-tax)). A waiter capture that completes a check needs a register to issue the invoice. Proposal: a waiter capture is accepted only in ONLINE or LAN_ONLY and the branch's default register series issues the invoice. To be confirmed at G-TAX together with CR-C10.
+- **[Pending G-TAX — CR-005, CR-C31]** The waiter device has no invoice series, so a waiter capture works only in ONLINE or LAN_ONLY. The invoice takes the next number of the branch's default register series (the active POS register with the lowest code), issued by the cloud or the edge agent; after a lost counter that series continues as `-S<n>` ([sync §5.2](../../sync/offline-sync-protocol.md#52-invoice-numbers-per-register-series-fr-syn-006-ac-46-br-bil-012-q-116--g-tax)).
 - Accessibility: numeric inputs use `inputmode="decimal"`; change due is announced.
 
 ## SCR-WTR-010 — Offline status

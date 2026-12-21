@@ -1,6 +1,6 @@
 # Edge Cases & Failure Scenarios
 
-> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [test-strategy](test-strategy.md), [requirements catalog](../04-requirements/README.md), [state-machines](../06-domain-model/state-machines.md), [offline-and-sync](../07-architecture/offline-and-sync.md), [security-architecture](../07-architecture/security-architecture.md), [traceability-matrix](../12-project-management/traceability-matrix.md)
+> Status: Baseline v1.2 · Lifecycle stage: 2 — Document · Related: [test-strategy](test-strategy.md), [requirements catalog](../04-requirements/README.md), [state-machines](../06-domain-model/state-machines.md), [offline-and-sync](../07-architecture/offline-and-sync.md), [security-architecture](../07-architecture/security-architecture.md), [traceability-matrix](../12-project-management/traceability-matrix.md)
 
 Each scenario has an `EC-nnn` ID that is never reused. Expected behaviors are **[Proposed]** until the baseline is approved. When a feature reaches stage 2, every linked EC becomes at least one test case (`TC-…`) ([test-strategy](test-strategy.md#3-test-first-rule-and-test-case-identification)).
 
@@ -37,7 +37,7 @@ Each scenario has an `EC-nnn` ID that is never reused. Expected behaviors are **
 | EC-014 | Customer scans an old photo of a table QR from outside the restaurant | The signed table token identifies the table, but ordering requires a valid, short-lived dining-session token; with no open session (or after close), ordering is refused and menu-only is shown | FR-QR-004, FR-QR-005, FR-QR-014 | S, I, E | P0 | R1 |
 | EC-015 | Waiter transfers an occupied table | The session, its orders, open checks and pending service requests all move; the KDS shows the new table number; the old table becomes AVAILABLE/CLEANING | FR-DIN-004, FR-ORD-013 | I, E | P0 | R1 |
 | EC-016 | Cashier applies an incorrect discount | Corrected by removing/replacing the discount before payment, or via credit note/refund after invoicing; every step audited with a reason | FR-PRC-008, FR-BIL-006, FR-AUD-003 | I | P0 | R1 |
-| EC-017 | Customer pays only part of a bill | The check moves to PARTIALLY_PAID with an accurate outstanding balance; the session cannot close until it is PAID or an authorized write-off is made | FR-PAY-005, FR-BIL-012, FR-DIN-007 | U, I | P0 | R1 |
+| EC-017 | Customer pays only part of a bill | The check moves to PARTIALLY_PAID with an accurate outstanding balance; the session cannot close until it is PAID or an authorized write-off is made (`bil_writeOffCheck`, `billing.check.write_off`) | FR-PAY-005, FR-BIL-012, FR-DIN-007 | U, I | P0 | R1 |
 | EC-018 | Shift closes while it still has unpaid orders | The policy applies: block the close, or transfer the open orders/checks to the next shift/cashier with an audit record | FR-CSH-006 | I, E | P0 | R1 |
 | EC-019 | Restaurant (business day) closes with active orders | Day close lists the open orders and forces a resolution: settle, void, or carry over with a manager reason. Open dine-in sessions crossing the business-day cutoff (default 04:00) carry over automatically; unpaid takeaway must be resolved or explicitly carried over; unresolved sync conflicts block close (BR-SYN-019); carried-over revenue falls on the settlement day [Confirmed Q-404 · G-ACCT] | FR-CSH-008, FR-ORD-017 | I, E | P0 | R1 |
 | EC-020 | Kiosk customer abandons an order | After the idle timeout and a warning, the cart is discarded and the kiosk resets; no order or payment intent remains open | FR-KSK-008 | E | P0 | R2 |
@@ -45,7 +45,7 @@ Each scenario has an `EC-nnn` ID that is never reused. Expected behaviors are **
 | EC-022 | Tenant subscription expires | Grace period, then restricted mode as defined; no data is deleted or corrupted; open orders can still be settled | FR-PLT-007 | I | P0 | R1 |
 | EC-023 | A module or channel is disabled while transactions are active | Disablement drains: no new transactions start, active ones are allowed to finish (or are migrated), and the admin sees the active count before confirming | FR-CFG-014 | I, E | P0 | R1 |
 | EC-024 | A branch is offline for several hours | All POS/waiter/KDS work continues over the LAN via the edge agent; on reconnect the ordered replay completes with no duplicates and conflicts go to the review queue | FR-SYN-004, FR-SYN-008, FR-SYN-009, NFR-OFF-001, NFR-OFF-002 | O, P | P0 | R1 |
-| EC-025 | A user tries to access another tenant's data (ID guessing, tampered token) | Denied by the application tenant check and by RLS; the response does not reveal whether the resource exists; a security event is logged | NFR-SEC-001, FR-IAM-005, FR-AUD-001 | S, I | P0 | R1 |
+| EC-025 | A user tries to access another tenant's data (ID guessing, tampered token) | Denied by the application tenant check and by RLS; the response is the same 404 `NOT_FOUND` as for a random ID, so it does not reveal whether the resource exists; a security event is logged | NFR-SEC-001, FR-IAM-005, FR-AUD-001 | S, I | P0 | R1 |
 | EC-026 | A system update (deployment or migration) fails | Automated rollback to the previous release; DB migrations are backward compatible (expand/contract); devices keep working against the compatible API | NFR-UPG-001, NFR-UPG-002 | I, M | P0 | R1 |
 
 ## 2. Ordering, QR and dining (EC-027 – EC-036)
@@ -55,7 +55,7 @@ Each scenario has an `EC-nnn` ID that is never reused. Expected behaviors are **
 | EC-027 | Two guests at the same table submit orders at the same moment from different phones | Both are accepted as separate rounds in the same dining session; no cart overwrite; both are visible to all guests and the waiter | FR-QR-006, FR-DIN-003 | I, E | P0 | R1 |
 | EC-028 | Two waiters open a session on the same table at the same time | One OPEN session per table unless a shared table is configured; the second waiter gets "table already open by X" and can join it | FR-DIN-002, FR-DIN-005, FR-ORD-019 | I, E | P0 | R1 |
 | EC-029 | A QR order waits for staff approval and no one responds | Escalation (configurable): at 2 min the assigned waiter is re-alerted; at 4 min supervisor/manager devices and the POS are alerted; at 5 min the guest sees "We're confirming your order with staff"; no kitchen ticket until accepted [Confirmed Q-403] | FR-ORD-005, FR-WTR-006, FR-NTF-001 | I, E | P1 | R1 |
-| EC-030 | A guest scans the QR after the session is BILL_REQUESTED or SETTLED | Further ordering is blocked or needs staff reopening per configuration; the bill view stays available | FR-QR-004, FR-DIN-007 | I | P1 | R1 |
+| EC-030 | A guest scans the QR after the session is BILL_REQUESTED or SETTLED | Further ordering is blocked (`SESSION_BILL_REQUESTED`, or `SESSION_NOT_OPEN` once SETTLED) or needs staff reopening per configuration; the bill view stays available | FR-QR-004, FR-DIN-007 | I | P1 | R1 |
 | EC-031 | A bot or malicious user floods QR orders or service requests | Per-session and per-IP rate limits, staff approval for anomalous volume, and alerting | FR-QR-014, NFR-SEC-006 | S, P | P0 | R1 |
 | EC-032 | An item is voided after the kitchen has started preparing it | Approval required (manager override); the KDS shows the void prominently; a change KOT is printed; the item is excluded from the check | FR-ORD-009, FR-KIT-005, FR-IAM-006 | I, E | P0 | R1 |
 | EC-033 | Two tables are combined, then the group splits back | Combination and separation keep each order's original table and items; checks can be split by seat or by item | FR-DIN-005, FR-BIL-002 | I, E | P1 | R1 |
@@ -155,3 +155,4 @@ R1 P0 edge cases must each have at least one automated test before R1 can pass s
 | Version | Date | Change | CR / APR |
 |---|---|---|---|
 | v1.1 | 2026-12-21 | CR-C22 EC-063 aligned to FR-SYN-007; EC-040 reprint marker | CR-003 / APR-007 |
+| v1.2 | 2026-12-21 | CR-C26 EC-030 codes; CR-C35 EC-025 same 404; CR-C28 EC-017 write-off operation | CR-005 / APR-008 |

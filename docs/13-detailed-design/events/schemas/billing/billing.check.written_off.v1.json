@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.r1.local/events/billing.check.written_off/v1",
+  "title": "Check balance written off",
+  "description": "A manager wrote off the unpaid balance of a check (walk-out, EC-017; CR-C28). The check is settled; billing.check.paid and billing.invoice.issued follow in the same transaction. The amount is a loss, not a payment or a discount.",
+  "x-fr-ids": [
+    "FR-BIL-012",
+    "FR-DIN-007",
+    "FR-PAY-005",
+    "FR-RPT-005"
+  ],
+  "x-producer": "billing",
+  "x-consumers": [
+    "ordering",
+    "reporting",
+    "sync",
+    "realtime",
+    "audit",
+    "notifications"
+  ],
+  "x-aggregate": "check",
+  "x-realtime-rooms": [
+    "t:b",
+    "t:b:tbl"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://schemas.r1.local/events/envelope"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "billing.check.written_off"
+        },
+        "version": {
+          "const": 1
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "checkId",
+            "writtenOff",
+            "paid",
+            "total",
+            "reasonCode",
+            "writtenOffByUserId",
+            "approvalId"
+          ],
+          "properties": {
+            "checkId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "diningSessionId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "orderId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tableId": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "writtenOff": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+            },
+            "paid": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+            },
+            "total": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Money"
+            },
+            "reasonCode": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_]{1,31}$"
+            },
+            "writtenOffByUserId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "approvalId": {
+              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+            },
+            "isTraining": {
+              "type": "boolean",
+              "description": "true for events of a TRAINING branch; reporting and integrations drop them."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "examples": [
+    {
+      "eventId": "0193a5b0-7e1c-7a00-8000-0000000000e3",
+      "type": "billing.check.written_off",
+      "version": 1,
+      "tenantId": "0193a5b0-0000-7000-8000-00000000000a",
+      "branchId": "0193a5b0-0000-7000-8000-0000000000b1",
+      "aggregate": {
+        "type": "check",
+        "id": "0193a5b0-7e1c-7a00-8000-0000000000e2",
+        "version": 5
+      },
+      "occurredAt": "2026-12-21T15:40:00Z",
+      "publishedAt": "2026-12-21T15:40:01Z",
+      "correlationId": "0193a5b0-7e1c-7a00-8000-0000000000e4",
+      "causationId": "0193a5b0-7e1c-7a00-8000-0000000000e5",
+      "actor": {
+        "kind": "USER",
+        "userId": "0193a5b0-0000-7000-8000-0000000000c2",
+        "deviceId": null,
+        "channel": null
+      },
+      "payload": {
+        "checkId": "0193a5b0-7e1c-7a00-8000-0000000000e2",
+        "diningSessionId": "0193a5b0-7e1c-7a00-8000-000000000096",
+        "orderId": null,
+        "tableId": "0193a5b0-7e1c-7a00-8000-000000000097",
+        "writtenOff": {
+          "amount": 45000,
+          "currency": "BDT"
+        },
+        "paid": {
+          "amount": 54200,
+          "currency": "BDT"
+        },
+        "total": {
+          "amount": 99200,
+          "currency": "BDT"
+        },
+        "reasonCode": "WALK_OUT",
+        "writtenOffByUserId": "0193a5b0-0000-7000-8000-0000000000c2",
+        "approvalId": "0193a5b0-7e1c-7a00-8000-0000000000e6"
+      }
+    }
+  ]
+}

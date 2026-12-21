@@ -1,6 +1,6 @@
 # Technology Stack
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [ADR index](../11-adr/README.md) · [architecture-overview](../07-architecture/architecture-overview.md) · [deployment-and-infrastructure](../07-architecture/deployment-and-infrastructure.md) · [components-reference-analysis](../02-analysis/components-reference-analysis.md) · [requirements catalog](../04-requirements/README.md)
+> Status: Baseline v1.3 · Lifecycle stage: 2 — Document · Related: [ADR index](../11-adr/README.md) · [architecture-overview](../07-architecture/architecture-overview.md) · [deployment-and-infrastructure](../07-architecture/deployment-and-infrastructure.md) · [components-reference-analysis](../02-analysis/components-reference-analysis.md) · [requirements catalog](../04-requirements/README.md)
 
 ## 1. Selection principles (guideline §8)
 
@@ -38,7 +38,7 @@
 ### 2.3 Data
 | Item | Choice | Version policy | Why | Alternatives | Risks |
 |---|---|---|---|---|---|
-| Primary database | **PostgreSQL** **[Confirmed D2]** | **PostgreSQL 18** (current major; minor 18.6 released 2026-08-13; 19 appears to be newly released and unproven on managed services). Use the newest 18.x minor on the chosen managed service. [Verify] ([PostgreSQL release notes](https://www.postgresql.org/docs/current/release-18-6.html), [versioning policy](https://www.postgresql.org/support/versioning/)) | ACID transactions for money, RLS for tenant isolation ([ADR-003](../11-adr/ADR-003-postgresql-multitenancy-rls.md)), JSONB for snapshots and config, partitioning for big tables, full-text search | MySQL, MongoDB, CockroachDB | Shared DB means noisy neighbours (R-358). Mitigate with indexes, partitioning and per-tenant rate limits. |
+| Primary database | **PostgreSQL** **[Confirmed D2]** | **PostgreSQL 18** (current major; minor 18.6 released 2026-08-13; 19 appears to be newly released and unproven on managed services). Use the newest 18.x minor on the chosen managed service. **E0 verification step [CR-007]:** confirm RDS for PostgreSQL 18 in ap-southeast-1 and ap-south-1, including cross-region automated-backup replication for major 18; if either is missing, **pin 17 for the pilot** and record the decision. [Verify] ([PostgreSQL release notes](https://www.postgresql.org/docs/current/release-18-6.html), [versioning policy](https://www.postgresql.org/support/versioning/)) | ACID transactions for money, RLS for tenant isolation ([ADR-003](../11-adr/ADR-003-postgresql-multitenancy-rls.md)), JSONB for snapshots and config, partitioning for big tables, full-text search | MySQL, MongoDB, CockroachDB | Shared DB means noisy neighbours (R-358). Mitigate with indexes, partitioning and per-tenant rate limits. |
 | IDs | **UUIDv7** generated on clients and the server | PG18 has a native `uuidv7()` function [Verify]. Clients use a vetted library. | Offline creation and dedupe ([ADR-008](../11-adr/ADR-008-uuidv7-idempotency.md)) | bigint sequences (break offline), UUIDv4 (poor index locality) | Client clock skew affects ordering only, not uniqueness. Never use the ID for business ordering. |
 | Cache / sessions / queue backend / pub-sub | **Valkey** (BSD-3) by default; Redis-protocol compatible | Valkey **8.1 or 9.x** as offered by the managed provider [Verify] ([licensing comparison](https://betterstack.com/community/comparisons/redis-vs-valkey/), [AWS ElastiCache](https://aws.amazon.com/elasticache/redis/)) | Permissive licence for a SaaS operator. Managed offerings exist on AWS and GCP. | Redis 8 (AGPL/RSAL/SSPL tri-licence, which creates obligations for a SaaS operator) | BullMQ officially supports Redis ≥ 6.2. Valkey compatibility must be verified ([BullMQ discussion](https://github.com/taskforcesh/bullmq/discussions/2484)) [Verify]. Fallback: managed Redis OSS 7.2. |
 | Object storage | S3-compatible (provider-native) | — | Menu images, exports, invoice PDFs | Storing files in the DB | — |
@@ -142,3 +142,9 @@
 - Drizzle releases: https://orm.drizzle.team/docs/latest-releases · https://orm.drizzle.team/docs/v0-v1-changes
 - Next.js 16.5: https://nextjs.org/blog/next-16-5 · upgrade guide: https://nextjs.org/docs/app/guides/upgrading/version-16
 - Valkey vs Redis: https://betterstack.com/community/comparisons/redis-vs-valkey/ · https://aws.amazon.com/elasticache/redis/ · BullMQ: https://github.com/taskforcesh/bullmq/discussions/2484
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.3 | 2026-12-21 | CR-C45 PostgreSQL 18 on RDS verified in E0, fallback 17 for the pilot | CR-007 / APR-009 |

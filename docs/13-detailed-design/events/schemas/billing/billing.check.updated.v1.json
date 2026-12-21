@@ -6,7 +6,8 @@
   "x-fr-ids": [
     "FR-BIL-001",
     "FR-BIL-010",
-    "FR-POS-005"
+    "FR-POS-005",
+    "FR-PRC-005"
   ],
   "x-producer": "billing",
   "x-consumers": [
@@ -134,7 +135,8 @@
                 "DISCOUNT_REMOVED",
                 "BUYER_SET",
                 "RECALCULATED",
-                "UNBILLED_ITEMS"
+                "UNBILLED_ITEMS",
+                "SERVICE_CHARGE_WAIVED"
               ]
             },
             "isTraining": {

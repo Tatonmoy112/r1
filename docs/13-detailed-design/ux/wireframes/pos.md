@@ -313,7 +313,7 @@
 | # | Element | Behaviour | Contract |
 |---|---|---|---|
 | 1 | Search | Type-ahead over EN and BN names, SKU and barcode from the cached device catalog. Partial Bangla matches (FR-POS-001 AC-3). A scanner's keyboard-wedge input adds the product directly (FR-INT-003). | `cat_getDeviceCatalog` |
-| 2 | Favorites | A per-branch/device page of frequent items (FR-POS-001). See gap note. | UI-only (device-local list, see Notes) |
+| 2 | Favorites | A device-local page of frequent items, kept on this POS (FR-POS-001, CR-005) | UI-only (device-local list) |
 | 3 | `MenuCategoryRail` | Categories of the published menu for channel POS and the current fulfillment type | `cat_getDeviceCatalog` · `catalog.version.published` |
 | 4 | `ProductCard` grid | One tap adds an item without required modifiers (AC-1, ≤ 100 ms NFR-PERF-004). With required groups, the `ModifierSelector` dialog opens. Sold-out items are disabled with a label (FR-CAT-010). | `cat_getDeviceCatalog` · `catalog.availability.changed` |
 | 5 | Line controls | `QuantityStepper`, seat (0 = shared, 1..guest count, FR-ORD-012), course; hold toggle per line (FR-ORD-007) | UI-only |
@@ -336,7 +336,7 @@
 - Bangla: product names wrap to 2 lines on cards; the cart shows the language chosen at D with the other one as a smaller second line.
 - Money: line prices are snapshotted at submission per round (FR-ORD-006 AC-4). VAT-exclusive prices show "Prices exclude 5% VAT" (Q-114).
 - Allergy-flagged lines get an icon plus the word "Allergy", never colour alone (EC-034).
-- Design gap UX-POS-1: favorites (FR-POS-001) have no contract or setting. Proposed: keep a device-local list in R1, or add a CAT favorites list per branch (CR candidate).
+- Favorites are a device-local list in R1 (FR-POS-001, CR-005); a shared per-branch list is a later option.
 
 ## SCR-POS-006 — Parked orders
 
@@ -682,7 +682,7 @@
 | No permission | Without `customers.profile.view` only the free-text name/phone on the order is offered |
 
 **Notes**
-- Design gap UX-POS-2: no offline customer lookup/create. Proposed: accept in R1 (phone stored on the order, matched to a profile after sync), and document it as a CR note on FR-POS-008.
+- Customer lookup and create are online-only in R1; offline, the phone is stored on the order and matched to a profile after sync (FR-POS-008 note, CR-005).
 
 ## SCR-POS-013 — Takeaway queue & collection
 
@@ -843,7 +843,7 @@
 | # | Element | Behaviour | Contract |
 |---|---|---|---|
 | 1 | X report | Mid-shift report, resets nothing (FR-CSH-007) | `csh_getXReport` |
-| 2 | Open checks | Lists the shift's unpaid checks and the policy: BLOCK (list and stop), TRANSFER (pick a receiving OPEN shift, default), FLAG (leave with the branch for the supervisor) (FR-CSH-006, EC-018) | `csh_getShiftCloseReadiness` |
+| 2 | Open checks | Lists the shift's unpaid checks and the policy `cash.shift_close_open_orders_policy`: BLOCK (list and stop), TRANSFER (pick a receiving OPEN shift, default; the receiving cashier enters their PIN on the same sheet), FLAG (leave with the branch for the supervisor) (FR-CSH-006, EC-018) | `csh_getShiftCloseReadiness` · `iam_createApproval` · `csh_closeShift` |
 | 3 | Count | `ShiftCountSheet` by denomination, card-slip total from the terminal settlement (FR-CSH-005 AC-5), MFS total. Blind close (expected hidden until submit) is R2 (FR-CSH-010); in R1 the expected amounts are shown. | `csh_startShiftClose` · `csh_cancelShiftClose` · `cash.shift.closing` · `cash.shift.close_cancelled` |
 | 4 | Result | Variance per method. Within ±৳100 → CLOSED; above → PENDING_APPROVAL (AC-2, Q-227). | `csh_closeShift` · `cash.shift.closed` |
 | 5 | Variance approval | A user with `cash.shift.approve_variance` other than the cashier approves with a reason | `csh_approveShiftVariance` · `cash.shift.variance_approved` |
@@ -859,7 +859,7 @@
 
 **Notes**
 - After CLOSED, the shift's payments and movements can no longer be voided (AC-3).
-- Design gap UX-POS-3: under policy TRANSFER, FR-CSH-006 says "both acknowledging", but the contract has no acknowledgement by the receiving cashier (only `toShiftId` on `csh_closeShift`). Proposed: the receiving cashier confirms with a PIN on the same sheet, recorded as an approval via `iam_createApproval` — CR candidate to clarify.
+- Under TRANSFER the receiving cashier acknowledges with their PIN on the same sheet; it is recorded as an approval (`iam_createApproval`) and sent with `csh_closeShift` (CR-005, CR-C34). Without it the close returns SHIFT_HANDOVER_ACK_REQUIRED.
 
 ## SCR-POS-017 — Service requests & QR approvals
 

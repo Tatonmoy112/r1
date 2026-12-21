@@ -716,7 +716,7 @@ create table ord.service_request (
   id                        uuid        not null,
   tenant_id                 uuid        not null,
   branch_id                 uuid        not null,
-  dining_session_id         uuid        not null,
+  dining_session_id         uuid,
   table_id                  uuid        not null,
   request_type              text        not null check (request_type ~ '^[A-Z][A-Z0-9_]{0,31}$'),
   note                      text        check (length(note) <= 100),
@@ -745,21 +745,26 @@ create table ord.service_request (
   constraint fk_service_request_assigned foreign key (tenant_id, assigned_user_id) references iam.app_user (tenant_id, id),
   constraint fk_service_request_ack_by foreign key (tenant_id, acknowledged_by_user_id) references iam.app_user (tenant_id, id),
   constraint fk_service_request_resolved_by foreign key (tenant_id, resolved_by_user_id) references iam.app_user (tenant_id, id),
-  constraint chk_service_request_raiser check (num_nonnulls(raised_by_guest_token_id, raised_by_user_id) = 1),
+  constraint chk_service_request_raiser check (num_nonnulls(raised_by_guest_token_id, raised_by_user_id) = 1
+                                              or (dining_session_id is null and raised_by_guest_token_id is null and raised_by_user_id is null
+                                                  and request_type = 'CALL_WAITER')),
   constraint chk_service_request_ack check (status <> 'ACKNOWLEDGED' or acknowledged_at is not null),
   constraint chk_service_request_resolved check ((status = 'RESOLVED') = (resolved_at is not null)),
   constraint chk_service_request_cancelled check ((status = 'CANCELLED') = (cancelled_at is not null) and (cancelled_at is null or cancel_source is not null))
 );
-comment on table ord.service_request is '[FR-DIN-008, FR-DIN-009, FR-QR-010, BR-DIN-011, BR-DIN-012, BR-DIN-013] Guest or waiter request (types configurable; defaults CALL_WAITER, WATER, CUTLERY, BILL, OTHER with note ≤ 100). OPEN → ACKNOWLEDGED → RESOLVED, or CANCELLED. Routed to the assigned waiter, then the section, then all floor staff (escalation_level). At most one active (OPEN/ACKNOWLEDGED) request per type per session. Timestamps are immutable once recorded and feed response-time reports (FR-RPT-010).';
+comment on table ord.service_request is '[FR-DIN-008, FR-DIN-009, FR-QR-010, BR-DIN-011, BR-DIN-012, BR-DIN-013] Guest or waiter request (types configurable; defaults CALL_WAITER, WATER, CUTLERY, BILL, OTHER with note ≤ 100). OPEN → ACKNOWLEDGED → RESOLVED, or CANCELLED. Routed to the assigned waiter, then the section, then all floor staff (escalation_level). At most one active (OPEN/ACKNOWLEDGED) request per type per session. Timestamps are immutable once recorded and feed response-time reports (FR-RPT-010). CR-C32: before a session exists (STAFF_OPENS), a guest holding only the table-token cookie may raise CALL_WAITER; such a row has no session and no raiser (one active per table) and is attached to the session when staff open it.';
+comment on column ord.service_request.dining_session_id is 'NULL only for a CALL_WAITER raised with the table-token cookie before a session opened (CR-C32); set once when the session opens, never changed after.';
 comment on column ord.service_request.request_type is 'Request type code from the branch list (setting); BILL also triggers the bill request (FR-BIL-010).';
 create unique index uq_service_request_active_type on ord.service_request (tenant_id, dining_session_id, request_type) where status in ('OPEN','ACKNOWLEDGED');
+create unique index uq_service_request_active_presession on ord.service_request (tenant_id, table_id, request_type) where dining_session_id is null and status in ('OPEN','ACKNOWLEDGED');
 create index ix_service_request_open on ord.service_request (tenant_id, branch_id, raised_at) where status in ('OPEN','ACKNOWLEDGED');
 
 create or replace function ord.guard_service_request() returns trigger
   language plpgsql
 as $$
 begin
-  if new.tenant_id <> old.tenant_id or new.branch_id <> old.branch_id or new.dining_session_id <> old.dining_session_id
+  if new.tenant_id <> old.tenant_id or new.branch_id <> old.branch_id
+     or (old.dining_session_id is not null and new.dining_session_id is distinct from old.dining_session_id)
      or new.request_type <> old.request_type or new.raised_at <> old.raised_at or new.created_at <> old.created_at
      or (old.acknowledged_at is not null and new.acknowledged_at is distinct from old.acknowledged_at)
      or (old.resolved_at is not null and new.resolved_at is distinct from old.resolved_at)

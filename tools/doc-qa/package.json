@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Documentation QA and generators for docs/ (not product code)",
   "scripts": {
-    "gen": "node gen-registers.mjs register-source.md ../../docs/12-project-management && node gen-data-dictionary.mjs && node build-openapi.mjs && node validate-schemas.mjs && (node design-coverage.mjs || node -e \"console.log('design coverage has gaps (listed above)')\") && (node ux-coverage.mjs || node -e \"console.log('ux coverage has gaps (listed above)')\") && (node test-coverage.mjs || node -e \"console.log('test coverage has gaps (listed above)')\") && node contrast-check.mjs && node docqa.mjs ../../docs --gen",
+    "gen": "node gen-registers.mjs register-source.md ../../docs/12-project-management && node gen-data-dictionary.mjs && node build-openapi.mjs && node validate-schemas.mjs && (node design-coverage.mjs || node -e \"console.log('design coverage has gaps (listed above)')\") && (node ux-coverage.mjs || node -e \"console.log('ux coverage has gaps (listed above)')\") && (node test-coverage.mjs || node -e \"console.log('test coverage has gaps (listed above)')\") && node contrast-check.mjs && (node threat-coverage.mjs || node -e \"console.log('threat coverage has gaps (listed above)')\") && (node dor-check.mjs || node -e \"console.log('DoR has gaps (listed above)')\") && node docqa.mjs ../../docs --gen",
     "qa:docs": "node docqa.mjs ../../docs",
     "qa:mermaid": "node check-mermaid.mjs ../../docs",
     "qa:sql": "node validate-sql.mjs",
@@ -12,10 +12,12 @@
     "qa:events": "node validate-schemas.mjs",
     "qa:asyncapi": "node validate-asyncapi.mjs",
     "qa:coverage": "node design-coverage.mjs --check-only",
-    "qa": "npm run qa:docs && npm run qa:mermaid && npm run qa:sql && npm run qa:api && npm run qa:events && npm run qa:asyncapi && npm run qa:coverage && npm run qa:ux && npm run qa:tests && npm run qa:contrast",
+    "qa": "npm run qa:docs && npm run qa:mermaid && npm run qa:sql && npm run qa:api && npm run qa:events && npm run qa:asyncapi && npm run qa:coverage && npm run qa:ux && npm run qa:tests && npm run qa:contrast && npm run qa:threats && npm run qa:dor",
     "qa:ux": "node ux-coverage.mjs --check-only && html-validate --config .htmlvalidate.json ../../docs/13-detailed-design/prototypes/*.html",
     "qa:tests": "node test-coverage.mjs --check-only",
-    "qa:contrast": "node contrast-check.mjs --check-only"
+    "qa:contrast": "node contrast-check.mjs --check-only",
+    "qa:threats": "node threat-coverage.mjs --check-only",
+    "qa:dor": "node dor-check.mjs --check-only"
   },
   "devDependencies": {
     "@asyncapi/parser": "^3.6.6",

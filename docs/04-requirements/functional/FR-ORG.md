@@ -1,6 +1,6 @@
 # FR-ORG — Organization
 
-> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-PLT](FR-PLT.md) · [FR-CFG](FR-CFG.md) · [FR-DIN](FR-DIN.md) · [FR-SYN](FR-SYN.md) · [integrations-and-hardware](../../07-architecture/integrations-and-hardware.md) · [ADR-012](../../11-adr/ADR-012-authentication-devices-pin.md)
+> Status: Baseline v1.3 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-PLT](FR-PLT.md) · [FR-CFG](FR-CFG.md) · [FR-DIN](FR-DIN.md) · [FR-SYN](FR-SYN.md) · [integrations-and-hardware](../../07-architecture/integrations-and-hardware.md) · [ADR-012](../../11-adr/ADR-012-authentication-devices-pin.md)
 
 ## 1. Scope
 
@@ -37,7 +37,7 @@
   - Count limited by entitlement (FR-PLT-006).
 - **Acceptance criteria:**
   - AC-1: Given a branch in SETUP, then public customer channels don't show it (staff-preview QR codes in TRAINING still work, BR-ORG-002).
-  - AC-2: Given hours Fri 12:00–16:00 and 18:00–23:30, when the online store (R2) is opened on Friday at 17:00, then the branch shows "Opens at 18:00".
+  - AC-2: Given hours Fri 12:00–16:00 and 18:00–23:30, when the QR menu is opened on Friday at 17:00, then the branch shows "Opens at 18:00" and a scheduled pickup at 17:00 is refused (FR-TKW-003). *(R2: the online store shows the same.)*
   - AC-3: Given an invalid BIN format, then a validation error ([Verify] format rules).
 - **Business rules:** BR-ORG-002, BR-ORG-003
 - **Depends on:** FR-PLT-006, FR-PLT-012
@@ -123,13 +123,14 @@
 - **Details:**
   - Heartbeat every 30 s (online) with app version, mode, outbox size, printer status (via agent) and battery (if available).
   - Status: ONLINE, STALE (> 2 min), OFFLINE (> 10 min).
-  - **Revoke**: state REVOKED, credential invalidated server-side and at the edge agent. On next contact the device wipes its local data (FR-SYN-001) **after** uploading any unsynced outbox (BR-ORG-011).
+  - **Revoke**: state REVOKED, credential invalidated server-side and at the edge agent. On next contact the device wipes its local data (FR-SYN-001) **after** uploading any unsynced outbox (BR-ORG-011). Because the device held cached PIN verifiers, the revoke also forces a PIN reset for those users (BR-IAM-018, CR-007).
   - Suspend: temporarily blocks the device; it can be resumed.
 - **Acceptance criteria:**
   - AC-1: Given a revoked waiter tablet, when it sends any request to the cloud or agent, then `DEVICE_REVOKED`; local data is wiped after the outbox upload.
   - AC-2: Given a device without heartbeat for 10 minutes during opening hours, then managers see it as OFFLINE with the last-seen time.
   - AC-3: Given a revoke action, then it is audited with its reason.
-- **Business rules:** BR-ORG-011
+  - AC-4: Given a POS revoked as stolen, then every user whose PIN verifier was cached on it is flagged to set a new PIN, their old PIN is refused on all other devices and the revoke audit entry lists the affected users (BR-IAM-018, CR-007).
+- **Business rules:** BR-ORG-011, BR-IAM-018
 - **Depends on:** FR-SYN-001, FR-AUD-001, FR-SYN-011
 
 ### FR-ORG-010 — Printer and peripheral registry (connection, type, paper width, station/receipt role)
@@ -222,3 +223,5 @@
 | Version | Date | Change | CR / APR |
 |---|---|---|---|
 | v1.1 | 2026-12-21 | CR-C02 BR-ORG-011 revoked credential wording; CR-C03 SETUP branch reachable in training; CR-C20 ACs aligned to the error catalog | CR-003 / APR-007 |
+| v1.2 | 2026-12-21 | CR-C30 FR-ORG-002 AC-2 R1 example | CR-005 / APR-008 |
+| v1.3 | 2026-12-21 | CR-C48 device revoke forces a PIN reset for cached users (FR-ORG-009 AC-4) | CR-007 / APR-009 |

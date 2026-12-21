@@ -1,6 +1,6 @@
 # FR-CFG — Configuration
 
-> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [multi-tenancy-and-config](../../07-architecture/multi-tenancy-and-config.md) · [ADR-013](../../11-adr/ADR-013-configuration-entitlements.md) · [FR-PLT](FR-PLT.md) · [FR-IAM](FR-IAM.md)
+> Status: Baseline v1.2 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [multi-tenancy-and-config](../../07-architecture/multi-tenancy-and-config.md) · [ADR-013](../../11-adr/ADR-013-configuration-entitlements.md) · [FR-PLT](FR-PLT.md) · [FR-IAM](FR-IAM.md)
 
 ## 1. Scope
 
@@ -71,10 +71,10 @@
   - Enabling a channel needs an entitlement (FR-PLT-005) and passing dependency validation (FR-CFG-006).
   - The backend enforces enablement on every command (FR-ORD-001). Hiding the UI is not enough.
 - **Acceptance criteria:**
-  - AC-1: Given the tenant is entitled to KIOSK, when an admin enables KIOSK for Branch 3, then kiosk devices in Branch 3 can submit orders, and kiosks in Branch 4 get `CHANNEL_DISABLED`.
+  - AC-1: Given the tenant is entitled to the WAITER channel, when an admin enables it for Branch 3 only, then waiter devices in Branch 3 can submit orders, and waiter devices in Branch 4 get `CHANNEL_DISABLED`. *(R2: the same rule for KIOSK.)*
   - AC-2: Given the tenant is not entitled to KIOSK, when enabling is attempted, then `NOT_ENTITLED`.
   - AC-3: Given `channel.qr.mode=MENU_ONLY`, when a guest submits an order by API, then it is rejected server-side.
-  - AC-4: Given DELIVERY is disabled and PICKUP enabled for online, then the storefront shows pickup only and the API rejects delivery orders.
+  - AC-4: Given `fulfillment.takeaway.enabled=false` with dine-in enabled, then the POS offers dine-in only and the API rejects takeaway orders (`FULFILLMENT_NOT_ALLOWED`). *(R2: the same rule for DELIVERY and PICKUP on the online storefront.)*
 - **Business rules:** BR-CFG-005, BR-CFG-006
 - **Depends on:** FR-PLT-005, FR-CFG-006, FR-ORD-001
 
@@ -159,11 +159,16 @@
   | `retention.audit_years` / `retention.financial_years` | 6 / 6 [Proposed] (NFR-AUD-001) | platform, tenant |
   | `training.retention_days` | 30 [Proposed] (FR-PLT-016) | platform, tenant |
 
-  The keys added by CR-003 and their [Proposed] defaults are confirmed with the pilot client at onboarding (site survey).
+  | `qr.order_caps` | order value ৳10,000; 10 per line [Proposed] (FR-QR-014 AC-2, BR-QR-004) | tenant, branch |
+  | `dining.service_request_rate_limit_seconds` | 60 [Proposed] (FR-QR-010 AC-2) | tenant, branch |
+  | `kitchen.print_default_modifiers` | false [Proposed] (FR-CAT-005 AC-2) | tenant, branch |
+  | `cash.shift_close_open_orders_policy` | TRANSFER [Proposed] ((a) BLOCK, (b) TRANSFER, (c) FLAG; FR-CSH-006) | tenant, branch |
+
+  The keys added by CR-003 and CR-005 and their [Proposed] defaults are confirmed with the pilot client at onboarding (site survey).
 
   Pilot defaults for approval limits, shift mode, QR session policy, escalation and payment timing are **[Confirmed Q-227, Q-210, Q-213, Q-403, Q-107, Q-104, Q-209]** (seeded by the CASUAL_DINING template; the client may change them at onboarding). Other defaults are [Proposed].
 - **Acceptance criteria:**
-  - AC-1: Given `payment.timing.KIOSK=PREPAY`, then kiosk orders are not fired until paid (R2, FR-PAY-013).
+  - AC-1: Given the R1 default `payment.timing.pos=POSTPAY`, then a POS takeaway order fires on send before payment (Q-107), and the resolved value is the same on the server and the device. *(R2: with `payment.timing.kiosk=PREPAY`, kiosk orders are not fired until paid, FR-PAY-013.)*
   - AC-2: Given a value outside its range (e.g. offline.max_hours = 100 with max 48), then a validation error.
 - **Business rules:** BR-CFG-001
 - **Depends on:** FR-CFG-001
@@ -296,3 +301,4 @@
 | Version | Date | Change | CR / APR |
 |---|---|---|---|
 | v1.1 | 2026-12-21 | CR-C13/C15/C16/C24 setting keys, template kinds, theme owner | CR-003 / APR-007 |
+| v1.2 | 2026-12-21 | CR-C27 four setting keys; CR-C30 R1 examples in FR-CFG-004 AC-1/AC-4 and FR-CFG-008 AC-1 | CR-005 / APR-008 |

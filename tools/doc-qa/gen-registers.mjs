@@ -1,6 +1,6 @@
 // Generates open-questions.md and risk-register.md from fork-reports.md
 import fs from "node:fs";
-import { answers, riskUpdates, DATE, BY } from "./answers.mjs";
+import { answers, riskUpdates, riskStatus, DATE, BY } from "./answers.mjs";
 const [, , reportsPath, pmDir] = process.argv;
 const src = fs.readFileSync(reportsPath, "utf8");
 
@@ -84,7 +84,7 @@ if (left.length) {
   for (const q of left) out += `| ${q.id} | ${q.q} | ${q.why} | ${q.block} | ${q.who} | — | ${q.src} | ${statusOf(q.id)} |\n`;
 }
 out += `\n## Answer log\n\n| Date | Q (primary) | Answer | Go-live gate | Answered by | Documents updated / CR |\n|---|---|---|---|---|---|\n`;
-for (const [id, [a, g, d]] of Object.entries(answers).sort()) out += `| ${DATE} | ${id} | ${a} | ${g || "—"} | ${BY} | ${d} · CR-001 |\n`;
+for (const [id, [a, g, d, ref]] of Object.entries(answers).sort()) out += `| ${DATE} | ${id} | ${a} | ${g || "—"} | ${BY} | ${d} · ${ref || "CR-001"} |\n`;
 fs.writeFileSync(`${pmDir}/open-questions.md`, out);
 
 // ---------- Risks ----------
@@ -127,7 +127,7 @@ ${riskClusters.map(([n, ids]) => { const l = ids.split(" ").filter((i) => rs.has
 
 | ID | Risk | L | I | Score | Band | Mitigation | Owner | Theme | Raised in | Status |
 |---|---|---|---|---|---|---|---|---|---|---|
-${risks.map((r) => `| ${r.id} | ${r.risk} | ${r.l} | ${r.i} | ${r.score} | ${band(r.score)} | ${r.mit} | ${r.owner} | ${rc.get(r.id) || "—"} | ${r.src} | Open |`).join("\n")}
+${risks.map((r) => `| ${r.id} | ${r.risk} | ${r.l} | ${r.i} | ${r.score} | ${band(r.score)} | ${r.mit} | ${r.owner} | ${rc.get(r.id) || "—"} | ${r.src} | ${riskStatus[r.id] || "Open"} |`).join("\n")}
 
 ## Review log
 

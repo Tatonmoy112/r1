@@ -1,6 +1,6 @@
 # FR-PLT — Platform & Subscription
 
-> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-CFG](FR-CFG.md) · [FR-IAM](FR-IAM.md) · [multi-tenancy-and-config](../../07-architecture/multi-tenancy-and-config.md) · [ADR-003](../../11-adr/ADR-003-postgresql-multitenancy-rls.md) · [ADR-013](../../11-adr/ADR-013-configuration-entitlements.md) · [workflow](../../05-workflows/10-tenant-onboarding-and-configuration.md)
+> Status: Baseline v1.3 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-CFG](FR-CFG.md) · [FR-IAM](FR-IAM.md) · [multi-tenancy-and-config](../../07-architecture/multi-tenancy-and-config.md) · [ADR-003](../../11-adr/ADR-003-postgresql-multitenancy-rls.md) · [ADR-013](../../11-adr/ADR-013-configuration-entitlements.md) · [workflow](../../05-workflows/10-tenant-onboarding-and-configuration.md)
 
 ## 1. Scope
 
@@ -114,6 +114,7 @@
   - Expiry → GRACE (`platform.grace_days`, default 7) with full function and daily banners.
   - After grace → EXPIRED: channels drain (FR-CFG-014) **at the next business-day close**, never mid-service. Then the same restricted mode as suspension (read-only admin and exports).
   - Data is retained per FR-PLT-014.
+  - The entitlements read (`plt_getEntitlements`) returns the subscription state, term, trial end and grace end, so the admin shows trial, renewal and grace banners (CR-005).
 - **Acceptance criteria:**
   - AC-1: Given a subscription in GRACE, then all functions work and owners see a renewal banner.
   - AC-2: Given grace ends at 14:00 during service, then ordering continues until that day's business-day close, after which channels close.
@@ -162,6 +163,7 @@
   - AC-2: Given a read-only grant, when support tries to change a setting, then `PERMISSION_DENIED`.
   - AC-3: Given a grant expiring at 18:00, then requests after 18:00 fail.
   - AC-4: Given any support action, then the tenant's audit viewer shows it (FR-AUD-006).
+  - AC-5: Given an approved grant, when support enters it with a platform session whose last MFA verification is older than **5 minutes** [Proposed], then entry is refused until support re-verifies MFA (step-up, CR-007).
 - **Business rules:** BR-PLT-012, BR-PLT-013
 - **Depends on:** FR-AUD-006, FR-IAM-012, NFR-SEC-001
 
@@ -300,3 +302,5 @@
 | Version | Date | Change | CR / APR |
 |---|---|---|---|
 | v1.1 | 2026-12-21 | CR-C03 SETUP branch reachable in training; CR-C18 event names aligned to the event catalog; CR-C20 ACs aligned to the error catalog | CR-003 / APR-007 |
+| v1.2 | 2026-12-21 | CR-C35 entitlements read returns subscription state, term, trial end, grace | CR-005 / APR-008 |
+| v1.3 | 2026-12-21 | CR-C50 step-up MFA to enter a support grant (FR-PLT-011 AC-5) | CR-007 / APR-009 |

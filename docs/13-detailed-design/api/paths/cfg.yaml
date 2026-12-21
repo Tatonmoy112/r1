@@ -1212,3 +1212,52 @@
         $ref: ../components/errors.yaml#/components/responses/Conflict
       "422":
         $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/document-templates:preview:
+  post:
+    tags:
+      - Configuration
+    operationId: cfg_previewDocumentTemplate
+    summary: Render a document template with sample data (CR-C28)
+    description: |-
+      Renders a saved or unsaved template (the editor's current state) with sample or chosen check data and returns the receipt image and text lines exactly as the edge agent would print them, Bangla included (SCR-ADM-022, FR-CFG-009). Writes nothing. The real check on paper is `intg_testPrint` with `templateId`.
+
+      Error codes: TEMPLATE_FIELD_LOCKED (a legal field of the VAT invoice was removed).
+    security:
+      - staffSession: []
+    x-fr-ids:
+      - FR-CFG-009
+      - FR-BIL-005
+    x-permission: config.template.manage
+    x-safe: true
+    x-idempotent: false
+    x-audited: false
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/AcceptLanguage
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/cfg.yaml#/components/schemas/PreviewDocumentTemplateRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/cfg.yaml#/components/schemas/DocumentTemplatePreview
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity

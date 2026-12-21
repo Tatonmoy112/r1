@@ -37,6 +37,7 @@ create table bil."check" (
   rounding_minor          bigint      not null default 0,
   payable_minor           bigint      not null generated always as (total_minor + rounding_minor) stored,
   paid_minor              bigint      not null default 0 check (paid_minor >= 0),
+  written_off_minor       bigint      not null default 0 check (written_off_minor >= 0),
   pricing_rule_version    text,
   calculated_at           timestamptz,
   buyer_name              text,
@@ -50,6 +51,14 @@ create table bil."check" (
   void_reason             text,
   voided_by_user_id       uuid,
   void_approval_id        uuid,
+  service_charge_waived_at timestamptz,
+  service_charge_waive_reason_code text,
+  service_charge_waived_by_user_id uuid,
+  service_charge_waive_approval_id uuid,
+  written_off_at          timestamptz,
+  write_off_reason_code   text,
+  written_off_by_user_id  uuid,
+  write_off_approval_id   uuid,
   opened_by_user_id       uuid,
   device_id               uuid,
   channel                 core.channel,
@@ -65,18 +74,27 @@ create table bil."check" (
   constraint fk_check_merged_into foreign key (tenant_id, branch_id, merged_into_check_id) references bil."check" (tenant_id, branch_id, id),
   constraint fk_check_voided_by foreign key (tenant_id, voided_by_user_id) references iam.app_user (tenant_id, id),
   constraint fk_check_void_approval foreign key (tenant_id, void_approval_id) references iam.approval (tenant_id, id),
+  constraint fk_check_sc_waived_by foreign key (tenant_id, service_charge_waived_by_user_id) references iam.app_user (tenant_id, id),
+  constraint fk_check_sc_waive_approval foreign key (tenant_id, service_charge_waive_approval_id) references iam.approval (tenant_id, id),
+  constraint chk_check_sc_waiver check ((service_charge_waived_at is null)
+    or (service_charge_waive_reason_code is not null and length(trim(service_charge_waive_reason_code)) > 0 and service_charge_waived_by_user_id is not null)),
+  constraint fk_check_written_off_by foreign key (tenant_id, written_off_by_user_id) references iam.app_user (tenant_id, id),
+  constraint fk_check_write_off_approval foreign key (tenant_id, write_off_approval_id) references iam.approval (tenant_id, id),
   constraint fk_check_opened_by foreign key (tenant_id, opened_by_user_id) references iam.app_user (tenant_id, id),
   constraint fk_check_device foreign key (tenant_id, branch_id, device_id) references org.device (tenant_id, branch_id, id),
   constraint chk_check_source check (dining_session_id is not null or order_id is not null),
   constraint chk_check_tax check (tax_minor = vat_minor + sd_minor),
   constraint chk_check_total check (total_minor = subtotal_minor - discount_minor + charges_minor + tax_minor),
   constraint chk_check_discount check (discount_minor <= subtotal_minor),
-  constraint chk_check_paid check (paid_minor <= total_minor + rounding_minor),
+  constraint chk_check_paid check (paid_minor + written_off_minor <= total_minor + rounding_minor),
+  constraint chk_check_write_off check ((written_off_minor = 0) = (written_off_at is null)
+    and (written_off_at is null or (write_off_reason_code is not null and length(trim(write_off_reason_code)) > 0
+                                    and written_off_by_user_id is not null and write_off_approval_id is not null))),
   constraint chk_check_status check (
-       (status = 'OPEN'           and paid_minor = 0 and paid_at is null and voided_at is null)
-    or (status = 'PARTIALLY_PAID' and paid_minor > 0 and paid_minor < total_minor + rounding_minor and paid_at is null and voided_at is null)
-    or (status = 'PAID'           and paid_minor = total_minor + rounding_minor and paid_at is not null and voided_at is null)
-    or (status = 'VOIDED'         and paid_minor = 0 and paid_at is null and voided_at is not null
+       (status = 'OPEN'           and paid_minor = 0 and written_off_minor = 0 and paid_at is null and voided_at is null)
+    or (status = 'PARTIALLY_PAID' and paid_minor > 0 and written_off_minor = 0 and paid_minor < total_minor + rounding_minor and paid_at is null and voided_at is null)
+    or (status = 'PAID'           and paid_minor + written_off_minor = total_minor + rounding_minor and paid_at is not null and voided_at is null)
+    or (status = 'VOIDED'         and paid_minor = 0 and written_off_minor = 0 and paid_at is null and voided_at is not null
                                   and void_reason is not null and length(trim(void_reason)) > 0)),
   constraint chk_check_merged check (merged_into_check_id is null or status = 'VOIDED'),
   constraint chk_check_paying_register check (status <> 'PAID' or paying_register_id is not null)
@@ -97,6 +115,8 @@ comment on column bil."check".paid_minor is 'Σ CAPTURED, not VOIDED payments al
 comment on column bil."check".buyer_bin is 'Buyer BIN for the invoice on request (FR-BIL-008): 13 digits (checksum [Verify] G-TAX). Buyer details are mandatory above the configured threshold (billing.buyer_details_threshold).';
 comment on column bil."check".paying_register_id is 'ref csh.register (cross-context, no FK). Register whose payment made the check PAID; its series numbers the invoice (BR-BIL-012).';
 comment on column bil."check".void_approval_id is 'Approval for VoidCheck (billing.check.void, reason required).';
+comment on column bil."check".service_charge_waived_at is '[FR-PRC-005 AC-3, CR-C28] The service charge is waived for this check (pricing.service_charge.waive, or an approval). The calculator then omits SERVICE_CHARGE rows on every recalculation, also after splits.';
+comment on column bil."check".written_off_minor is '[EC-017, FR-BIL-012, CR-C28] Unpaid balance written off by a manager (walk-out): reason code of action type WRITE_OFF and an approval for billing.check.write_off. The check becomes PAID (settled), the invoice is issued for the full total (the supply happened) from the branch default register series, and the amount is reported as a loss, never as a payment or a discount.';
 create index ix_check_session on bil."check" (tenant_id, dining_session_id) where dining_session_id is not null;
 create index ix_check_order on bil."check" (tenant_id, order_id) where order_id is not null;
 create index ix_check_open on bil."check" (tenant_id, branch_id, status) where status in ('OPEN','PARTIALLY_PAID');

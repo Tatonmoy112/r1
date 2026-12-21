@@ -1,6 +1,6 @@
 # ADR-011 — Realtime via WebSocket (Socket.IO + Valkey adapter), versioned events
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [ADR index](README.md) · [realtime](../07-architecture/realtime.md) · [ADR-010](ADR-010-outbox-domain-events.md)
+> Status: Baseline v1.3 · Lifecycle stage: 2 — Document · Related: [ADR index](README.md) · [realtime](../07-architecture/realtime.md) · [ADR-010](ADR-010-outbox-domain-events.md)
 
 | Field | Value |
 |---|---|
@@ -31,7 +31,7 @@ NFR-PERF-003 · FR-NTF-001 · FR-DIN-001 · FR-QR-009 · FR-SYN-004 · NFR-SCAL-
 3. **Event envelope:** `{ eventId, type, tenantId, branchId, entity, entityId, version, occurredAt, payload }`. **Events are notifications with enough payload to update the UI**, but the source of truth is the API.
 4. **Gap detection:** each client tracks the last `version` per entity, or a per-room monotonic `seq`. On reconnect or a version gap, it calls a **resync endpoint** (`GET /sync/changes?since=cursor`) and does not rely on replayed socket messages.
 5. **Emission:** only from outbox consumers ([ADR-010](ADR-010-outbox-domain-events.md)), never inline in request handlers. This guarantees no event for uncommitted data.
-6. **Scaling:** the Valkey adapter fans out across `api` replicas. The LB uses WebSocket-only transport with no long-polling, or sticky sessions [Decide in deployment design].
+6. **Scaling:** the Valkey adapter fans out across `api` replicas. **Decided (CR-007):** clients use WebSocket-only transport (no long-polling), so the load balancer needs **no sticky sessions** ([network-and-runtime](../13-detailed-design/infra/network-and-runtime.md)).
 7. **LAN mode:** the edge agent hosts a compatible Socket.IO server with the same event envelope. Devices switch endpoint on cloud loss (FR-SYN-004).
 8. **Guest connections** are rate-limited and room-restricted (FR-QR-014, NFR-SEC-006).
 
@@ -48,3 +48,9 @@ NFR-PERF-003 · FR-NTF-001 · FR-DIN-001 · FR-QR-009 · FR-SYN-004 · NFR-SCAL-
 
 ## Related
 [ADR-007](ADR-007-offline-edge-agent.md) · [ADR-010](ADR-010-outbox-domain-events.md) · [ADR-012](ADR-012-authentication-devices-pin.md) · [realtime](../07-architecture/realtime.md)
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.3 | 2026-12-21 | CR-C46 WebSocket-only transport, no sticky sessions | CR-007 / APR-009 |

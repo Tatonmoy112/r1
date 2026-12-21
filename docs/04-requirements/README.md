@@ -1,6 +1,6 @@
 # Requirements Catalog
 
-> Status: Baseline v1.1 · Lifecycle stage: Document · All items are **[Proposed]** until baseline approval unless tagged otherwise.
+> Status: Baseline v1.3 · Lifecycle stage: Document · All items are **[Proposed]** until baseline approval unless tagged otherwise.
 
 **Baseline v1.0 (APR-002, 2026-12-21):** every requirement in this catalog is approved as specified. A **[Proposed]** tag inside an FR file now means *approved as proposed*; **[Confirmed Q-nnn]** marks an explicit stage 3 decision, and **[Confirmed Q-nnn · G-…]** one that must still be signed at a go-live gate ([delivery-lifecycle](../12-project-management/delivery-lifecycle.md), stage 9). Changes from here on follow [change-control](../12-project-management/change-control.md).
 
@@ -101,7 +101,7 @@ This catalog is the **master list of requirement IDs**. Each ID is specified in 
 | FR-IAM-006 | Manager override: a sensitive action is authorized by another user's PIN/credentials with a reason | R1 | P0 |
 | FR-IAM-007 | Password policy, reset via verified channel, lockout after failed attempts | R1 | P0 |
 | FR-IAM-008 | Session expiry, idle auto-lock on devices, revoke sessions | R1 | P0 |
-| FR-IAM-009 | Multi-factor authentication for tenant owners and platform users | R2 | P1 |
+| FR-IAM-009 | Multi-factor authentication for tenant owners and platform users | R1 | P0 |
 | FR-IAM-010 | Customer accounts via phone OTP (online, QR) | R2 | P0 |
 | FR-IAM-011 | Guest customers identified optionally by name/phone without an account | R1 | P0 |
 | FR-IAM-012 | Platform users (super admin, support, finance) separated from tenant users | R1 | P0 |
@@ -599,3 +599,4 @@ The documentation QA pass (2026-12-21) found these possible additions. They were
 | Version | Date | Change | CR / APR |
 |---|---|---|---|
 | v1.1 | 2026-12-21 | CR-C22 NFR-SEC-008 added to the catalog | CR-003 / APR-007 |
+| v1.3 | 2026-12-21 | CR-C51 FR-IAM-009 moved to R1 (P0) | CR-007 / APR-009 |

@@ -641,7 +641,7 @@
     operationId: cus_executeExport
     summary: Produce the personal-data export
     description: |-
-      Produce the personal-data export
+      Produce the personal-data export. Counts towards the tenant export cap (2 running, 10 per hour; NFR-SEC-006, CR-007).
 
       Context errors: `CUSTOMER_REQUEST_INVALID_TRANSITION`, `CUSTOMER_REQUEST_TYPE_MISMATCH` ([api-guide §4.2](../api-guide.md)).
     security: *a1

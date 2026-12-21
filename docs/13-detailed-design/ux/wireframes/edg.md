@@ -22,7 +22,7 @@
 |---|---|---|---|
 | A | Agent mode and version | ONLINE / LAN_ONLY, live from the agent's own state; the same signal devices see | `sync.agent.mode_changed` |
 | B | Tabs | The three screens below | UI-only |
-| C | Signed-in user | The page requires a staff sign-in. The proposal is a PIN of a user who holds `sync.status.view` on this branch, checked against the agent's cached verifiers, so it works offline. See gap UX-EDG-1. | UI-only (see Notes) |
+| C | Signed-in user | Staff code and PIN of a user who holds `sync.status.view` on this branch (support: `sync.edge_agent.manage`), checked against the agent's cached verifiers, so it works offline. Five wrong PINs lock the user for 15 minutes. | AsyncAPI `localSignIn` (sync §9.7) |
 
 ---
 
@@ -61,11 +61,11 @@
 
 | # | Element | Behaviour | Contract |
 |---|---|---|---|
-| 1 | Cloud link | Mode, last cloud sync, the last health probes. LAN_ONLY after 3 failures or a 15 s timeout; back ONLINE after 30 s of healthy cloud (sync §1.1). | `syn_reportAgentTelemetry` · `sync.agent.mode_changed` |
+| 1 | Cloud link | Read locally through `readLocalStatus`, live through `publishLocalStatus` (sync §9.7). Mode, last cloud sync, the last health probes. LAN_ONLY after 3 failures or a 15 s timeout; back ONLINE after 30 s of healthy cloud (sync §1.1). | `syn_reportAgentTelemetry` · `sync.agent.mode_changed` |
 | 2 | LAN clients | Paired devices of this branch connected to the agent: mode, last heartbeat, outbox size. A device without a heartbeat is flagged; a revoked device is refused and listed as revoked. | `org_reportHeartbeat` · `org.device.went_offline` · `org.device.revoked` |
 | 3 | Queues | Upstream command queue (oldest first), print spool, local event log. Stuck replay after reconnect shows "Sync stuck" (> 30 min). | `syn_uploadCommands` · `sync.replay.completed` · `sync.replay.stalled` |
 | 4 | Appliance | Disk, CPU, UPS state, certificate expiry (alert < 14 days), LNA permission per device (DENIED blocks LAN mode) | `syn_reportAgentTelemetry` |
-| 5 | Versions | Agent version and rollout stage, snapshot versions per stream | `syn_getSnapshot` |
+| 5 | Versions | Agent version and release stage (CANARY/PILOT/STABLE, from the platform), snapshot versions per stream | `syn_getSnapshot` · AsyncAPI `readLocalStatus` |
 | — | Cloud view | The same data as the branch sync dashboard, seen from the cloud while ONLINE | `syn_getBranchSyncStatus` |
 
 | State | Behaviour |
@@ -178,15 +178,11 @@
 | No permission | Schedule install is shown only to support with `sync.edge_agent.manage`; branch managers see the state |
 
 **Notes**
-- Design gap UX-EDG-2: the inventory names an "update channel" choice, but the contract has release stages (CANARY → PILOT → STABLE) assigned by the platform, with no per-agent channel operation. Proposed: branch users only see the stage; support moves an agent with `syn_scheduleAgentUpdate`. Reword the inventory row (CR candidate).
+- The "update channel" of the inventory is the release stage (CANARY → PILOT → STABLE) assigned by the platform (CR-005, CR-C35). Branch users only see it; support moves an agent with `syn_scheduleAgentUpdate`.
 
 ---
 
-**Design gap UX-EDG-1 (all three screens).** The contract defines the agent's LAN subset of the cloud API and its sockets ([sync §9.1](../../sync/offline-sync-protocol.md#91-lan-api-subset-fr-syn-004), [edge-agent.asyncapi.yaml](../../sync/edge-agent.asyncapi.yaml)). It does not define:
-- the page's own read endpoint (agent status, LAN clients, queues, appliance health);
-- how a staff user signs in to the page from a browser that is not a paired device.
-
-Proposed: add an agent-local `GET /local/status` and a local PIN sign-in (cached verifiers, `sync.status.view`) to the edge-agent contract. CR candidate for D-05/D-09.
+**Local console (all three screens).** The page's sign-in and status read are the agent's `/console` contract (CR-005, CR-C28): `localSignIn`, `readLocalStatus` and `publishLocalStatus` in [edge-agent.asyncapi.yaml](../../sync/edge-agent.asyncapi.yaml), described in [sync §9.7](../../sync/offline-sync-protocol.md#97-local-console-status-page-and-pin-sign-in-fr-syn-011-fr-syn-012-cr-005-cr-c28). Pairing, certificate and updates use the cloud operations listed per screen.
 
 ## Not in R1
 None: all three edge-agent screens are R1.

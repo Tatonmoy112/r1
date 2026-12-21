@@ -12,6 +12,17 @@ x-error-codes:
     fr:
       - FR-ORD-003
       - FR-QR-007
+  - code: VARIANT_REQUIRED
+    http: 422
+    meaning: A line names a product that has variants but no variantId; details name the line; nothing is stored (CR-C26)
+    fr:
+      - FR-CAT-004
+      - FR-ORD-003
+  - code: DISCOUNT_EXCEEDS_AMOUNT
+    http: 422
+    meaning: A fixed manual discount is larger than the line or check amount it applies to; nothing is stored (CR-C26)
+    fr:
+      - FR-PRC-008
   - code: FULFILLMENT_NOT_ALLOWED
     http: 422
     meaning: A product is not allowed for the order's fulfillment type
@@ -98,10 +109,12 @@ x-error-codes:
       - FR-ORD-012
   - code: SESSION_NOT_OPEN
     http: 422
-    meaning: No OPEN dining session for this table and the branch does not auto-open sessions (STAFF_OPENS)
+    meaning: No OPEN dining session for this guest — none yet under STAFF_OPENS, the session is SETTLED, or the guest token was revoked by a table transfer (CR-C26, CR-C33)
     fr:
       - FR-QR-004
       - FR-DIN-002
+      - FR-DIN-004
+      - FR-DIN-007
   - code: SESSION_BILL_REQUESTED
     http: 409
     meaning: New round on a BILL_REQUESTED session while dining.allow_order_after_bill_request is false
@@ -1527,7 +1540,10 @@ components:
         id:
           $ref: ./common.yaml#/components/schemas/Uuid
         diningSessionId:
-          $ref: ./common.yaml#/components/schemas/Uuid
+          description: Null for a CALL_WAITER raised with the table cookie before a session opened (CR-C32); set when staff open the session.
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
         tableId:
           $ref: ./common.yaml#/components/schemas/Uuid
         tableLabel:
