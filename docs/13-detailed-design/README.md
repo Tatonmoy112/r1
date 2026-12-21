@@ -1,18 +1,20 @@
 # 13 — Detailed Design (Phase 2)
 
-> Status: Wave A approved (APR-007) · Wave B approved (APR-008) · Lifecycle stage: 2 — Document (Phase 2) · Related: [roadmap](../12-project-management/roadmap-and-releases.md), [WBS §1](../12-project-management/wbs-and-mvp-backlog.md), [delivery-lifecycle](../12-project-management/delivery-lifecycle.md), [design-conventions](design-conventions.md)
+> Status: Wave A approved (APR-007) · Wave B approved (APR-008) · Wave C ready for approval (APR-009) · Lifecycle stage: 2 — Document (Phase 2) · Related: [roadmap](../12-project-management/roadmap-and-releases.md), [WBS §1](../12-project-management/wbs-and-mvp-backlog.md), [delivery-lifecycle](../12-project-management/delivery-lifecycle.md), [design-conventions](design-conventions.md)
 
-Phase 2 turns the baseline (v1.0, APR-002; v1.1 with CR-003) into **build-ready contracts** for R1. It is delivered in three waves, each reviewed as one pull request and approved in the [approval-log](../12-project-management/approval-log.md):
+Phase 2 turns the baseline (v1.0, APR-002; v1.1 with CR-003; v1.2 with CR-005) into **build-ready contracts** for R1. It is delivered in three waves, each reviewed as one pull request and approved in the [approval-log](../12-project-management/approval-log.md):
 
 | Wave | Work packages | Approval | Status |
 |---|---|---|---|
 | **A — Core contracts** | D-02 [data model](data-model/README.md) · D-03 [API](api/api-guide.md) · D-04 [events](events/event-catalog.md) · D-05 [offline sync protocol](sync/offline-sync-protocol.md) | APR-007 | **Approved** 2026-12-21 (PR #1) |
 | **B — Experience & tests** | D-06 [UX flows and wireframes](ux/README.md), [HTML prototypes](prototypes/index.html) · D-07 [design-system package](design-system-package.md) · D-08 [R1 test cases](test-cases/README.md) | APR-008 | **Approved** 2026-12-21 (PR #2) |
-| C — Operability & readiness | D-09 infra & CI/CD · D-10 hardware lab · D-11 threat model · pilot discovery kit · D-12 design baseline | APR-009 | Not started |
+| **C — Operability & readiness** | D-09 [infra & CI/CD](infra/README.md) · D-10 [hardware lab](hardware-lab.md) · D-11 [threat model](threat-model/README.md) · [pilot discovery kit](pilot-discovery-kit/README.md) · D-12 [design baseline](design-baseline.md) | APR-009 | **Ready for approval** (PR #3) |
 
 **Rules:**
 - The baseline is not changed silently. A gap or conflict found here becomes a **CR candidate**, listed below and decided at the wave's approval.
 - Wave A's candidates CR-C01..C25 were **accepted as proposed** with APR-007 and are applied to the baseline as CR-003 (Baseline v1.1). CR-C10 and CR-C25 stay subject to G-TAX.
+- Wave B's candidates CR-C26..C35 were **accepted as proposed** with APR-008 and are applied as CR-005 (Baseline v1.2). CR-C31 stays subject to G-TAX.
+- Wave C's candidates CR-C36..C51 are **raised with APR-009** and not applied.
 - Scope is R1. R2+ appears only as a reserved extension point.
 
 ## How to validate
@@ -25,9 +27,11 @@ From `tools/doc-qa`: `npm ci`, then `npm run qa`. This runs:
 - design coverage: every R1 FR is implemented by a table, operation, event or protocol section, or is listed under coverage exceptions; every operationId and event named in the design docs exists;
 - UX coverage: every R1 screen has exactly one wireframe in the agreed format; every ID it names exists; the prototypes cover the core flows, name real screens, FRs and operations, use no remote resources and pass HTML validation;
 - test coverage: every acceptance criterion of every R1 P0/P1 FR, every R1 edge case and every R1 NFR has a test case in the template fields;
-- contrast: every declared design-token pair meets WCAG contrast.
+- contrast: every declared design-token pair meets WCAG contrast;
+- threat coverage: every R1 flow file names each STRIDE letter (or justifies N/A), every threat has a rating, controls that cite real IDs and an existing verifying test case, and every R1 FR is in a flow's scope;
+- DoR: every WBS §2 feature meets the feature-level Definition of Ready, or the failure is a listed [DoR exception](design-baseline.md#dor-exceptions).
 
-`npm run gen` regenerates the derived files: [data dictionary](data-model/data-dictionary.md), [RLS policies](data-model/rls-policies.md), [index plan](data-model/index-plan.md), `api/openapi.yaml` and the generated parts of the [API guide](api/api-guide.md) and [event catalog](events/event-catalog.md), [design coverage](design-coverage.md), the coverage sections of [ux/](ux/README.md) and [test-cases/](test-cases/README.md), the contrast table in the [design-system package](design-system-package.md), and the *Design* and *Test cases* columns of the [traceability matrix](../12-project-management/traceability-matrix.md).
+`npm run gen` regenerates the derived files: [data dictionary](data-model/data-dictionary.md), [RLS policies](data-model/rls-policies.md), [index plan](data-model/index-plan.md), `api/openapi.yaml` and the generated parts of the [API guide](api/api-guide.md) and [event catalog](events/event-catalog.md), [design coverage](design-coverage.md), the coverage sections of [ux/](ux/README.md) and [test-cases/](test-cases/README.md), the contrast table in the [design-system package](design-system-package.md), the coverage section of the [threat model](threat-model/README.md), the [DoR report](dor-report.md), and the *Design* and *Test cases* columns of the [traceability matrix](../12-project-management/traceability-matrix.md).
 
 ## Wave A at a glance
 | Artefact | Size |
@@ -47,6 +51,16 @@ From `tools/doc-qa`: `npm ci`, then `npm run qa`. This runs:
 | Design-system package | `packages/ui` layout, tokens and density, theming contract with contrast guard, component API list, a11y checklist; 30 token pairs pass contrast |
 | Test cases | 914 TCs in 23 files: 614 / 614 R1 P0/P1 ACs, 61 / 61 R1 edge cases, 40 / 40 R1 NFRs; all 26 sync-conflict rows |
 
+## Wave C at a glance
+| Artefact | Size |
+|---|---|
+| Infra & CI/CD (D-09) | 8 design documents and 6 runbooks: AWS accounts and environments, network and runtime, Terraform module map, GitHub Actions with OIDC (no stored keys), secret inventory without values, observability with 38 alerts mapped to NFR targets, backup/restore/DR, edge-agent appliance |
+| Hardware lab (D-10) | Bill of materials for the R1 hardware matrix (prices to be quoted), lab topology, certification procedures P1–P8 per device class, result record, supported-hardware governance |
+| Threat model (D-11) | 11 R1 flows, 128 STRIDE threats (32 High before controls, 2 High after), abuse cases for 7 adversaries, security test plan; 33 new security test cases in [TC-SEC](test-cases/TC-SEC.md) |
+| Pilot discovery kit | 2-day visit agenda, interview guides for 6 roles, peak observation sheets, OSC-01..12 baseline forms, G-TAX / G-LEGAL / G-ACCT question packs |
+| Design baseline (D-12) | [DoR report](dor-report.md): 36 / 36 R1 features ready (4 listed exceptions); WBS re-estimated from the design; decisions and residual risks for APR-009 |
+| Test cases (after CR-005 and TC-SEC) | 963 TCs in 24 files: 615 / 615 ACs, 61 / 61 edge cases, 40 / 40 NFRs |
+
 ## Contents
 | Artefact | Purpose |
 |---|---|
@@ -59,7 +73,13 @@ From `tools/doc-qa`: `npm ci`, then `npm run qa`. This runs:
 | [ux/](ux/README.md) | D-06 screen flows and wireframes for every R1 screen |
 | [prototypes/](prototypes/index.html) | D-06 clickable HTML prototypes of the core flows (open from disk) |
 | [design-system-package](design-system-package.md) | D-07 build specification of `packages/ui` |
-| [test-cases/](test-cases/README.md) | D-08 R1 test cases, one file per requirement area |
+| [test-cases/](test-cases/README.md) | D-08 R1 test cases, one file per requirement area (plus D-11 security cases in TC-SEC) |
+| [infra/](infra/README.md) | D-09 environments, network and runtime, Terraform, CI/CD, secrets, observability, backup/DR, edge-agent appliance, runbooks |
+| [hardware-lab](hardware-lab.md) | D-10 lab bill of materials, topology and certification procedures |
+| [threat-model/](threat-model/README.md) | D-11 STRIDE threat model per R1 flow, abuse cases, security test plan |
+| [pilot-discovery-kit/](pilot-discovery-kit/README.md) | Q-109 pilot visit kit: interviews, observation, OSC baselines, gate question packs |
+| [design-baseline](design-baseline.md) | D-12 design baseline review: DoR result and exceptions, WBS re-estimate, APR-009 decisions, residual risks, Phase 3 entry |
+| [dor-report](dor-report.md) | Generated: Definition of Ready per R1 feature |
 
 ## Coverage exceptions
 R1 FRs that no data-model, API or event artefact implements, with the reason. The UI-only FRs are designed in Wave B (wireframes, prototypes, design-system package) and have test cases.
@@ -124,7 +144,7 @@ Still open: Q-170 (PIN unique per branch). Salted PIN hashes cannot be uniquenes
 ### Wave B candidates (decided with APR-008)
 **Decision (2026-12-21, APR-008):** the product owner accepted all candidates CR-C26..C35 as proposed. They are applied to the baseline as **CR-005** (Baseline v1.2, see [change-control](../12-project-management/change-control.md#3-cr-log)). CR-C31 is accepted **pending G-TAX** (APR-003).
 
-Found while writing wireframes, prototypes and test cases. Not applied; the design documents and test cases use the behaviour in the *Proposed change* column, marked as a CR candidate where it matters.
+Found while writing wireframes, prototypes and test cases. Applied with CR-005 (Baseline v1.2); the table keeps the original findings for the record.
 
 | # | Finding | Affected baseline items | Proposed change | Wave |
 |---|---|---|---|---|
@@ -140,3 +160,27 @@ Found while writing wireframes, prototypes and test cases. Not applied; the desi
 | CR-C35 | Small clarifications: POS favourites are a device-local list in R1 (FR-POS-001); customer lookup is online-only in R1, the phone on the order is matched after sync (FR-POS-008); no manual re-page from expo in R1 (FR-KIT-012); the edge "update channel" is the platform release stage (inventory SCR-EDG-003); PACKER template gets `fulfillment.pickup.collect`; blind-close fields in the cash contract are R2 (FR-CSH-010); `plt_getEntitlements` returns the subscription state, term, trial end and grace (FR-PLT-007); a cross-tenant ID returns the same 404 `NOT_FOUND` as a random ID (EC-025, api-guide §4) | FR-POS-001, FR-POS-008, FR-KIT-012, screen inventory, permissions-matrix, FR-CSH-010, FR-PLT-007, api-guide | Apply as clarifications | B |
 
 Noted, not a CR: TC-KIT-007-03 (auto-fire) depends on Q-200, still open. The QR cart shows a client-side price preview from the shared calculator because guests cannot call `prc_quote`; the server price at submit is authoritative (FR-PRC-014).
+
+### Wave C candidates (raised with APR-009)
+Found while writing the infrastructure design, hardware lab, pilot discovery kit and threat model. **Not applied.** The Wave C documents describe the *Proposed change* and mark it as a CR candidate; the product owner decides at APR-009.
+
+| # | Finding | Affected baseline items | Proposed change | Wave |
+|---|---|---|---|---|
+| CR-C36 | The site-survey checklist asks for 30 KOTs/min per printer, NFR-SCAL-002 asks for 60 orders/min per branch; no per-printer target | NFR-SCAL-002, [site-survey checklist](../12-project-management/templates/site-survey-checklist.md) | State a per-printer throughput target and test both in the [hardware lab](hardware-lab.md#7-open-items-and-cr-candidates) | C |
+| CR-C37 | No target for the time from fire to printed KOT | NFR-PERF-003 | Add fire → printed KOT ≤ 5 s p95 at peak | C |
+| CR-C38 | Registration or notification to NBR and the data-protection regulator before go-live is not in the release steps | [release-checklist](../12-project-management/templates/release-checklist.md), G-TAX, G-LEGAL | Add the steps if the advisors confirm them ([gate packs](pilot-discovery-kit/gate-packs.md)) | C |
+| CR-C39 | OSC measurement rules (tolerance, party-size bands, minimum samples, OSC-02 proxy) are not agreed with the pilot client | [operational-workflows](../03-business-domain/operational-workflows.md) OSC-01..12, Q-110 | Record the rules from [baseline-measurements](pilot-discovery-kit/baseline-measurements.md) once the client agrees | C |
+| CR-C40 | Where the privacy notice is shown (QR, takeaway, staff onboarding, BN + EN) is not specified | NFR-PRIV, FR-QR, G-LEGAL | Specify placement and add it to the QR and onboarding screens | C |
+| CR-C41 | G-ACCT has no pass rule | APR-006, report definitions | UAT reproduces one real pilot day's totals within ৳1 | C |
+| CR-C42 | Deployment names a migration role that `000_foundation.sql` does not define | [deployment §6](../07-architecture/deployment-and-infrastructure.md), `000_foundation.sql` | Add a migration-owner role without BYPASSRLS to the foundation DDL ([infra §9](infra/README.md#9-cr-candidates-raised-with-apr-009-the-baseline-is-not-edited-here)) | C |
+| CR-C43 | Agent update channels stable/beta/pinned differ from the contract's CANARY/PILOT/STABLE | Deployment §7, `syn.agent_release` | Use stages CANARY → PILOT → STABLE plus a per-branch hold | C |
+| CR-C44 | Idempotency-key retention ≥ 72 h is shorter than the offline window | NFR-REL-002, FR-ORD-002 | State both rules: 72 h online, max offline + 7 days for sync commands | C |
+| CR-C45 | PostgreSQL 18 availability on RDS in both regions (with cross-region backup replication) is not verified | [tech-stack](../08-tech-stack/tech-stack.md) | Verify before E0, or pin 17 for the pilot | C |
+| CR-C46 | ADR-011 leaves sticky sessions to deployment design | ADR-011 | Record WebSocket-only transport with the Valkey adapter, no sticky sessions | C |
+| CR-C47 | RPO ≤ 5 min holds for region loss only with cross-region backup replication | NFR-DR-001 | Approve replication, or accept a 24 h region RPO for the pilot as a risk ([design-baseline §4](design-baseline.md#4-decisions-requested-at-apr-009)) | C |
+| CR-C48 | A stolen device holds PIN verifiers that can be guessed offline (THR-DEV-05) | FR-ORG-009, FR-IAM-002, FR-IAM-006 | Force a PIN reset for every user cached on a revoked device; manager PINs ≥ 6 digits | C |
+| CR-C49 | Any LAN host can drive printers and the cash drawer (THR-KIT-01) | G-SITE, site-survey checklist, NFR-SEC-007 | Guest Wi-Fi isolated from printers, drawer and agent as a G-SITE condition | C |
+| CR-C50 | New security test cases assume limits no requirement states | NFR-SEC-006, NFR-SEC-008, FR-PLT-011 | Add: guest PIN failure cap per session; fresh MFA to enter a support grant; agent refuses downgrade; per-tenant export cap, per-device sync upload rate, outstanding number-lease cap | C |
+| CR-C51 | Owner accounts have no MFA in R1 (THR-AUTH-01, THR-ADM-01) | FR-IAM-009 (R2) | Bring owner MFA forward to R1 | C |
+
+Decisions requested with these candidates are listed in [design-baseline §4](design-baseline.md#4-decisions-requested-at-apr-009).

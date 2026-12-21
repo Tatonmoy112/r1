@@ -14,7 +14,7 @@
 | # | Phase | Lifecycle focus | Main outputs | Exit criteria |
 |---|---|---|---|---|
 | 1 | **Discovery & architecture baseline** ✅ | Plan, Document, Approve | `docs/` baseline (this folder) | APR-002 approved → Baseline v1.0 (2026-12-21) |
-| 2 | **Detailed design** ← *next* | Plan → Approve per design area | **Pilot discovery in weeks 1–2** ([Confirmed Q-109]: 2-day on-site visit, interviews, peak observation, OSC baselines, site survey for G-SITE; tax advisor and legal counsel booked for G-TAX/G-LEGAL); Physical data model + ERD and data dictionary; OpenAPI contracts and event schemas; wireframes and clickable prototypes for admin/ops/storefront; test cases for R1 FRs; hardware shortlist; Bangladesh tax/fiscal verification (Q items); environment and CI design | Design baseline approved; R1 features meet DoR |
+| 2 | **Detailed design** ← *in progress: Waves A–B approved, Wave C pending APR-009* | Plan → Approve per design area | **Pilot discovery in weeks 1–2** ([Confirmed Q-109]: 2-day on-site visit, interviews, peak observation, OSC baselines, site survey for G-SITE; tax advisor and legal counsel booked for G-TAX/G-LEGAL); Physical data model + ERD and data dictionary; OpenAPI contracts and event schemas; wireframes and clickable prototypes for admin/ops/storefront; test cases for R1 FRs; hardware shortlist; Bangladesh tax/fiscal verification (Q items); environment and CI design | Design baseline approved; R1 features meet DoR |
 | 3 | **Foundation build** | Execute → Verify per feature | Monorepo, CI/CD, environments, observability; tenancy + RLS; IAM; configuration and entitlements; organization and devices; audit; design system package | Foundation verified on staging; tenant isolation and authz suites green |
 | 4 | **R1 pilot build** | Execute → Verify per feature | Catalog, pricing/tax, order engine, dining sessions, kitchen, billing, payments, cash/shifts, POS, waiter, QR, KDS/KOT, edge agent + offline, reports | R1 feature set verified; release regression, performance and security green |
 | 5 | **Pilot UAT & rollout** | Verify, Deploy, Maintain | UAT with the casual-dining client; hardware installation; staff training; controlled go-live; hypercare | UAT sign-off; pilot running stable for an agreed period **[Open Q-406]** |
@@ -103,7 +103,7 @@ FR IDs are from the [requirements catalog](../04-requirements/README.md); the ca
 |---|---|---|
 | MS-1 | Discovery baseline approved ✅ 2026-12-21 | APR-002 in [approval-log](approval-log.md) |
 | MS-1a | Pilot discovery done; reference pilot profile replaced by measured profile | Discovery report; CR if the profile changes (R-506) |
-| MS-2 | Detailed design baseline approved | APR entry; R1 features meet DoR |
+| MS-2 | Detailed design baseline approved — 🟡 **pending APR-009** ([design-baseline](../13-detailed-design/design-baseline.md); [DoR report](../13-detailed-design/dor-report.md): 36/36 R1 features ready) | APR entry; R1 features meet DoR |
 | MS-3 | Foundation verified (tenancy, IAM, config, devices, audit) | Stage 8 record; isolation + authz suites green |
 | MS-4 | Core engine verified (catalog → order → kitchen → bill → payment → shift close) on POS | Stage 8 record; workflow [03](../05-workflows/03-pos-dine-in-and-takeaway.md) passes E2E |
 | MS-5 | Full R1 channel set + offline verified | Workflows [12](../05-workflows/12-table-05-cross-channel-scenario.md) and [09](../05-workflows/09-offline-and-resync.md) pass E2E/offline suites |

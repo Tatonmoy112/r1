@@ -8,13 +8,13 @@ The WBS goes **epic → feature → FR IDs**. Complexity uses T-shirt sizes:
 - **L** ≈ 3–6 dev-weeks
 - **XL** ≈ > 6 dev-weeks
 
-Sizes are **[Assumption R-405]** relative estimates. They will be re-estimated in Phase 2 once the data model and API contracts exist. Every feature runs the full 10-stage lifecycle ([delivery-lifecycle](delivery-lifecycle.md)).
+Sizes are relative estimates, **re-estimated in Phase 2 (D-12)** from the design contents: operations, tables, events, sync-protocol sections, wireframed screens and test cases per feature ([dor-report](../13-detailed-design/dor-report.md), [design-baseline §3](../13-detailed-design/design-baseline.md#3-wbs-re-estimate)). E8 intake and E15 POS keep XL by judgment. The first sprints of Phase 3 calibrate the sizes against measured velocity. Every feature runs the full 10-stage lifecycle ([delivery-lifecycle](delivery-lifecycle.md)).
 
 ## 1. Phase 2 — Detailed design WBS
 
 | ID | Work package | Output | Depends on | Size |
 |---|---|---|---|---|
-| D-01 | Resolve blocking open questions (tax, fiscal device, payment timing, hardware) — ✅ **done 2026-12-21** (CR-001); pilot discovery (Q-109) and go-live gates G-TAX/G-LEGAL/G-SITE/G-ACCT follow | Answers recorded in [open-questions](open-questions.md); discovery report; CRs if discovery changes the reference pilot profile | APR-002 | M |
+| D-01 | Resolve blocking open questions (tax, fiscal device, payment timing, hardware) — ✅ **done 2026-12-21** (CR-001); pilot discovery (Q-109) and go-live gates G-TAX/G-LEGAL/G-SITE/G-ACCT follow; the [pilot discovery kit](../13-detailed-design/pilot-discovery-kit/README.md) is ready (Wave C) | Answers recorded in [open-questions](open-questions.md); discovery report; CRs if discovery changes the reference pilot profile | APR-002 | M |
 | D-02 | Physical data model per bounded context — ✅ **Done (APR-007)** ([data-model](../13-detailed-design/data-model/README.md)) | Logical/physical ERD, data dictionary, RLS policies, index plan, retention rules | D-01, [conceptual-erd](../06-domain-model/conceptual-erd.md) | L |
 | D-03 | API contracts — ✅ **Done (APR-007)** ([api-guide](../13-detailed-design/api/api-guide.md)) | OpenAPI for R1 commands/queries; error model; idempotency headers; pagination standard | D-02 | L |
 | D-04 | Domain event catalog — ✅ **Done (APR-007)** ([event-catalog](../13-detailed-design/events/event-catalog.md)) | Event schemas and versioning for outbox/realtime | D-02 | M |
@@ -22,10 +22,10 @@ Sizes are **[Assumption R-405]** relative estimates. They will be re-estimated i
 | D-06 | UX: screen flows, wireframes, clickable prototypes — ✅ **Done (APR-008)** ([ux](../13-detailed-design/ux/README.md), [prototypes](../13-detailed-design/prototypes/index.html)) | Admin, ops (POS/waiter/KDS/expo), storefront (QR) | [app-and-screen-inventory](../09-ui-ux/app-and-screen-inventory.md) | L |
 | D-07 | Design system package spec — ✅ **Done (APR-008)** ([design-system-package](../13-detailed-design/design-system-package.md)) | Tokens, admin and touch density, Bengali font, component list | [design-system](../09-ui-ux/design-system.md) | M |
 | D-08 | R1 test cases — ✅ **Done (APR-008)** ([test-cases](../13-detailed-design/test-cases/README.md)) | `TC-…` for all R1 P0/P1 FRs and linked ECs | D-02..D-06 | L |
-| D-09 | Infrastructure & CI/CD design | Environments, pipelines, secrets, observability, backup/restore plan | [deployment-and-infrastructure](../07-architecture/deployment-and-infrastructure.md) | M |
-| D-10 | Hardware shortlist & lab | Lab bill of materials for the R1 hardware matrix ([Confirmed Q-180], [Confirmed Q-312], [Confirmed Q-353]): Windows touch AIO POS, Android 12+ phones/tablets, two 80 mm LAN ESC/POS printer models, edge agent mini-PC, UPS, test router | D-01 | S |
-| D-11 | Threat model refresh | STRIDE per R1 flow; security test plan | D-03, [security-architecture](../07-architecture/security-architecture.md) | M |
-| D-12 | Design baseline review & approval | APR entry; R1 features meet DoR | D-01..D-11 | S |
+| D-09 | Infrastructure & CI/CD design — 🟡 **designed, pending APR-009** ([infra](../13-detailed-design/infra/README.md)) | Environments, pipelines, secrets, observability, backup/restore plan | [deployment-and-infrastructure](../07-architecture/deployment-and-infrastructure.md) | M |
+| D-10 | Hardware shortlist & lab — 🟡 **designed, pending APR-009** ([hardware-lab](../13-detailed-design/hardware-lab.md)) | Lab bill of materials for the R1 hardware matrix ([Confirmed Q-180], [Confirmed Q-312], [Confirmed Q-353]): Windows touch AIO POS, Android 12+ phones/tablets, two 80 mm LAN ESC/POS printer models, edge agent mini-PC, UPS, test router | D-01 | S |
+| D-11 | Threat model refresh — 🟡 **designed, pending APR-009** ([threat-model](../13-detailed-design/threat-model/README.md)) | STRIDE per R1 flow; security test plan | D-03, [security-architecture](../07-architecture/security-architecture.md) | M |
+| D-12 | Design baseline review & approval — 🟡 **ready for APR-009** ([design-baseline](../13-detailed-design/design-baseline.md), [dor-report](../13-detailed-design/dor-report.md)) | APR entry; R1 features meet DoR | D-01..D-11 | S |
 
 ## 2. R1 epics and features
 
@@ -35,39 +35,39 @@ Epics are listed in **dependency order**. An epic can start only when the epics 
 |---|---|---|---|---|
 | **E0 Engineering foundation** | Monorepo, CI/CD, environments, observability, error/logging standards | (NFR-OBS-001, NFR-MAINT-002, NFR-UPG-001) | L | D-09 |
 | | Design system package (admin + touch density) | (NFR-A11Y-001, NFR-L10N-001) | M | D-07 |
-| **E1 Tenancy & platform** | Tenants, plans, subscriptions, entitlements, limits, expiry | FR-PLT-001..007 | L | E0 |
+| **E1 Tenancy & platform** | Tenants, plans, subscriptions, entitlements, limits, expiry | FR-PLT-001..007 | XL | E0 |
 | | Support access & onboarding template | FR-PLT-011, 012 | M | E1, E3 |
 | | Training/sandbox mode & go-live checklist | FR-PLT-016 | M | E1, E3, E11 |
-| **E2 Identity & access** | Web auth, device PIN, roles/permissions, scoping, server enforcement | FR-IAM-001..005, 007, 008, 012, 013 | L | E1 |
+| **E2 Identity & access** | Web auth, device PIN, roles/permissions, scoping, server enforcement | FR-IAM-001..005, 007, 008, 012, 013 | XL | E1 |
 | | Manager override | FR-IAM-006 | S | E2 |
 | | Guest customer identity | FR-IAM-011 | S | E2 |
 | **E3 Configuration** | Hierarchical settings, locks, effective view, enablement, dependencies, safe drain | FR-CFG-001..008, 014 | L | E1 |
 | | Templates, theming, localization, document templates | FR-CFG-009..011, 013 | M | E3 |
-| **E4 Organization & devices** | Brands, branches, floors, tables, stations, printers | FR-ORG-001..006, 010 | M | E3 |
-| | Device registration, profiles, heartbeat, revoke | FR-ORG-007..009 | M | E4, E2 |
-| **E5 Audit** | Append-only audit, viewer, reasons, retention, support visibility | FR-AUD-001..003, 005, 006 | M | E2 |
-| **E6 Catalog** | Menus, categories, products, variants, modifiers, allergens, availability, courses | FR-CAT-001..005, 008, 009, 016 | L | E4 |
+| **E4 Organization & devices** | Brands, branches, floors, tables, stations, printers | FR-ORG-001..006, 010 | L | E3 |
+| | Device registration, profiles, heartbeat, revoke | FR-ORG-007..009 | L | E4, E2 |
+| **E5 Audit** | Append-only audit, viewer, reasons, retention, support visibility | FR-AUD-001..003, 005, 006 | L | E2 |
+| **E6 Catalog** | Menus, categories, products, variants, modifiers, allergens, availability, courses | FR-CAT-001..005, 008, 009, 016 | XL | E4 |
 | | Publish/versioning & sold-out | FR-CAT-010, 012 | M | E6 |
-| **E7 Pricing & tax** | Shared calculator (`packages/domain`), price lists, VAT, charges, discounts, rounding, snapshots, price-change policy | FR-PRC-001, 003..006, 008, 011..014 | L | E6, D-01 (tax answers) |
+| **E7 Pricing & tax** | Shared calculator (`packages/domain`), price lists, VAT, charges, discounts, rounding, snapshots, price-change policy | FR-PRC-001, 003..006, 008, 011..014 | XL | E6, D-01 (tax answers) |
 | **E8 Order engine** | Intake, idempotency, validation, lifecycle, acceptance | FR-ORD-001..005 | XL | E7 |
 | | Rounds, hold/fire, edits, voids, cancel, notes | FR-ORD-006..011 | L | E8 |
 | | Seats, transfer, merge/split | FR-ORD-012..014 | M | E8 |
 | | Timeline, numbering, business day, concurrency, search, attribution, fulfillment, rollups, phone | FR-ORD-015..017, 019..024 | L | E8 |
 | | Remake / comp at zero price with approval | FR-ORD-026 | S | E8, E2 |
-| **E9 Dining & table service** | Floor view, sessions, transfer/combine, waiter assignment, close, service requests | FR-DIN-001..009 | L | E8, E4 |
-| **E10 Kitchen** | Routing, KDS, bump/recall, modifications, KOT, course firing, expo, aging, dedupe, ready notifications | FR-KIT-001..007, 009..012 | L | E8 |
-| **E11 Billing** | Checks, splits, combine, pre-bill, VAT invoice, immutability/credit notes, BIN, reprint audit, bill request, balances | FR-BIL-001..006, 008..010, 012 | L | E8, E7, D-01 |
+| **E9 Dining & table service** | Floor view, sessions, transfer/combine, waiter assignment, close, service requests | FR-DIN-001..009 | XL | E8, E4 |
+| **E10 Kitchen** | Routing, KDS, bump/recall, modifications, KOT, course firing, expo, aging, dedupe, ready notifications | FR-KIT-001..007, 009..012 | XL | E8 |
+| **E11 Billing** | Checks, splits, combine, pre-bill, VAT invoice, immutability/credit notes, BIN, reprint audit, bill request, balances | FR-BIL-001..006, 008..010, 012 | XL | E8, E7, D-01 |
 | | Fiscal device (EFD/SDC) adapter interface, disabled ([Confirmed Q-008 · G-TAX]) | FR-BIL-011 | S | E11 |
-| **E12 Payments** | Methods, cash, card (external), multi/partial, MFS manual, idempotency, refunds, voids | FR-PAY-001..005, 007, 008, 010, 011 | L | E11 |
-| **E13 Cash & shifts** | Registers, shifts, paid-in/out, no-sale, close & variance, handover, X/Z, day close | FR-CSH-001..008 | L | E12 |
-| **E14 Takeaway** | Common engine, tokens, pickup time, packaging, collection, payment policy | FR-TKW-001..004, 006, 008 | M | E8, E12 |
+| **E12 Payments** | Methods, cash, card (external), multi/partial, MFS manual, idempotency, refunds, voids | FR-PAY-001..005, 007, 008, 010, 011 | XL | E11 |
+| **E13 Cash & shifts** | Registers, shifts, paid-in/out, no-sale, close & variance, handover, X/Z, day close | FR-CSH-001..008 | XL | E12 |
+| **E14 Takeaway** | Common engine, tokens, pickup time, packaging, collection, payment policy | FR-TKW-001..004, 006, 008 | L | E8, E12 |
 | **E15 POS app** | Order entry, order types, park/recall, tables, discounts, checkout, printing, customer attach, shortcuts, sold-out, cash controls, refunds, PIN | FR-POS-001..009, 011..013, 015 | XL | E8–E14 |
 | **E16 Waiter app** | Sections, sessions, ordering, courses, notifications, QR approval, served, transfer, bill, payment, PWA | FR-WTR-001..010, 012 | L | E9, E10, E11 |
-| **E17 QR ordering** | QR codes, menu, modes, session tokens, shared table, cart, submit, tracking, requests, bill, abuse limits, performance | FR-QR-001..011, 014, 016, 017 | L | E9, E8 |
+| **E17 QR ordering** | QR codes, menu, modes, session tokens, shared table, cart, submit, tracking, requests, bill, abuse limits, performance | FR-QR-001..011, 014, 016, 017 | XL | E9, E8 |
 | **E18 Offline & edge agent** | Local store, mode indicator, outbox, LAN relay, spooler, number ranges, guardrails, replay, conflicts, delta sync, dashboard, agent install/update | FR-SYN-001..012; FR-POS-010; FR-WTR-011; FR-KIT-015 | XL | E8–E16, D-05 |
 | **E19 Hardware** | ESC/POS printing, drawer kick, barcode scanner | FR-INT-001..003 | M | E18 (spooler), D-10 |
-| **E20 Customers** | Profile, history, consent & deletion | FR-CUS-001, 002, 008 | S | E8 |
-| **E21 Reports & notifications** | Sales, channels, products, payments, discounts/voids/refunds, VAT, shifts, dashboard, export, metric definitions; staff in-app notifications | FR-RPT-001..007, 011, 013, 014; FR-NTF-001 | L | E8–E13 |
+| **E20 Customers** | Profile, history, consent & deletion | FR-CUS-001, 002, 008 | M | E8 |
+| **E21 Reports & notifications** | Sales, channels, products, payments, discounts/voids/refunds, VAT, shifts, dashboard, export, metric definitions; staff in-app notifications | FR-RPT-001..007, 011, 013, 014; FR-NTF-001 | XL | E8–E13 |
 | **E22 Hardening & pilot readiness** | Performance tuning, security review fixes, DAST, restore drill, hardware lab certification, UAT, training material, runbooks | (NFR-*) | L | All |
 
 FR-BIL-011 is sized S because R1 ships only the disabled adapter interface ([Confirmed Q-008 · G-TAX]); device integration is planned for R2 (if the pilot already runs an NBR-issued EFD it is used in parallel, R-503).
