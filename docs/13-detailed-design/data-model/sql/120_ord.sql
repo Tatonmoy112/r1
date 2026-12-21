@@ -226,6 +226,7 @@ create table ord.order (
   dining_session_id            uuid,
   session_round_no             smallint    check (session_round_no >= 1),
   order_no                     text        check (order_no ~ '^[A-Z0-9][A-Z0-9-]{0,15}$'),
+  printed_order_no             text,
   order_seq                    integer     check (order_seq >= 0),
   number_source                text        check (number_source in ('CLOUD','LEASE','DEVICE_PREFIX')),
   number_lease_id              uuid,
@@ -303,6 +304,7 @@ create table ord.order (
   constraint fk_order_merged_into foreign key (tenant_id, branch_id, merged_into_order_id) references ord.order (tenant_id, branch_id, id),
   constraint chk_order_qr check (channel <> 'QR' or (fulfillment_type = 'DINE_IN' and dining_session_id is not null and created_by_guest_token_id is not null)),
   constraint chk_order_session_dine_in check (dining_session_id is null or (fulfillment_type = 'DINE_IN' and session_round_no is not null)),
+  constraint chk_order_printed_no check (printed_order_no is null or printed_order_no <> order_no),
   constraint chk_order_number check (status = 'DRAFT' or (order_no is not null and number_source is not null and submitted_at is not null)),
   constraint chk_order_number_lease check ((number_source = 'LEASE') = (number_lease_id is not null)),
   constraint chk_order_actor check (num_nonnulls(created_by_user_id, created_by_guest_token_id, source_device_id) >= 1 or external_source is not null),
@@ -320,6 +322,7 @@ create table ord.order (
 comment on table ord.order is '[FR-ORD-001, FR-ORD-004, FR-ORD-005, FR-ORD-006, FR-ORD-016, FR-ORD-017, FR-ORD-019, FR-ORD-022, FR-PRC-012, FR-PRC-014, BR-ORD-001, BR-ORD-002, BR-ORD-009, BR-ORD-012, BR-ORD-025, BR-ORD-030, BR-QR-005] One order: a dine-in round under a dining session (every QR/waiter/POS submission is its own round) or a standalone takeaway/phone/kiosk/online order. Exactly one channel and fulfillment type, fixed after submission. Commercial status and fulfillment status are separate machines; kitchen status and payment status are derived (never stored). Holds the pricing context (price mode, catalog version, pricing snapshot, calculator version) and the item-level totals snapshot; check-level charges (service, packaging), order-level discounts and rounding live in bil.';
 comment on column ord.order.business_day_id is 'ref csh.business_day (cross-context, no FK): the branch''s OPEN business day at creation (BR-ORD-025); never changes. Carried-over orders keep it; carry-over is recorded in csh.business_day_carry_over (Q-254).';
 comment on column ord.order.session_round_no is 'Round number within the dining session (1, 2, …), allocated at submission; unique per session.';
+comment on column ord.order.printed_order_no is 'Set only when an offline order number collided on replay (misconfigured lease reuse): the number printed on the ticket and receipt, while order_no carries the suffixed number assigned by the cloud (sync protocol §6 row 17, NUMBER_COLLISION INFO case). NULL otherwise.';
 comment on column ord.order.order_no is 'Display number per branch per business day (FR-ORD-016): cloud sequence ("42"), offline lease from syn.number_lease ("A-5001") or device-prefixed fallback ("P1-0001"). NULL while DRAFT; never reused within the day (BR-ORD-023).';
 comment on column ord.order.number_lease_id is 'ref syn.number_lease that supplied an offline number (cross-context, no FK); NULL for cloud and device-prefixed numbers.';
 comment on column ord.order.pickup_token is 'Takeaway/pickup token (FR-TKW-002): the order number or a separate token series when ordering.token_sequence is enabled (Q-203); unique per branch per business day.';

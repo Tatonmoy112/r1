@@ -74,5 +74,5 @@ erDiagram
 
 ## 7. Events (input to D-04)
 
-- `integrations.account.changed` (audited).
+- `integrations.account.changed` (audited). R2: integration-account management is deferred with the R2 integrations; R1 integrations are hardware tests only (`intg_testPrint`, `intg_testDrawerKick`).
 - `integrations.webhook.received`, an internal trigger for the owning context's handler. It is R2 and carries no payload beyond ids.

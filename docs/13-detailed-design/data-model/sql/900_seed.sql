@@ -452,6 +452,8 @@ from (values
   ('kitchen.ticket_aging_thresholds_min', 'kitchen', 'Ticket aging thresholds (minutes)', 'JSON',
      '{"type":"array","items":{"type":"integer","minimum":1},"minItems":3,"maxItems":3}', '[5,10,15]',
      '{TENANT,BRANCH,DEVICE}', '{}', 'kds', '{}', 'NORMAL', true, '{KDS,EXPO}', 'IMMEDIATE', '{FR-KIT-005}'),
+  ('kitchen.recall_window_minutes', 'kitchen', 'How long a bumped ticket can be recalled (minutes)', 'INTEGER', '{"type":"integer","minimum":5,"maximum":240}', '30',
+     '{TENANT,BRANCH}', '{}', 'kds', '{}', 'NORMAL', true, '{KDS,EXPO,EDGE_AGENT}', 'IMMEDIATE', '{FR-KIT-004}'),
   ('kitchen.ready_notify_level', 'kitchen', 'Ready notification granularity', 'ENUM', '{"enum":["ITEM","ORDER"]}', '"ITEM"',
      '{TENANT,BRANCH}', '{}', null, '{}', 'NORMAL', true, '{SERVER,KDS,EDGE_AGENT}', 'IMMEDIATE', '{FR-KIT-012}'),
   ('kitchen.ready_escalation_minutes', 'kitchen', 'Unacknowledged ready escalation (minutes)', 'INTEGER', '{"type":"integer","minimum":1,"maximum":30}', '3',

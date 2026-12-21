@@ -12,7 +12,7 @@
 - **Ticket identity = (order, fire_no, station).** `uq_kitchen_ticket_fire_key` makes ticket creation idempotent: a duplicate `ordering.item.fired` delivery, or the edge agent creating the same ticket while LAN_ONLY, returns the existing row (BR-KIT-010, ADR-007).
 - **No prices in the kitchen (BR-KIT-003).** Tickets and ticket items carry display snapshots only.
 - **`kit` is decoupled from `ord` in the database.** `order_id` and `order_item_id` are soft references with no FK, even though both schemas are in this wave. The edge agent creates tickets offline, and kitchen rows must load during reconciliation in any order. Ordering stays the source of truth for item and fulfillment status; `kit` emits events that ordering applies.
-- **Fulfillment truth stays in `ord`.** `pickup_task` is the handover work item. `kitchen.pickup.collected` updates `ord.order.fulfillment_status`.
+- **Fulfillment truth stays in `ord`.** `pickup_task` is the handover work item. `fulfillment.pickup.collected` updates `ord.order.fulfillment_status`.
 
 ## 1. ERD
 
@@ -84,7 +84,7 @@ All 5 tables are tenant-scoped, with RLS ENABLE + FORCE and policy `tenant_isola
 | SI-KIT-05 | A change row is acknowledged on the KDS before the ticket can be bumped DONE | BR-KIT-007 |
 | SI-KIT-06 | A recall moves a DONE ticket to RECALLED, increments `recall_count`, and makes the order's fulfillment READY → PENDING | FR-KIT-004 |
 | SI-KIT-07 | Ticket and ticket-item snapshots contain no prices or payment data | BR-KIT-003 |
-| SI-KIT-08 | A reprint requires `kit.print.reprint` (and an approval for VAT invoices, BIL rule); every reprint is audited | BR-KIT-009, FR-BIL-004 |
+| SI-KIT-08 | A reprint requires `kitchen.ticket.reprint` (and an approval for VAT invoices, BIL rule); every reprint is audited | BR-KIT-009, FR-BIL-004 |
 | SI-KIT-09 | Failed print jobs retry with backoff until PRINTED or CANCELLED; a failure after N attempts raises `kitchen.print_job.failed` to POS | FR-SYN-005 |
 | SI-KIT-10 | A pickup is verified (token, phone, order number or name) before COLLECTED; a second collect is rejected | BR-TKW-002/003 |
 | SI-KIT-11 | `kitchen_ticket.table_label` is updated when the session moves tables | FR-DIN-004 |

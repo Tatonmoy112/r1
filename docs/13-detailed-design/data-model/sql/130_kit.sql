@@ -227,7 +227,7 @@ create table kit.print_job (
   branch_id               uuid        not null,
   business_day_id         uuid,
   printer_id              uuid        not null,
-  kind                    text        not null check (kind in ('KOT','CHANGE_KOT','RECEIPT','PRE_BILL','VAT_INVOICE','CREDIT_NOTE','TOKEN','X_REPORT','Z_REPORT','TEST')),
+  kind                    text        not null check (kind in ('KOT','CHANGE_KOT','RECEIPT','PRE_BILL','VAT_INVOICE','CREDIT_NOTE','TOKEN','X_REPORT','Z_REPORT','TEST','DRAWER_KICK')),
   source_type             text        not null check (source_type in ('KITCHEN_TICKET','TICKET_ITEM','CHECK','INVOICE','CREDIT_NOTE','PAYMENT','SHIFT','PICKUP_TASK','PRINTER')),
   source_id               uuid        not null,
   source_version          integer     not null default 1 check (source_version >= 1),

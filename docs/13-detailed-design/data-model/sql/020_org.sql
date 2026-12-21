@@ -280,6 +280,7 @@ create table org.dining_table (
   is_active              boolean     not null default true,
   is_out_of_service      boolean     not null default false,
   out_of_service_reason  text,
+  cleaning_since         timestamptz,
   qr_token_version       integer     not null default 1 check (qr_token_version >= 1),
   qr_token_rotated_at    timestamptz,
   archived_at            timestamptz,
@@ -293,6 +294,7 @@ create table org.dining_table (
   constraint fk_dining_table_zone foreign key (tenant_id, floor_id, zone_id) references org.zone (tenant_id, floor_id, id),
   constraint chk_dining_table_oos check (not is_out_of_service or out_of_service_reason is not null)
 );
+comment on column org.dining_table.cleaning_since is 'CLEANING flag (state-machines §Table): set when a session on the table closes or moves away, cleared by MarkTableClean (ord_setTableState, FR-DIN-007 AC-3). The display state is computed (OUT_OF_SERVICE > OCCUPIED > CLEANING > AVAILABLE). The dining module sets this flag and is_out_of_service through the ORG module''s table-status service.';
 comment on table org.dining_table is '[FR-ORG-005, FR-QR-001, BR-ORG-005, BR-ORG-006] A physical table: label (unique per branch among non-archived tables), capacity, zone, floor-plan geometry, combinable/active/out-of-service flags and the current QR token version. Deactivation with an OPEN dining session is rejected (TABLE_IN_USE, checked by the service against ord). The derived display status is computed, never stored.';
 comment on column org.dining_table.zone_id is 'Optional zone; must be on the same floor as the table (composite FK on floor_id), hence in the same branch.';
 comment on column org.dining_table.qr_token_version is 'Version embedded in the signed QR table token (tenant, branch, table, version; HMAC key in the secrets store, FR-QR-001). Regenerate increments it, so older printed codes resolve to "no longer valid". The token itself is not stored.';
@@ -529,6 +531,7 @@ create table org.station (
   branch_id             uuid        not null,
   station_type_id       uuid        not null,
   name                  core.i18n_text not null,
+  output_mode           text        not null default 'KDS_AND_PRINT' check (output_mode in ('KDS_ONLY','PRINT_ONLY','KDS_AND_PRINT')),
   kot_printer_id        uuid,
   backup_printer_id     uuid,
   fallback_station_id   uuid,
@@ -549,6 +552,7 @@ create table org.station (
   constraint chk_station_backup check (backup_printer_id is null or backup_printer_id <> kot_printer_id),
   constraint chk_station_fallback check (fallback_station_id is null or fallback_station_id <> id)
 );
+comment on column org.station.output_mode is 'How the station receives tickets (FR-KIT-006): KDS screen, printed KOT, or both. PRINT_ONLY and KDS_AND_PRINT need kot_printer_id (service-enforced, so a station can be created before its printer).';
 comment on table org.station is '[FR-ORG-006, FR-KIT-001, BR-ORG-007, BR-ORG-012] A preparation station of a branch: its type, KOT printer, backup printer and fallback station (used for new items when deactivated, else NO_ROUTE). KDS devices bind via org.station_device. Each station needs a KDS or a KOT printer (dependency validation, FR-CFG-006). Several stations may share a printer (warning only).';
 create unique index uq_station_type_per_branch on org.station (tenant_id, branch_id, station_type_id) where is_active and archived_at is null;
 create trigger trg_station_touch before update on org.station for each row execute function core.touch_updated_at();

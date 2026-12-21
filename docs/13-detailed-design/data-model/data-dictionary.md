@@ -2001,6 +2001,7 @@ Tables: **175** · with row-level security: **156**.
 | `dining_session_id` | uuid | null |  |  |
 | `session_round_no` | smallint | null |  | Round number within the dining session (1, 2, …), allocated at submission; unique per session. |
 | `order_no` | text | null |  | Display number per branch per business day (FR-ORD-016): cloud sequence ("42"), offline lease from syn.number_lease ("A-5001") or device-prefixed fallback ("P1-0001"). NULL while DRAFT; never reused within the day (BR-ORD-023). |
+| `printed_order_no` | text | null |  | Set only when an offline order number collided on replay (misconfigured lease reuse): the number printed on the ticket and receipt, while order_no carries the suffixed number assigned by the cloud (sync protocol §6 row 17, NUMBER_COLLISION INFO case). NULL otherwise. |
 | `order_seq` | integer | null |  |  |
 | `number_source` | text | null |  |  |
 | `number_lease_id` | uuid | null |  | ref syn.number_lease that supplied an offline number (cross-context, no FK); NULL for cloud and device-prefixed numbers. |
@@ -2541,6 +2542,7 @@ Tables: **175** · with row-level security: **156**.
 | `is_active` | boolean | NOT NULL | `true` |  |
 | `is_out_of_service` | boolean | NOT NULL | `false` |  |
 | `out_of_service_reason` | text | null |  |  |
+| `cleaning_since` | timestamp with time zone | null |  | CLEANING flag (state-machines §Table): set when a session on the table closes or moves away, cleared by MarkTableClean (ord_setTableState, FR-DIN-007 AC-3). The display state is computed (OUT_OF_SERVICE > OCCUPIED > CLEANING > AVAILABLE). The dining module sets this flag and is_out_of_service through the ORG module's table-status service. |
 | `qr_token_version` | integer | NOT NULL | `1` | Version embedded in the signed QR table token (tenant, branch, table, version; HMAC key in the secrets store, FR-QR-001). Regenerate increments it, so older printed codes resolve to "no longer valid". The token itself is not stored. |
 | `qr_token_rotated_at` | timestamp with time zone | null |  |  |
 | `archived_at` | timestamp with time zone | null |  |  |
@@ -2646,6 +2648,7 @@ Tables: **175** · with row-level security: **156**.
 | `branch_id` | uuid | NOT NULL |  |  |
 | `station_type_id` | uuid | NOT NULL |  |  |
 | `name` | core.i18n_text | NOT NULL |  |  |
+| `output_mode` | text | NOT NULL | `'KDS_AND_PRINT'::text` | How the station receives tickets (FR-KIT-006): KDS screen, printed KOT, or both. PRINT_ONLY and KDS_AND_PRINT need kot_printer_id (service-enforced, so a station can be created before its printer). |
 | `kot_printer_id` | uuid | null |  |  |
 | `backup_printer_id` | uuid | null |  |  |
 | `fallback_station_id` | uuid | null |  |  |

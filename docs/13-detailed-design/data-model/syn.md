@@ -66,7 +66,7 @@ erDiagram
   - `(tenant, device, seq)` is unique, so gaps in a device's sequence are visible (BR-SYN-005).
   - The command's domain effects and its log row commit in the **same** transaction.
 - **Ordering.** Commands from one device apply in `seq` order. Across devices, `client_created_at` is recorded but **never** trusted for ordering of money. Money always comes from the server-side recomputation (BR-SYN-007).
-- **Revoked actors.** A command from a user or device revoked after it was created is still accepted. It is stored with `is_actor_revoked` and raises a REVIEW conflict of kind REVOKED_ACTOR (FR-SYN-010). A command from a device that was already revoked when it was created is REJECTED.
+- **Revoked actors.** A command from a user or device revoked after it was created is still accepted. It is stored with `is_actor_revoked` and raises a REVIEW conflict of kind REVOKED_ACTOR (FR-SYN-009, BR-SYN-021). A command from a device that was already revoked when it was created is REJECTED.
 - **Cursors** only move forward (`syn.guard_cursor_forward`); a backwards move needs `is_full_snapshot`. The `CONFIG` cursor equals `cfg.config_version.version_no`.
 - **Conflict cases.**
   - Money differences (`variance_minor`, `is_money_involved`) are always REVIEW. INFO cases are resolved automatically with ACCEPTED.
@@ -88,7 +88,7 @@ erDiagram
 | SI-SYN-02 | Commands of one device apply in `seq` order; a gap holds later commands until filled or declared lost (conflict) | BR-SYN-005 |
 | SI-SYN-03 | Totals, taxes and charges are recomputed server-side on replay; device totals are compared, and a difference raises a REVIEW conflict with `variance_minor` | BR-SYN-007, FR-SYN-009 |
 | SI-SYN-04 | Commands created after `max_until` (plus extensions) are rejected | BR-SYN-011 |
-| SI-SYN-05 | Commands by an actor revoked after creation are accepted and flagged; by a device revoked before creation, rejected | FR-SYN-010 |
+| SI-SYN-05 | Commands by an actor revoked after creation are accepted and flagged; by a device revoked before creation, rejected | FR-SYN-009, BR-SYN-020, BR-SYN-021 |
 | SI-SYN-06 | Payment capture is never replayed against a gateway offline; offline MFS entries are manual-reference only (`payments.mfs_manual_offline_allowed`) | BR-SYN-008 |
 | SI-SYN-07 | Number leases of one branch and business day never overlap; a sub-lease lies inside its parent | BR-SYN-009 |
 | SI-SYN-08 | The invoice number of a replayed invoice is unique per series; any overlap raises NUMBER_COLLISION and blocks Z close | Q-116, FR-SYN-006 AC-6 |
@@ -122,5 +122,5 @@ erDiagram
 
 | # | Candidate |
 |---|---|
-| SYN-1 | FR-SYN-009 lists conflict kinds; the model adds REVOKED_ACTOR (FR-SYN-010), SESSION_CONFLICT (two devices claiming one dine-in session), NUMBER_COLLISION (Q-116) and SHIFT_RECONCILIATION (offline shift close). Add them to FR-SYN-009. |
+| SYN-1 | FR-SYN-009 lists conflict kinds; the model adds REVOKED_ACTOR (FR-SYN-009, BR-SYN-021), SESSION_CONFLICT (two devices claiming one dine-in session), NUMBER_COLLISION (Q-116) and SHIFT_RECONCILIATION (offline shift close). Add them to FR-SYN-009. |
 | SYN-2 | offline-and-sync §8 uses camelCase `sync.offline.*` keys (`maxHours`, `allowRefunds`, `allowManualMfsReference`). The registry uses `offline.max_hours`, drops `allowRefunds` (refunds are never allowed offline, BR-SYN-008), and moves the MFS flag to `payments.mfs_manual_offline_allowed`. Update §8. |

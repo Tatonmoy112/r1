@@ -32,7 +32,7 @@ The diagram shows logical relations only. Every projection has a composite FK to
 | `rpt.processed_event` | `projection`, `event_id` | Idempotency of consumers | — |
 | `rpt.projection_freshness` | branch × projection | "As of …" on dashboard tiles, "last synced at" for offline branches (FR-RPT-011) | all; sync heartbeat |
 | `rpt.business_day` | `business_day_id` | Day → date mapping, CLOSED = final (BR-RPT-002) | `cash.business_day.*` |
-| `rpt.sales_summary` | branch × business day × local hour × channel × fulfillment type | Sales summary by day/hour/branch (FR-RPT-001), by channel (FR-RPT-002), owner dashboard (FR-RPT-011) | `billing.invoice.issued`, `billing.credit_note.issued`, `ordering.item.voided` (post-fire), `ordering.order.cancelled`, `ordering.session.closed` (guests) |
+| `rpt.sales_summary` | branch × business day × local hour × channel × fulfillment type | Sales summary by day/hour/branch (FR-RPT-001), by channel (FR-RPT-002), owner dashboard (FR-RPT-011) | `billing.invoice.issued`, `billing.credit_note.issued`, `ordering.item.voided` (post-fire), `ordering.order.cancelled`, `dining.session.closed` (guests) |
 | `rpt.product_sales` | branch × business day × product × variant × channel | Product/category sales (FR-RPT-003) | `billing.invoice.issued` (lines), `ordering.item.voided` |
 | `rpt.modifier_sales` | branch × business day × modifier option | Modifier usage (FR-RPT-003) | `billing.invoice.issued` (line modifier snapshots) |
 | `rpt.payment_summary` | branch × business day × method × provider | Payments by method, unverified MFS, voids (FR-RPT-004) | `payments.payment.*`, `payments.refund.completed` |
