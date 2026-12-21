@@ -8,6 +8,11 @@ import { dd, read, rel, loadFRs, loadECs, loadNFRs, loadOperations, loadEvents, 
 const checkOnly = process.argv.includes("--check-only");
 const dir = path.join(dd, "test-cases");
 const frs = loadFRs(), ecs = loadECs(), nfrs = loadNFRs(), ops = loadOperations(), events = loadEvents();
+// Edge-agent AsyncAPI operations (CR-005) are contract names too: the keys under `operations:` in sync/*.asyncapi.yaml.
+for (const f of fs.readdirSync(path.join(dd, "sync")).filter((f) => f.endsWith(".asyncapi.yaml"))) {
+  const section = (read(path.join(dd, "sync", f)).split(/^operations:\s*$/m)[1] ?? "").split(/^\S/m)[0];
+  for (const m of section.matchAll(/^ {2}([A-Za-z][A-Za-z0-9]*):\s*$/gm)) ops.set ? ops.set(m[1], { asyncapi: f }) : ops.add(m[1]);
+}
 const problems = [];
 const bad = (where, msg) => problems.push(`${where}: ${msg}`);
 

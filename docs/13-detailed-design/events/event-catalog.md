@@ -62,7 +62,7 @@ Codes used in `x-realtime-rooms`; the full room names are in [realtime §2.1](..
 ## 5. Event index
 
 <!-- BEGIN GENERATED: event-index -->
-Events: **154** (18 contexts).
+Events: **155** (18 contexts).
 
 | Event | v | Producer | Consumers | Aggregate (ordering key) | Realtime rooms | Release | FRs | Summary |
 |---|---|---|---|---|---|---|---|---|
@@ -74,8 +74,9 @@ Events: **154** (18 contexts).
 | [`billing.check.paid`](schemas/billing/billing.check.paid.v1.json) | 1 | billing | ordering, reporting, sync, realtime, kitchen, payments | check | `t:b` `t:b:tbl` `t:b:sess` | R1 | FR-BIL-012, FR-BIL-005 | Check paid |
 | [`billing.check.partially_paid`](schemas/billing/billing.check.partially_paid.v1.json) | 1 | billing | ordering, reporting, sync, realtime, notifications | check | `t:b` `t:b:tbl` `t:b:sess` | R1 | FR-BIL-012, FR-PAY-005 | Check partially paid |
 | [`billing.check.split`](schemas/billing/billing.check.split.v1.json) | 1 | billing | ordering, reporting, sync, realtime | check | `t:b` `t:b:tbl` | R1 | FR-BIL-002 | Check split |
-| [`billing.check.updated`](schemas/billing/billing.check.updated.v1.json) | 1 | billing | ordering, reporting, sync, realtime | check | `t:b` `t:b:tbl` | R1 | FR-BIL-001, FR-BIL-010, FR-POS-005 | Check updated |
+| [`billing.check.updated`](schemas/billing/billing.check.updated.v1.json) | 1 | billing | ordering, reporting, sync, realtime | check | `t:b` `t:b:tbl` | R1 | FR-BIL-001, FR-BIL-010, FR-POS-005, FR-PRC-005 | Check updated |
 | [`billing.check.voided`](schemas/billing/billing.check.voided.v1.json) | 1 | billing | ordering, reporting, sync, realtime, audit | check | `t:b` `t:b:tbl` | R1 | FR-BIL-001, FR-BIL-003, FR-RPT-005 | Check voided |
+| [`billing.check.written_off`](schemas/billing/billing.check.written_off.v1.json) | 1 | billing | ordering, reporting, sync, realtime, audit, notifications | check | `t:b` `t:b:tbl` | R1 | FR-BIL-012, FR-DIN-007, FR-PAY-005, FR-RPT-005 | Check balance written off |
 | [`billing.credit_note.issued`](schemas/billing/billing.credit_note.issued.v1.json) | 1 | billing | reporting, integrations, sync | credit_note | `none` | R1 | FR-BIL-006, FR-BIL-008, FR-RPT-005, FR-RPT-006 | Credit note issued |
 | [`billing.invoice_number.exception_raised`](schemas/billing/billing.invoice_number.exception_raised.v1.json) | 1 | billing | notifications, sync, audit, realtime | invoice_number_exception | `t:b` | R1 | FR-BIL-005 | Invoice-number exception raised |
 | [`billing.invoice_number.exception_resolved`](schemas/billing/billing.invoice_number.exception_resolved.v1.json) | 1 | billing | notifications, sync, realtime | invoice_number_exception | `t:b` | R1 | FR-BIL-005 | Invoice-number exception resolved |
@@ -108,11 +109,11 @@ Events: **154** (18 contexts).
 | [`customers.profile.anonymized`](schemas/customers/customers.profile.anonymized.v1.json) | 1 | customers | ordering, notifications, reporting, audit | customer | `none` | R1 | FR-CUS-008 | Customer anonymized |
 | [`customers.profile.created`](schemas/customers/customers.profile.created.v1.json) | 1 | customers | reporting | customer | `none` | R1 | FR-CUS-001, FR-POS-008 | Customer profile created |
 | [`customers.profile.updated`](schemas/customers/customers.profile.updated.v1.json) | 1 | customers | reporting | customer | `none` | R1 | FR-CUS-001 | Customer profile updated |
-| [`dining.guest_token.revoked`](schemas/dining/dining.guest_token.revoked.v1.json) | 1 | ordering | realtime, notifications | dining_session | `t:b` `t:b:sess` | R1 | FR-QR-005 | QR guest access revoked |
+| [`dining.guest_token.revoked`](schemas/dining/dining.guest_token.revoked.v1.json) | 1 | ordering | realtime, notifications | dining_session | `t:b` `t:b:sess` | R1 | FR-QR-005, FR-DIN-004 | QR guest access revoked |
 | [`dining.service_request.acknowledged`](schemas/dining/dining.service_request.acknowledged.v1.json) | 1 | ordering | notifications, realtime, reporting | service_request | `t:b` `t:b:sess` | R1 | FR-DIN-009 | Service request acknowledged |
 | [`dining.service_request.cancelled`](schemas/dining/dining.service_request.cancelled.v1.json) | 1 | ordering | notifications, realtime, reporting | service_request | `t:b` `t:b:sess` | R1 | FR-DIN-009 | Service request cancelled |
 | [`dining.service_request.escalated`](schemas/dining/dining.service_request.escalated.v1.json) | 1 | ordering | notifications, realtime | service_request | `t:b` | R1 | FR-DIN-008 | Service request escalated |
-| [`dining.service_request.raised`](schemas/dining/dining.service_request.raised.v1.json) | 1 | ordering | notifications, realtime, reporting | service_request | `t:b` `t:b:user` `t:b:sess` | R1 | FR-DIN-008, FR-QR-010, FR-WTR-005 | Service request raised |
+| [`dining.service_request.raised`](schemas/dining/dining.service_request.raised.v1.json) | 1 | ordering | notifications, realtime, reporting | service_request | `t:b` `t:b:user` `t:b:sess` | R1 | FR-DIN-008, FR-QR-010, FR-WTR-005, FR-QR-004 | Service request raised |
 | [`dining.service_request.resolved`](schemas/dining/dining.service_request.resolved.v1.json) | 1 | ordering | notifications, realtime, reporting | service_request | `t:b` `t:b:sess` | R1 | FR-DIN-009 | Service request resolved |
 | [`dining.session.bill_requested`](schemas/dining/dining.session.bill_requested.v1.json) | 1 | ordering | notifications, billing, realtime | dining_session | `t:b` `t:b:tbl` `t:b:sess` | R1 | FR-QR-011, FR-WTR-009, FR-DIN-001 | Bill requested |
 | [`dining.session.cancelled`](schemas/dining/dining.session.cancelled.v1.json) | 1 | ordering | realtime, reporting, sync | dining_session | `t:b` `t:b:sess` | R1 | FR-DIN-007 | Session cancelled (no orders) |

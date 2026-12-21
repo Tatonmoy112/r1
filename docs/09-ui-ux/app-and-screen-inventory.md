@@ -1,6 +1,6 @@
 # Application & Screen Inventory
 
-> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [design-system](design-system.md), [stakeholders-and-roles](../03-business-domain/stakeholders-and-roles.md), [requirements catalog](../04-requirements/README.md), [05-workflows](../05-workflows/README.md), [ADR-005](../11-adr/ADR-005-monorepo-and-app-split.md), [ADR-006](../11-adr/ADR-006-nextjs-frontends-static-pwa.md)
+> Status: Baseline v1.2 · Lifecycle stage: 2 — Document · Related: [design-system](design-system.md), [stakeholders-and-roles](../03-business-domain/stakeholders-and-roles.md), [requirements catalog](../04-requirements/README.md), [05-workflows](../05-workflows/README.md), [ADR-005](../11-adr/ADR-005-monorepo-and-app-split.md), [ADR-006](../11-adr/ADR-006-nextjs-frontends-static-pwa.md)
 
 This inventory lists every application and screen needed for the full product vision, tagged by release. Screen IDs use the namespace `SCR-<APP>-nnn`. Wireframes and prototypes come in the **detailed design phase**, after baseline approval (guideline §14). This is the screen list they will cover. **[Proposed]**
 
@@ -192,7 +192,7 @@ This inventory lists every application and screen needed for the full product vi
 |---|---|---|---|---|---|
 | SCR-EDG-001 | Agent status | Cloud link, LAN clients, queue depth, last sync, version | BRANCH_MANAGER, PLATFORM_SUPPORT | FR-SYN-011, FR-SYN-012 | R1 |
 | SCR-EDG-002 | Print spooler | Jobs, failures, reprint, printer test | BRANCH_MANAGER | FR-SYN-005, FR-INT-001 | R1 |
-| SCR-EDG-003 | Pairing & update | Pair agent, update channel | BRANCH_MANAGER | FR-SYN-012 | R1 |
+| SCR-EDG-003 | Pairing & update | Pair agent, see the release stage (CANARY/PILOT/STABLE, assigned by the platform) and update state | BRANCH_MANAGER | FR-SYN-012 | R1 |
 
 **Count (R1):** 7 platform-console, 34 back-office, 21 POS, 10 waiter, 5 KDS/expo, 8 QR and 3 edge screens, **88 R1 screens** in total (4 added by CR-001). This drives UI/UX effort in the WBS.
 
@@ -253,3 +253,4 @@ flowchart TD
 | Version | Date | Change | CR / APR |
 |---|---|---|---|
 | v1.1 | 2026-12-21 | CR-C04 platform-staff MFA in R1 | CR-003 / APR-007 |
+| v1.2 | 2026-12-21 | CR-C35 SCR-EDG-003 release stage instead of update channel | CR-005 / APR-008 |

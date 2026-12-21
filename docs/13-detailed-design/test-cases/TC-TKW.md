@@ -28,7 +28,7 @@ Scope: the 6 R1 takeaway requirements.
 
 | TC | Covers | EC | Objective | Level | Technique | Preconditions · data | Steps | Expected | Contract | Pri | Sev | Automation | Env |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| TC-TKW-003-01 | FR-TKW-003 AC-1 | none | A pickup time in the past or outside opening hours is rejected | Integration | Boundary | `fx-open-service`; branch opens 12:00–23:00; now 14:00 | 1. Submit SCHEDULED_PICKUP for 13:59. 2. For 23:01. 3. For 14:30 and for 23:00. | 1, 2: rejected (400 `VALIDATION_FAILED` on promisedAt; no specific code in the contract yet: CR candidate from D-08). 3: accepted. | `ord_submitOrder` `org_getOperatingHours` | P1 | S3 | To automate (integration) | CI |
+| TC-TKW-003-01 | FR-TKW-003 AC-1 | none | A pickup time in the past or outside opening hours is rejected | Integration | Boundary | `fx-open-service`; branch opens 12:00–23:00; now 14:00 | 1. Submit SCHEDULED_PICKUP for 13:59. 2. For 23:01. 3. For 14:30 and for 23:00. | 1, 2: 400 `VALIDATION_FAILED` naming promisedAt (api-guide §4). 3: accepted. | `ord_submitOrder` `org_getOperatingHours` | P1 | S3 | To automate (integration) | CI |
 | TC-TKW-003-02 | FR-TKW-003 AC-2 | none | The promised time is shown on the queue and printed on the KOT | E2E · Hardware | Positive | `fx-open-service`; scheduled pickup for 18:30 | 1. Submit; staff fire it manually. 2. Check the queue and the KOT. | Queue and KOT show "Pickup 18:30". | `kit_listPickups` `ord_fireItems` `kit_pullPrintJobs` | P1 | S3 | To automate (e2e) | Test · Hardware lab |
 
 ### FR-TKW-004 — Packaging instructions and charges

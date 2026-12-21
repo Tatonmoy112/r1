@@ -148,6 +148,7 @@ Tables: **175** · with row-level security: **156**.
 | `rounding_minor` | bigint | NOT NULL | `0` | Cash rounding adjustment applied at payment (FR-PRC-011), outside the VAT base; shown as a separate "Rounding" line after the invoice total (Q-155). = Σ active ROUNDING_ADJUSTMENT charges. |
 | `payable_minor` | bigint | NOT NULL | `(total_minor + rounding_minor)` | Amount the payments must cover = total_minor + rounding_minor (generated). |
 | `paid_minor` | bigint | NOT NULL | `0` | Σ CAPTURED, not VOIDED payments allocated to the check (cache maintained in the payment transaction; truth = pay.payment + pay.payment_status_event). Refunds do not reduce it. |
+| `written_off_minor` | bigint | NOT NULL | `0` | [EC-017, FR-BIL-012, CR-C28] Unpaid balance written off by a manager (walk-out): reason code of action type WRITE_OFF and an approval for billing.check.write_off. The check becomes PAID (settled), the invoice is issued for the full total (the supply happened) from the branch default register series, and the amount is reported as a loss, never as a payment or a discount. |
 | `pricing_rule_version` | text | null |  |  |
 | `calculated_at` | timestamp with time zone | null |  |  |
 | `buyer_name` | text | null |  |  |
@@ -161,6 +162,14 @@ Tables: **175** · with row-level security: **156**.
 | `void_reason` | text | null |  |  |
 | `voided_by_user_id` | uuid | null |  |  |
 | `void_approval_id` | uuid | null |  | Approval for VoidCheck (billing.check.void, reason required). |
+| `service_charge_waived_at` | timestamp with time zone | null |  | [FR-PRC-005 AC-3, CR-C28] The service charge is waived for this check (pricing.service_charge.waive, or an approval). The calculator then omits SERVICE_CHARGE rows on every recalculation, also after splits. |
+| `service_charge_waive_reason_code` | text | null |  |  |
+| `service_charge_waived_by_user_id` | uuid | null |  |  |
+| `service_charge_waive_approval_id` | uuid | null |  |  |
+| `written_off_at` | timestamp with time zone | null |  |  |
+| `write_off_reason_code` | text | null |  |  |
+| `written_off_by_user_id` | uuid | null |  |  |
+| `write_off_approval_id` | uuid | null |  |  |
 | `opened_by_user_id` | uuid | null |  |  |
 | `device_id` | uuid | null |  |  |
 | `channel` | core.channel | null |  |  |
@@ -2250,14 +2259,14 @@ Tables: **175** · with row-level security: **156**.
 
 ### `ord.service_request` · RLS
 
-[FR-DIN-008, FR-DIN-009, FR-QR-010, BR-DIN-011, BR-DIN-012, BR-DIN-013] Guest or waiter request (types configurable; defaults CALL_WAITER, WATER, CUTLERY, BILL, OTHER with note ≤ 100). OPEN → ACKNOWLEDGED → RESOLVED, or CANCELLED. Routed to the assigned waiter, then the section, then all floor staff (escalation_level). At most one active (OPEN/ACKNOWLEDGED) request per type per session. Timestamps are immutable once recorded and feed response-time reports (FR-RPT-010).
+[FR-DIN-008, FR-DIN-009, FR-QR-010, BR-DIN-011, BR-DIN-012, BR-DIN-013] Guest or waiter request (types configurable; defaults CALL_WAITER, WATER, CUTLERY, BILL, OTHER with note ≤ 100). OPEN → ACKNOWLEDGED → RESOLVED, or CANCELLED. Routed to the assigned waiter, then the section, then all floor staff (escalation_level). At most one active (OPEN/ACKNOWLEDGED) request per type per session. Timestamps are immutable once recorded and feed response-time reports (FR-RPT-010). CR-C32: before a session exists (STAFF_OPENS), a guest holding only the table-token cookie may raise CALL_WAITER; such a row has no session and no raiser (one active per table) and is attached to the session when staff open it.
 
 | Column | Type | Null | Default | Description |
 |---|---|---|---|---|
 | `id` | uuid | NOT NULL |  |  |
 | `tenant_id` | uuid | NOT NULL |  |  |
 | `branch_id` | uuid | NOT NULL |  |  |
-| `dining_session_id` | uuid | NOT NULL |  |  |
+| `dining_session_id` | uuid | null |  | NULL only for a CALL_WAITER raised with the table-token cookie before a session opened (CR-C32); set once when the session opens, never changed after. |
 | `table_id` | uuid | NOT NULL |  |  |
 | `request_type` | text | NOT NULL |  | Request type code from the branch list (setting); BILL also triggers the bill request (FR-BIL-010). |
 | `note` | text | null |  |  |

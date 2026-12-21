@@ -81,7 +81,31 @@ x-error-codes:
     fr:
       - FR-IAM-012
       - FR-IAM-007
+  - code: PLATFORM_USER_EMAIL_TAKEN
+    http: 409
+    meaning: Another platform user already has this email (CR-C28).
+    fr:
+      - FR-IAM-012
+  - code: PLATFORM_USER_LAST_SUPER_ADMIN
+    http: 409
+    meaning: The change would leave no ACTIVE PLATFORM_SUPER_ADMIN (CR-C28).
+    fr:
+      - FR-IAM-012
+  - code: PLATFORM_USER_SELF_ACTION
+    http: 422
+    meaning: A platform user cannot change their own role, reset their own MFA or deactivate themselves (CR-C28).
+    fr:
+      - FR-IAM-012
 components:
+  parameters:
+    PlatformUserId:
+      name: platformUserId
+      in: path
+      required: true
+      description: Platform user id.
+      schema:
+        type: string
+        format: uuid
   schemas:
     TenantStatus:
       type: string
@@ -630,6 +654,17 @@ components:
             - CANCELLED
         tenantStatus:
           $ref: "#/components/schemas/TenantStatus"
+        subscriptionTerm:
+          type: string
+          enum:
+            - MONTHLY
+            - ANNUAL
+          description: Billing term of the current subscription (FR-PLT-007, CR-C35).
+        trialEndsAt:
+          description: End of the trial while subscriptionStatus is TRIAL; otherwise null (FR-PLT-007, CR-C35).
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
         validUntil:
           anyOf:
             - $ref: ./common.yaml#/components/schemas/Timestamp
@@ -881,3 +916,108 @@ components:
         readyToGoLive:
           type: boolean
           description: All steps done and a test order fired and paid (FR-PLT-012 AC-1).
+    PlatformRole:
+      type: string
+      description: Platform role; permissions per role are defined in code (permissions-matrix §2.10, CR-C12).
+      enum:
+        - PLATFORM_SUPER_ADMIN
+        - PLATFORM_SUPPORT
+        - PLATFORM_FINANCE
+    PlatformUserStatus:
+      type: string
+      enum:
+        - INVITED
+        - ACTIVE
+        - DEACTIVATED
+    PlatformUser:
+      type: object
+      description: A platform staff account (plt.platform_user; CR-C28). Never a tenant user (FR-IAM-012).
+      required:
+        - id
+        - email
+        - displayName
+        - role
+        - status
+        - mfaEnrolled
+        - version
+      properties:
+        id:
+          $ref: ./common.yaml#/components/schemas/Uuid
+        email:
+          type: string
+          format: email
+        displayName:
+          type: string
+          maxLength: 120
+        role:
+          $ref: "#/components/schemas/PlatformRole"
+        status:
+          $ref: "#/components/schemas/PlatformUserStatus"
+        mfaEnrolled:
+          type: boolean
+        lastLoginAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        lockedUntil:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        deactivatedAt:
+          anyOf:
+            - $ref: ./common.yaml#/components/schemas/Timestamp
+            - type: "null"
+        version:
+          $ref: ./common.yaml#/components/schemas/Version
+      examples:
+        - id: 01936f4e-0000-7000-8000-0000000000f1
+          email: support2@platform.example
+          displayName: Support 02
+          role: PLATFORM_SUPPORT
+          status: ACTIVE
+          mfaEnrolled: true
+          lastLoginAt: "2026-12-21T09:10:00Z"
+          lockedUntil: null
+          deactivatedAt: null
+          version: 3
+    InvitePlatformUserRequest:
+      type: object
+      required:
+        - platformUserId
+        - email
+        - displayName
+        - role
+      properties:
+        platformUserId:
+          allOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+          description: Client UUIDv7.
+        email:
+          type: string
+          format: email
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        role:
+          $ref: "#/components/schemas/PlatformRole"
+      examples:
+        - platformUserId: 01936f4e-0000-7000-8000-0000000000f2
+          email: finance1@platform.example
+          displayName: Finance 01
+          role: PLATFORM_FINANCE
+    UpdatePlatformUserRequest:
+      type: object
+      minProperties: 1
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        role:
+          $ref: "#/components/schemas/PlatformRole"
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+          description: Required when the role changes.

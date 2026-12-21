@@ -317,7 +317,7 @@
 | Offline | Guest offline: the buttons are disabled with "You're offline". Branch offline: "Please wave to staff — our system is offline". |
 | No permission | No session (STAFF_OPENS and not seated): only [Call waiter] is offered, using the table token |
 
-- **Design gap (W3-4):** `ord_raiseGuestServiceRequest` requires a guest session. FR-QR-004 AC-1 offers "call waiter" before a session exists under STAFF_OPENS. Proposal: allow `ord_raiseGuestServiceRequest` with the table-token cookie from `ord_startGuestSession` before a session opens (type CALL_WAITER only). If the contract stays as it is, the landing page shows "Please ask staff" without a button.
+- Call waiter before a session (STAFF_OPENS): `ord_raiseGuestServiceRequest` accepts CALL_WAITER with the table cookie set by `ord_startGuestSession` (CR-005, CR-C32); the request is attached to the session when staff open it.
 - Accessibility: the buttons are at least 56 px high, each with an icon and a text label.
 
 ## SCR-QR-007 — Bill view

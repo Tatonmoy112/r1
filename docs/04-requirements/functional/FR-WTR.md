@@ -1,6 +1,6 @@
 # FR-WTR — Waiter App (Channel)
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-DIN](FR-DIN.md) · [FR-ORD](FR-ORD.md) · [FR-KIT](FR-KIT.md) · [FR-BIL](FR-BIL.md) · [02-waiter-table-service](../../05-workflows/02-waiter-table-service.md) · [12-table-05-cross-channel-scenario](../../05-workflows/12-table-05-cross-channel-scenario.md)
+> Status: Baseline v1.2 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-DIN](FR-DIN.md) · [FR-ORD](FR-ORD.md) · [FR-KIT](FR-KIT.md) · [FR-BIL](FR-BIL.md) · [02-waiter-table-service](../../05-workflows/02-waiter-table-service.md) · [12-table-05-cross-channel-scenario](../../05-workflows/12-table-05-cross-channel-scenario.md)
 
 ## 1. Scope
 
@@ -89,7 +89,7 @@
 ### FR-WTR-010 — Collect payment if permitted (cash/MFS record)
 `Release: R1 · Priority: P1 · Status: [Proposed]`
 - **Story:** As a WAITER with permission, I want to record cash or bKash payments at the table, so that guests don't go to the counter.
-- **Details:** **[Confirmed Q-210]** Waiters do **not** take payment in R1 by default: the waiter brings the bill folder to the cashier, who settles it on the POS. `payments.payment.capture` is config-off for WAITER. A tenant may enable it later; cash collected by waiters is then posted to a designated cashier shift (SHARED_DRAWER mode, FR-CSH-002), never held without a shift.
+- **Details:** **[Confirmed Q-210]** Waiters do **not** take payment in R1 by default: the waiter brings the bill folder to the cashier, who settles it on the POS. `payments.payment.capture` is config-off for WAITER. A tenant may enable it later; cash collected by waiters is then posted to a designated cashier shift (SHARED_DRAWER mode, FR-CSH-002), never held without a shift. **[Pending G-TAX — CR-005]** When enabled, a waiter capture works only ONLINE or LAN_ONLY (never DEVICE_ONLY), because the waiter device has no invoice series: the check's invoice takes the next number of the branch's default register series, issued by the cloud or the edge agent (FR-BIL-005).
 - **Acceptance criteria:**
   - AC-1: Without `payments.payment.capture`, the pay button is hidden and the server rejects the action.
   - AC-2: Given the pilot default configuration, then the waiter app shows "Bill sent to cashier" instead of a pay button.
@@ -130,3 +130,9 @@ Via APIs: DiningSession, Order, ServiceRequest, Check, Payment. Local: outbox an
 - **Q-228 — Answered 2026-12-21:** waiters request discounts only.
 - **Q-304 — Answered 2026-12-21:** in-app alerts with Wake Lock; web push best-effort.
 - **Q-216:** Must the waiter app support a "shared device for a section" mode (several waiters on one tablet with PIN switching) in the pilot?
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.2 | 2026-12-21 | CR-C31 waiter capture ONLINE/LAN only, default register series [Pending G-TAX] | CR-005 / APR-008 |

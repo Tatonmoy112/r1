@@ -60,6 +60,11 @@ components:
       in: cookie
       name: __Host-guest
       description: Short-lived dining-session guest token for QR ordering, set as an HttpOnly cookie when the signed table token from the QR is exchanged; never in a URL after that (FR-QR-005 AC-3, BR-QR-003).
+    guestTable:
+      type: apiKey
+      in: cookie
+      name: __Host-guest-table
+      description: Table-scoped guest cookie set by ord_startGuestSession on every valid table-token exchange, also when no dining session exists yet. It carries tenant, branch and table only and allows nothing but a CALL_WAITER request before a session opens (CR-C32, FR-QR-004 AC-1). HttpOnly, same lifetime rules as the guest token.
     platformSession:
       type: apiKey
       in: cookie

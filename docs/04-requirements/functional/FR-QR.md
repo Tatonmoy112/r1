@@ -1,6 +1,6 @@
 # FR-QR — QR Table Ordering (Channel)
 
-> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-ORD](FR-ORD.md) · [FR-DIN](FR-DIN.md) · [FR-BIL](FR-BIL.md) · [FR-PAY](FR-PAY.md) · [security-architecture](../../07-architecture/security-architecture.md) · [01-qr-dine-in](../../05-workflows/01-qr-dine-in.md) · [ADR-012](../../11-adr/ADR-012-authentication-devices-pin.md)
+> Status: Baseline v1.2 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-ORD](FR-ORD.md) · [FR-DIN](FR-DIN.md) · [FR-BIL](FR-BIL.md) · [FR-PAY](FR-PAY.md) · [security-architecture](../../07-architecture/security-architecture.md) · [01-qr-dine-in](../../05-workflows/01-qr-dine-in.md) · [ADR-012](../../11-adr/ADR-012-authentication-devices-pin.md)
 
 ## 1. Scope
 
@@ -55,7 +55,7 @@
   - AUTO_OPEN (**default**): guests scan and order immediately. The first valid scan opens a session and notifies the section's waiter. The **first QR round of every session always requires staff acceptance**, whatever the auto-accept setting (FR-QR-008); this confirms the guest is physically at the table and defeats ordering from an old photographed QR.
   - STAFF_OPENS (optional): the guest sees "please wait for staff to seat you"; they can browse but not order until the waiter opens the session.
 - **Acceptance criteria:**
-  - AC-1: Under STAFF_OPENS with no OPEN session, then "add to cart" is allowed but "submit" is blocked with a message, and a "call waiter" button is offered.
+  - AC-1: Under STAFF_OPENS with no OPEN session, then "add to cart" is allowed but "submit" is blocked with a message, and a "call waiter" button is offered. The call-waiter request is accepted with the table-token cookie alone (rate-limited) and is attached to the session when staff open it (CR-005).
   - AC-2: Under AUTO_OPEN, the first scan creates a session and notifies the section's waiter.
   - AC-3: Under AUTO_OPEN, given the branch sets QR auto-accept, then the session's first round still waits for staff acceptance and later rounds are auto-accepted.
 - **Business rules:** BR-QR-002
@@ -66,7 +66,7 @@
 - **Story:** As an OWNER, I want old QR photos and shared links to be useless for ordering, so that nobody orders to a table remotely.
 - **Details:** The session token is bound to the dining session ID. It expires when the session closes, or after idle timeout (30 min sliding **[Confirmed CR-003]**). Each browser gets its own token. Optional session PIN: the waiter tells the guests a 4-digit code that must be entered once. It is **off by default** **[Confirmed Q-213]** and can be enabled per branch.
 - **Acceptance criteria:**
-  - AC-1: Given the session for Table 05 was CLOSED, when a guest uses a token from it, then ordering is refused, and a new scan shows menu-only until a new session is opened.
+  - AC-1: Given the session for Table 05 was CLOSED, when a guest uses a token from it, then ordering is refused (`SESSION_CLOSED`), and a new scan shows menu-only until a new session is opened. A token that expired after the idle timeout gets 401 `UNAUTHENTICATED` and the guest rescans (CR-005).
   - AC-2: Given the session PIN is enabled, then a wrong PIN 5 times triggers a lockout for that browser and alerts the waiter.
   - AC-3: The token is never exposed in URLs after the first exchange (an HttpOnly cookie is used).
 - **Business rules:** BR-QR-002, BR-QR-003
@@ -115,8 +115,8 @@
 `Release: R1 · Priority: P0 · Status: [Proposed]`
 - **Story:** As a GUEST_CUSTOMER, I want to call the waiter or ask for water or cutlery from my phone, so that I don't have to wave.
 - **Acceptance criteria:**
-  - AC-1: The request requires a valid session token. It creates a ServiceRequest OPEN and shows the guest "Requested", then "On the way" when ACKNOWLEDGED.
-  - AC-2: The same type of request can be made at most once per N seconds per session (rate limit).
+  - AC-1: The request requires a valid session token; before a session opens, only CALL_WAITER is accepted with the table-token cookie (CR-005). It creates a ServiceRequest OPEN and shows the guest "Requested", then "On the way" when ACKNOWLEDGED.
+  - AC-2: The same type of request can be made at most once per N seconds per session or, before a session, per table (`dining.service_request_rate_limit_seconds`, default 60 [Proposed]).
 - **Depends on:** FR-DIN-008, FR-DIN-009
 
 ### FR-QR-011 — Request and view the bill
@@ -149,7 +149,7 @@
 - **Details:** Limits per IP, session token and table: order submissions, service requests, token exchanges. Bot protection is triggered on anomalies **[Proposed]**. Order caps: maximum quantity per line and maximum value per order without waiter approval (configurable).
 - **Acceptance criteria:**
   - AC-1: Exceeding the limit returns 429 with a friendly message and is logged.
-  - AC-2: An order above the value cap is forced to WAITER_APPROVAL even under AUTO_ACCEPT.
+  - AC-2: An order above the value cap or a line above the quantity cap (`qr.order_caps`) is forced to WAITER_APPROVAL even under AUTO_ACCEPT.
 - **Business rules:** BR-QR-004
 - **Depends on:** NFR-SEC-006
 
@@ -191,7 +191,7 @@
 | ID | Rule | Tag | Applies to |
 |---|---|---|---|
 | BR-QR-001 | A table token alone grants only menu browsing; a revoked token version resolves to an "invalid code" page | [Proposed] | FR-QR-001 |
-| BR-QR-002 | QR orders and service requests require a valid dining-session token for an OPEN session of that table | [Proposed] | FR-QR-004, 005, 010 |
+| BR-QR-002 | QR orders and service requests require a valid dining-session token for an OPEN session of that table. Exception: before a session opens, a CALL_WAITER request needs only the table-token cookie (CR-005). A transfer revokes the old table's tokens; they then get `SESSION_NOT_OPEN` (CR-005) | [Proposed] | FR-QR-004, 005, 010; FR-DIN-004 |
 | BR-QR-003 | Session tokens expire at session close or after idle timeout and are never placed in URLs after exchange | [Proposed] | FR-QR-005 |
 | BR-QR-004 | Orders above the configured value/quantity cap require waiter approval regardless of auto-accept | [Proposed] | FR-QR-014 |
 | BR-QR-005 | The first QR round of every dining session requires staff acceptance, regardless of the branch auto-accept setting | [Confirmed Q-213] | FR-QR-004, 008 |
@@ -219,3 +219,4 @@ TableQrCode (table_id, token_version, issued_at, revoked_at), GuestSessionToken 
 | Version | Date | Change | CR / APR |
 |---|---|---|---|
 | v1.1 | 2026-12-21 | CR-C13 QR mode names; CR-C24 revoke = regenerate; CR-C07 30 min idle | CR-003 / APR-007 |
+| v1.2 | 2026-12-21 | CR-C26 token codes; CR-C27 caps and rate-limit keys; CR-C32 call waiter before a session; CR-C33 BR-QR-002 | CR-005 / APR-008 |

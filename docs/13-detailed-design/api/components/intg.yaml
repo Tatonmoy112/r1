@@ -11,6 +11,11 @@ x-error-codes:
     meaning: The printer is archived or inactive.
     fr:
       - FR-INT-001
+  - code: TEMPLATE_PAPER_MISMATCH
+    http: 422
+    meaning: The template's paper width does not match the printer (CR-C28).
+    fr:
+      - FR-CFG-009
 components:
   schemas:
     TestPrintRequest:
@@ -19,6 +24,12 @@ components:
         includeBangla:
           type: boolean
           description: Print the EN + BN sample lines (FR-INT-001 AC-2); default true.
+        templateId:
+          description: Print this document template (draft or active) with sample data instead of the generic test page (SCR-ADM-022, FR-CFG-009, CR-C28). The template must fit the printer's paper width.
+          oneOf:
+            - type: string
+              format: uuid
+            - type: "null"
         note:
           type: string
     TestDrawerKickRequest:

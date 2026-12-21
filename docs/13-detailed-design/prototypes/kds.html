@@ -285,7 +285,7 @@
           '<span class="muted">' + esc(o.items) + "</span>" +
           o.stations.map(function (s) { return '<div class="stn"><span>' + s[0] + '</span><span class="' + (s[1] ? "ok" : "wait") + '">' + (s[1] ? P.t("✓ ready", "✓ তৈরি") : P.t("… preparing", "… চলছে")) + "</span></div>"; }).join("") +
           (all && !served ? '<button type="button" class="btn btn-success" data-serve="' + o.table + '">' + P.t("Mark served", "পরিবেশিত চিহ্নিত") + "</button>" : "") + "</div>";
-      }).join("") + '<p class="muted" style="grid-column:1/-1">' + P.t("Waiters get the ready notification automatically and it escalates; a manual re-page from expo is not in R1 (W3-2).", "ওয়েটাররা স্বয়ংক্রিয়ভাবে তৈরি-নোটিফিকেশন পান; এক্সপো থেকে হাতে ডাকা R1-এ নেই (W3-2)।") + "</p>";
+      }).join("") + '<p class="muted" style="grid-column:1/-1">' + P.t("Waiters get the ready notification automatically and it escalates; a manual re-page from expo is not in R1 (FR-KIT-012).", "ওয়েটাররা স্বয়ংক্রিয়ভাবে তৈরি-নোটিফিকেশন পান; এক্সপো থেকে হাতে ডাকা R1-এ নেই (W3-2)।") + "</p>";
     }
     $("#expo").addEventListener("click", function (e) { var b = e.target.closest("[data-serve]"); if (b) { st.served[b.dataset.serve] = true; renderExpo(); P.toast(P.t("Marked served", "পরিবেশিত চিহ্নিত")); } });
 

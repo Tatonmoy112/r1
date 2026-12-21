@@ -1,6 +1,6 @@
 # FR-BIL — Billing (Checks, Splits, Invoices, Receipts)
 
-> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-PAY](FR-PAY.md) · [FR-PRC](FR-PRC.md) · [FR-DIN](FR-DIN.md) · [bangladesh-context](../../03-business-domain/bangladesh-context.md) · [06-split-bill-and-payment](../../05-workflows/06-split-bill-and-payment.md) · [ADR-009](../../11-adr/ADR-009-money-snapshots-append-only.md)
+> Status: Baseline v1.2 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-PAY](FR-PAY.md) · [FR-PRC](FR-PRC.md) · [FR-DIN](FR-DIN.md) · [bangladesh-context](../../03-business-domain/bangladesh-context.md) · [06-split-bill-and-payment](../../05-workflows/06-split-bill-and-payment.md) · [ADR-009](../../11-adr/ADR-009-money-snapshots-append-only.md)
 
 ## 1. Scope
 
@@ -85,6 +85,7 @@ Money is stored as integer minor units (poisha). Totals are computed by the shar
     - The counter is persisted on the device and mirrored to the edge agent. On re-pair, numbering resumes from max(cloud, agent, device). A lost counter starts a new sub-series (manager action, audited).
     - No reset by default; a yearly reset on 1 July (fiscal year) is available as configuration.
     - Fallback if G-TAX rejects per-register series: the edge agent becomes the single branch-series issuer (risk R-502). If an EFD/SDC is enabled (FR-BIL-011), the fiscal device number governs.
+    - **[Pending G-TAX — CR-005]** A settlement without a paying register (a waiter capture, FR-WTR-010, or a write-off, FR-BIL-012) takes the next number of the **branch's default register series** (the active POS register with the lowest code, e.g. `DHK1-R1-…`). The cloud issues it ONLINE and the edge agent from its counter mirror in LAN_ONLY; a waiter device never issues numbers, so waiter captures are not possible in DEVICE_ONLY. After a lost counter that series continues as `<branch>-<register>-S<n>-<sequence>` (e.g. `DHK1-R1-S2-000001`).
     - Order numbers (kitchen and ticket display numbers, FR-SYN-006) are a separate series and never appear as the invoice number.
     - **[Pending G-TAX — CR-003]** Accepted design, to be confirmed by the tax advisor at G-TAX (APR-003): a lost counter starts a sub-series with the suffix `-S<n>` (e.g. `DHK1-R2-S2-000001`); the fiscal-year label can be part of the prefix; credit notes use one cloud-numbered series per branch; an offline duplicate number is stored and flagged for review, not rejected.
   - The invoice uses the **superset Mushak 6.3 template** [Confirmed Q-115 · G-TAX]:
@@ -167,7 +168,7 @@ Money is stored as integer minor units (poisha). Totals are computed by the shar
 ### FR-BIL-012 — Outstanding balance tracking per check with partial payments
 `Release: R1 · Priority: P0 · Status: [Proposed]`
 - **Story:** As a CASHIER, I want to see what remains due on each check, so that partial payments are never lost.
-- **Details:** Balance = grand total − sum of CAPTURED (not VOIDED) payments allocated to the check. **Refunds after PAID do not reopen the check**; they create credit notes (FR-BIL-006), and reports net them separately (FR-RPT-005). Check state transitions: OPEN → PARTIALLY_PAID → PAID. Overpayment is allowed only for cash (change is returned) or tips (FR-PAY-012).
+- **Details:** Balance = grand total − sum of CAPTURED (not VOIDED) payments allocated to the check. **Refunds after PAID do not reopen the check**; they create credit notes (FR-BIL-006), and reports net them separately (FR-RPT-005). Check state transitions: OPEN → PARTIALLY_PAID → PAID. **Write-off (CR-005):** when a guest leaves without paying in full (EC-017), a holder of `billing.check.write_off`, or a cashier with that holder's approval, writes off the whole remaining balance with a reason code of action type WRITE_OFF (`bil_writeOffCheck`, online only). The check becomes PAID, the invoice is issued for the full total from the branch's default register series (FR-BIL-005), and the written-off amount is reported as a loss, never as a payment or a discount **[Proposed · Q-158, G-ACCT]**. Overpayment is allowed only for cash (change is returned) or tips (FR-PAY-012).
 - **Acceptance criteria:**
   - AC-1: Given ৳992.25 due, when ৳500 cash is captured, then the check is PARTIALLY_PAID with a balance of ৳492.25.
   - AC-2: Given the balance reaches 0, then the check is PAID, the invoice is issued (FR-BIL-005), and the session can settle.
@@ -204,6 +205,7 @@ Check (id, tenant_id, branch_id, session_id?, status, totals snapshot, version),
 | `billing.check.merge` | CASHIER, SUPERVISOR |
 | `billing.check.merge_cross_session` | SUPERVISOR, BRANCH_MANAGER |
 | `billing.check.void` | SUPERVISOR, BRANCH_MANAGER (reason required) |
+| `billing.check.write_off` | BRANCH_MANAGER, OWNER (reason and approval required; CR-005) |
 | `billing.prebill.print` | CASHIER, WAITER |
 | `billing.receipt.reprint` | CASHIER, SUPERVISOR |
 | `billing.invoice.view` | CASHIER, ACCOUNTANT, BRANCH_MANAGER, AUDITOR |
@@ -220,3 +222,4 @@ All answered 2026-12-21 (CR-001); each is confirmed at gate **G-TAX** before pil
 | Version | Date | Change | CR / APR |
 |---|---|---|---|
 | v1.1 | 2026-12-21 | CR-C10 and CR-C25 accepted, pending G-TAX | CR-003 / APR-007 |
+| v1.2 | 2026-12-21 | CR-C28 write-off; CR-C31 default register series [Pending G-TAX] | CR-005 / APR-008 |

@@ -1113,7 +1113,7 @@
       - Platform
     operationId: plt_getEntitlements
     summary: Effective entitlements, limits and usage of the caller's tenant
-    description: Devices cache it with the config snapshot; readOnly drives the restricted-mode banner.
+    description: Devices cache it with the config snapshot; readOnly drives the restricted-mode banner. It includes the subscription state, term, trial end and grace end, so the admin shows the trial and renewal banners (FR-PLT-007, CR-C35).
     security:
       - staffSession: []
       - deviceToken: []
@@ -1622,3 +1622,304 @@
         $ref: ../components/errors.yaml#/components/responses/Unauthorized
       "403":
         $ref: ../components/errors.yaml#/components/responses/Forbidden
+/api/v1/platform/users:
+  get:
+    tags:
+      - Platform
+    operationId: plt_listPlatformUsers
+    summary: List platform users (CR-C28)
+    description: Platform staff accounts with role, MFA state and status (SCR-PLT-009). Platform users are a separate realm from tenant users (FR-IAM-012).
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-IAM-012
+    x-permission: platform.user.manage
+    x-idempotent: false
+    x-audited: true
+    parameters:
+      - name: status
+        in: query
+        required: false
+        description: Filter by status
+        schema:
+          $ref: ../components/plt.yaml#/components/schemas/PlatformUserStatus
+      - name: role
+        in: query
+        required: false
+        description: Filter by platform role
+        schema:
+          $ref: ../components/plt.yaml#/components/schemas/PlatformRole
+      - $ref: ../components/common.yaml#/components/parameters/Limit
+      - $ref: ../components/common.yaml#/components/parameters/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../components/plt.yaml#/components/schemas/PlatformUser
+                    meta:
+                      $ref: ../components/common.yaml#/components/schemas/PageMeta
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+  post:
+    tags:
+      - Platform
+    operationId: plt_invitePlatformUser
+    summary: Invite a platform user (CR-C28)
+    description: |-
+      Creates the user as INVITED and sends a one-time link; the invitee sets a password and enrols TOTP MFA before the account becomes ACTIVE (FR-IAM-012, CR-C04).
+
+      Error codes: PLATFORM_USER_EMAIL_TAKEN.
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-IAM-012
+    x-permission: platform.user.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/plt.yaml#/components/schemas/InvitePlatformUserRequest
+    responses:
+      "201":
+        description: Created
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/PlatformUser
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+/api/v1/platform/users/{platformUserId}:
+  patch:
+    tags:
+      - Platform
+    operationId: plt_updatePlatformUser
+    summary: Change a platform user's name or role (CR-C28)
+    description: |-
+      A role change takes effect at the user's next request; their open sessions are re-evaluated. The last ACTIVE PLATFORM_SUPER_ADMIN cannot be demoted, and no one changes their own role.
+
+      Error codes: PLATFORM_USER_LAST_SUPER_ADMIN, PLATFORM_USER_SELF_ACTION.
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-IAM-012
+    x-permission: platform.user.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/plt.yaml#/components/parameters/PlatformUserId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/plt.yaml#/components/schemas/UpdatePlatformUserRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/PlatformUser
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/platform/users/{platformUserId}:resetMfa:
+  post:
+    tags:
+      - Platform
+    operationId: plt_resetPlatformUserMfa
+    summary: Reset a platform user's MFA (CR-C28)
+    description: |-
+      Clears the TOTP enrolment, signs the user out everywhere and returns the account to INVITED with a new one-time enrolment link (the data model allows ACTIVE only with MFA enrolled). A reason is required.
+
+      Error codes: PLATFORM_USER_SELF_ACTION, INVALID_TRANSITION (DEACTIVATED user).
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-IAM-012
+    x-permission: platform.user.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/plt.yaml#/components/parameters/PlatformUserId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/plt.yaml#/components/schemas/ReasonRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/PlatformUser
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/platform/users/{platformUserId}:deactivate:
+  post:
+    tags:
+      - Platform
+    operationId: plt_deactivatePlatformUser
+    summary: Deactivate a platform user (CR-C28)
+    description: |-
+      ACTIVE or INVITED → DEACTIVATED with a reason; all sessions end and any active support grant of the user is revoked (FR-PLT-011). You can't deactivate yourself or the last ACTIVE PLATFORM_SUPER_ADMIN.
+
+      Error codes: PLATFORM_USER_LAST_SUPER_ADMIN, PLATFORM_USER_SELF_ACTION, INVALID_TRANSITION.
+
+      Emits: platform.support_access.revoked (only when a grant was active).
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-IAM-012
+      - FR-PLT-011
+    x-permission: platform.user.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/plt.yaml#/components/parameters/PlatformUserId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/plt.yaml#/components/schemas/ReasonRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/PlatformUser
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/platform/users/{platformUserId}:revokeSessions:
+  post:
+    tags:
+      - Platform
+    operationId: plt_revokePlatformUserSessions
+    summary: Sign a platform user out of every session (CR-C28)
+    description: |-
+      Ends every platform console session of the user at once (e.g. a lost laptop); the account stays ACTIVE. A reason is required.
+
+      Error codes: none beyond the platform codes.
+    security:
+      - platformSession: []
+    x-fr-ids:
+      - FR-IAM-012
+      - FR-IAM-008
+    x-permission: platform.user.manage
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/plt.yaml#/components/parameters/PlatformUserId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/plt.yaml#/components/schemas/ReasonRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/plt.yaml#/components/schemas/PlatformUser
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound

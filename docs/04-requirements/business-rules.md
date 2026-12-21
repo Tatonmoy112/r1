@@ -360,7 +360,7 @@ Business rules are owned by the FR file of their area; this index lets reviewers
 | ID | Rule | Tag | Applies to | Defined in |
 |---|---|---|---|---|
 | BR-QR-001 | A table token alone grants only menu browsing; a revoked token version resolves to an "invalid code" page | [Proposed] | FR-QR-001 | [FR-QR](functional/FR-QR.md) |
-| BR-QR-002 | QR orders and service requests require a valid dining-session token for an OPEN session of that table | [Proposed] | FR-QR-004, 005, 010 | [FR-QR](functional/FR-QR.md) |
+| BR-QR-002 | QR orders and service requests require a valid dining-session token for an OPEN session of that table. Exception: before a session opens, a CALL_WAITER request needs only the table-token cookie (CR-005). A transfer revokes the old table's tokens; they then get `SESSION_NOT_OPEN` (CR-005) | [Proposed] | FR-QR-004, 005, 010; FR-DIN-004 | [FR-QR](functional/FR-QR.md) |
 | BR-QR-003 | Session tokens expire at session close or after idle timeout and are never placed in URLs after exchange | [Proposed] | FR-QR-005 | [FR-QR](functional/FR-QR.md) |
 | BR-QR-004 | Orders above the configured value/quantity cap require waiter approval regardless of auto-accept | [Proposed] | FR-QR-014 | [FR-QR](functional/FR-QR.md) |
 | BR-QR-005 | The first QR round of every dining session requires staff acceptance, regardless of the branch auto-accept setting | [Confirmed Q-213] | FR-QR-004, 008 | [FR-QR](functional/FR-QR.md) |

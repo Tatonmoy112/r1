@@ -66,6 +66,7 @@ Capabilities and the flags their operations are expected to carry follow. The op
 | Void items in preparation with a cached manager PIN | `device` | `ord_voidItem` + `iam_createApproval` |
 | Cash payment; card on an external terminal and MFS with a reference, both flagged for verification | `device` | `pay_recordPayment` |
 | Issue the final invoice (Mushak 6.3) from the register's series | `device` | `pay_recordPayment` (issues the invoice when the check becomes fully paid) |
+| Waiter capture that settles a check (only if enabled, FR-WTR-010) | ONLINE or LAN_ONLY only, never DEVICE_ONLY | `pay_recordPayment`; the invoice is numbered from the branch's default register series by the cloud or the agent (§5.2, CR-C31, pending G-TAX) |
 | KDS: bump tickets and items | `device` (DEVICE_ONLY: only tickets already cached; new tickets need the agent) | `kit_bumpTicket`, `kit_bumpTicketItem` |
 | KDS: receive and recall tickets | `lan` | `kit_recallTicket` |
 | Sold-out toggle | `lan` (DEVICE_ONLY: local only) | `cat_setSoldOut` |
@@ -285,6 +286,7 @@ sequenceDiagram
 - **Lost counter** (AC-6). If cloud, agent and device cannot establish the counter (state `COUNTER_LOST_BLOCKED`), the register cannot issue. A manager closes the series as `COUNTER_LOST` and starts a new sub-series, online and audited (BIL operation, `online-only`).
   - The prefix gains `-S<n>` (e.g. `DHK1-R2-S2-000001`); the exact format is confirmed at G-TAX (CR-C10).
   - Meanwhile the guest pays at another register.
+- **Settlement without a paying register** **[Pending G-TAX — CR-005, CR-C31]**. A waiter device has no register and no invoice counter. A waiter capture is therefore accepted only in ONLINE or LAN_ONLY, never in DEVICE_ONLY. When it makes the check PAID, the invoice takes the next number of the **branch's default register series**: the active POS register with the lowest code (e.g. `DHK1-R1-…`), numbered by the cloud under the row lock (ONLINE) or by the agent from its counter mirror (LAN_ONLY), and reported to the register's POS like any mirror update. A write-off that settles a check (`bil_writeOffCheck`, online-only) uses the same series. After a lost counter that series continues as the sub-series `<branch>-<register>-S<n>-<seq>` (e.g. `DHK1-R1-S2-000001`), as for any register. Confirmed at G-TAX together with CR-C10.
 - **Fallback** if G-TAX rejects per-register series (R-502): the agent becomes the single branch issuer (`issuer_kind = EDGE_AGENT`). Devices then request the number from the agent, and DEVICE_ONLY cannot issue invoices. The protocol is otherwise unchanged.
 
 ```mermaid
@@ -540,6 +542,13 @@ sequenceDiagram
 | Agent host reboot | SQLite queues and the spool survive; devices reconnect automatically |
 | Agent replaced by the spare appliance | Pair the spare as a new EDGE_AGENT and revoke the old one. The new agent pulls snapshots and counter mirrors. Commands still queued on the old agent are lost only if its disk is unreadable, in which case they are recovered from the device outboxes: devices keep commands until the **cloud** acknowledges them (§3). |
 
+### 9.7 Local console: status page and PIN sign-in (FR-SYN-011, FR-SYN-012; CR-005, CR-C28)
+
+The agent serves its own status page (SCR-EDG-001..003) at `https://<agent-id>.edge.<platform-domain>/` with the same certificate as its LAN API. The contract is the `/console` namespace in [edge-agent.asyncapi.yaml](edge-agent.asyncapi.yaml) (server `agentConsole`).
+- **Sign-in (`localSignIn`).** The user types their staff code and PIN. The agent checks it against the cached PIN verifiers of the branch's staff (the same verifiers devices use offline), so sign-in works in LAN_ONLY. The user must hold `sync.status.view` on the agent's branch; platform support needs `sync.edge_agent.manage`. Five wrong PINs lock that user on this agent for 15 minutes. The result is an HttpOnly console cookie, valid 15 minutes idle. Each sign-in is spooled as an audit entry and uploaded on reconnect.
+- **Status (`readLocalStatus`, `publishLocalStatus`).** A request/reply read of the agent's own state (mode, upstream queue, LAN clients, printers, appliance health, certificate expiry, version and release stage) and a push of the same snapshot on every change while the page is open. No cloud call is needed.
+- **Actions.** The page shows the release stage (CANARY → PILOT → STABLE) assigned by the platform; it is not a per-agent "update channel" choice (CR-C35). Pairing, certificate and update scheduling stay the cloud operations of §9.4–9.5 and say "Needs the internet" in LAN_ONLY.
+
 ## 10. Security (FR-SYN-001, NFR-SEC-003/007)
 
 | Threat | Control in this protocol |
@@ -588,8 +597,8 @@ sequenceDiagram
 | FR-SYN-008 | §4; `syn_uploadCommands`; `sync.replay.completed`, `sync.replay.stalled`, `sync.command.rejected` |
 | FR-SYN-009 | §6; `syn_listConflictCases`, `syn_getConflictCase`, `syn_resolveConflictCase`, `syn_acknowledgeConflictCases`; `sync.conflict.raised`, `sync.conflict.resolved` |
 | FR-SYN-010 | §8; `syn_pullChanges`, `syn_getSnapshot`, `syn_reportSyncStatus` |
-| FR-SYN-011 | §11; `syn_getBranchSyncStatus`, `syn_reportSyncStatus`, `syn_reportAgentTelemetry` |
-| FR-SYN-012 | §9.4–9.5; `syn_requestAgentCertificate`, `syn_getAgentCertificate`, `syn_getAgentUpdateOffer`, `syn_reportAgentUpdateStatus`, `syn_scheduleAgentUpdate`; `sync.agent_update.failed` |
+| FR-SYN-011 | §11, §9.7; `syn_getBranchSyncStatus`, `syn_reportSyncStatus`, `syn_reportAgentTelemetry`; AsyncAPI `readLocalStatus`, `publishLocalStatus` |
+| FR-SYN-012 | §9.4–9.5, §9.7 (AsyncAPI `localSignIn`); `syn_requestAgentCertificate`, `syn_getAgentCertificate`, `syn_getAgentUpdateOffer`, `syn_reportAgentUpdateStatus`, `syn_scheduleAgentUpdate`; `sync.agent_update.failed` |
 | FR-SYN-013 (R2) | §9.6 describes the R1 behaviour; no R2 design |
 
 ## 13. Design decisions and CR candidates

@@ -55,13 +55,13 @@ Error: `{ "success": false, "error": { "code": "…", "message": "…", "details
 
 | HTTP | When |
 |---|---|
-| 400 | Request validation failed; `details` lists each field. Also `IDEMPOTENCY_KEY_REQUIRED`. |
-| 401 | Not authenticated or session/token expired. |
+| 400 | Request validation failed; `details` lists each field. Also `IDEMPOTENCY_KEY_REQUIRED`. A value out of range with no context code is `VALIDATION_FAILED` naming the field, e.g. a pickup time in the past or outside opening hours (FR-TKW-003 AC-1, CR-C26). |
+| 401 | Not authenticated or session/token expired. An expired (idle-timed-out) QR guest token is `UNAUTHENTICATED`; the guest rescans the table QR (FR-QR-005, CR-C26). |
 | 403 | Missing permission, out-of-scope branch, `NOT_ENTITLED`, `MODULE_NOT_ENABLED`. |
-| 404 | Not found, including another tenant's ID. |
-| 409 | `VERSION_CONFLICT`, `REQUEST_IN_PROGRESS`, invalid state transition. |
-| 410 | `SESSION_CLOSED`. |
-| 422 | A business rule rejected the request (context code), or `IDEMPOTENCY_KEY_REUSED`. |
+| 404 | Not found. Another tenant's ID gets the same `NOT_FOUND` body as a random ID, so a caller cannot learn that it exists (EC-025, CR-C35). |
+| 409 | `VERSION_CONFLICT`, `REQUEST_IN_PROGRESS`, `DUPLICATE_ENTITY`, invalid state transition. |
+| 410 | `SESSION_CLOSED`: the dining session is CLOSED (FR-DIN-007 AC-1). |
+| 422 | A business rule rejected the request (context code), or `IDEMPOTENCY_KEY_REUSED`. A QR round on a SETTLED session, or with a guest token revoked by a table transfer, is `SESSION_NOT_OPEN` (EC-030, CR-C26, CR-C33). |
 | 426 | `UPGRADE_REQUIRED` (device app below the supported minimum). |
 | 429 | Rate limited; `Retry-After` given. |
 | 503 | A dependency (database, payment provider, …) is unavailable. |
@@ -74,6 +74,7 @@ These are stable across every API version ([architecture-overview §7.1](../../0
 | `IDEMPOTENCY_KEY_REQUIRED` | 400 | Mutating request without `Idempotency-Key` | Client bug: always send a key |
 | `IDEMPOTENCY_KEY_REUSED` | 422 | Same key, different body | Client bug: new intent needs a new key |
 | `REQUEST_IN_PROGRESS` | 409 | Same key still processing | Retry with the **same** key after `Retry-After` |
+| `DUPLICATE_ENTITY` | 409 | A new `Idempotency-Key` carries a client-generated ID that already exists (order, payment, …; FR-ORD-002, CR-C26) | Fetch the existing entity; never create it again |
 | `MODULE_NOT_ENABLED` | 403 | Module entitled but not switched on here | Hide the feature; show "not enabled at this branch" |
 | `NOT_ENTITLED` | 403 | Plan lacks the module (a numeric plan cap is the context code `LIMIT_REACHED`, CR-003) | Show the upgrade message (admin only) |
 | `SESSION_CLOSED` | 410 | Dining or staff session closed | QR: rescan or call staff; staff: sign in again |
@@ -109,6 +110,8 @@ Each context declares its codes in `components/<ctx>.yaml` under `x-error-codes`
 | bil | `CHECK_MERGE_CROSS_SESSION` | 403 | Merging checks of different sessions needs billing.check.merge_cross_session (approval token) | FR-BIL-003 |
 | bil | `CHECK_DISCOUNT_APPROVAL_REQUIRED` | 403 | The discount exceeds the role limit; retry with an X-Approval-Token | FR-POS-005 |
 | bil | `CHECK_DISCOUNT_OFFLINE_LIMIT` | 422 | The discount exceeds the reduced offline limit (FR-SYN-007) | FR-POS-005 |
+| bil | `CHECK_NO_SERVICE_CHARGE` | 422 | The check has no service charge to waive (or it is already waived) (CR-C28) | FR-PRC-005 |
+| bil | `ORDER_DISCOUNT_ALREADY_APPLIED` | 422 | The check already has a manual check-level discount and stacking allows at most one (FR-PRC-008 default); remove it first (CR-C26) | FR-PRC-008 |
 | bil | `CHECK_BUYER_DETAILS_REQUIRED` | 422 | The check exceeds billing.buyer_details_threshold; buyer name/BIN are needed before the invoice is issued | FR-BIL-008 |
 | bil | `CHECK_BUYER_BIN_INVALID` | 422 | The BIN is not 13 digits or fails the checksum ([Verify] G-TAX) | FR-BIL-008 |
 | bil | `INVOICE_IMMUTABLE` | 409 | Issued invoices cannot be changed; use a credit note | FR-BIL-006 |
@@ -151,6 +154,7 @@ Each context declares its codes in `components/<ctx>.yaml` under `x-error-codes`
 | csh | `SHIFT_ALREADY_OPEN` | 409 | The register already has a shift that is not CLOSED | FR-CSH-002 |
 | csh | `SHIFT_NOT_OPEN` | 409 | The shift is not OPEN (or not CLOSING for close actions) | FR-CSH-005 |
 | csh | `SHIFT_CLOSED` | 409 | The shift is CLOSED; movements and payment voids are no longer accepted | FR-CSH-005 |
+| csh | `SHIFT_HANDOVER_ACK_REQUIRED` | 403 | A TRANSFER hand-over needs the receiving shift's cashier to acknowledge with their PIN (X-Approval-Token from iam_createApproval by that cashier) (CR-C34) | FR-CSH-006 |
 | csh | `SHIFT_OPEN_ORDERS` | 422 | The open-order policy is BLOCK and the shift still owns unpaid checks; details list them | FR-CSH-006 |
 | csh | `SHIFT_SELF_APPROVAL_NOT_ALLOWED` | 422 | The cashier cannot approve the variance of their own shift | FR-CSH-005 |
 | csh | `SHIFT_NOT_PENDING_APPROVAL` | 409 | Variance approval needs the shift in PENDING_APPROVAL | FR-CSH-005 |
@@ -180,6 +184,7 @@ Each context declares its codes in `components/<ctx>.yaml` under `x-error-codes`
 | iam | `SELF_APPROVAL_NOT_ALLOWED` | 422 | Approver = requester, and self-approval is not allowed for this role or tenant. | FR-IAM-006 |
 | intg | `EDGE_AGENT_REQUIRED` | 422 | The branch has no active edge agent; silent printing and drawer kicks always go through it (FR-INT-001 AC-5). | FR-INT-001, FR-INT-002 |
 | intg | `PRINTER_INACTIVE` | 422 | The printer is archived or inactive. | FR-INT-001 |
+| intg | `TEMPLATE_PAPER_MISMATCH` | 422 | The template's paper width does not match the printer (CR-C28). | FR-CFG-009 |
 | kit | `KITCHEN_TICKET_RECALL_WINDOW_EXPIRED` | 409 | The ticket was bumped longer ago than the station's recall window (kitchen.recall_window_minutes). | FR-KIT-004 |
 | kit | `KITCHEN_TICKET_NOT_RECALLABLE` | 409 | Only a DONE ticket can be recalled. | FR-KIT-004 |
 | kit | `KITCHEN_TICKET_CANCELLED` | 409 | The ticket was cancelled (all its items voided); it can no longer be bumped. | FR-KIT-003, FR-KIT-005 |
@@ -197,6 +202,8 @@ Each context declares its codes in `components/<ctx>.yaml` under `x-error-codes`
 | ntf | `NOTIFICATION_NOT_ACKNOWLEDGEABLE` | 409 | The notification does not require acknowledgement or is already dismissed. | FR-NTF-001 |
 | ord | `ITEM_UNAVAILABLE` | 422 | A line's product/variant/modifier is sold out or not in the published catalog; details name the lines; nothing is stored | FR-ORD-003, FR-QR-008 |
 | ord | `MODIFIER_REQUIRED` | 422 | A required modifier group (min/max) is not satisfied for a line | FR-ORD-003, FR-QR-007 |
+| ord | `VARIANT_REQUIRED` | 422 | A line names a product that has variants but no variantId; details name the line; nothing is stored (CR-C26) | FR-CAT-004, FR-ORD-003 |
+| ord | `DISCOUNT_EXCEEDS_AMOUNT` | 422 | A fixed manual discount is larger than the line or check amount it applies to; nothing is stored (CR-C26) | FR-PRC-008 |
 | ord | `FULFILLMENT_NOT_ALLOWED` | 422 | A product is not allowed for the order's fulfillment type | FR-ORD-003 |
 | ord | `MENU_NOT_ACTIVE` | 422 | An item's menu schedule is not active now (override with ordering.order.override_schedule) | FR-ORD-003 |
 | ord | `ORDER_PRICE_CHANGED` | 409 | The client quote differs from the server price beyond rounding; details carry the server quote to confirm | FR-QR-007, FR-PRC-014 |
@@ -213,7 +220,7 @@ Each context declares its codes in `components/<ctx>.yaml` under `x-error-codes`
 | ord | `ITEM_DISCOUNT_ABOVE_LIMIT` | 403 | The discount exceeds the role limit (or the reduced offline limit) and no approval token was given | FR-POS-005, FR-PRC-008 |
 | ord | `NOTE_TOO_LONG` | 400 | A note exceeds its maximum length (item 200, order 300) | FR-ORD-011 |
 | ord | `INVALID_SEAT` | 422 | Seat number is above the session guest count | FR-ORD-012 |
-| ord | `SESSION_NOT_OPEN` | 422 | No OPEN dining session for this table and the branch does not auto-open sessions (STAFF_OPENS) | FR-QR-004, FR-DIN-002 |
+| ord | `SESSION_NOT_OPEN` | 422 | No OPEN dining session for this guest — none yet under STAFF_OPENS, the session is SETTLED, or the guest token was revoked by a table transfer (CR-C26, CR-C33) | FR-QR-004, FR-DIN-002, FR-DIN-004, FR-DIN-007 |
 | ord | `SESSION_BILL_REQUESTED` | 409 | New round on a BILL_REQUESTED session while dining.allow_order_after_bill_request is false | FR-ORD-006 |
 | ord | `SESSION_HAS_BALANCE` | 409 | The session cannot close: not every live item is on a PAID check | FR-DIN-007 |
 | ord | `SESSION_NOT_EMPTY` | 409 | Only a session without live orders can be cancelled | FR-DIN-007 |
@@ -228,6 +235,7 @@ Each context declares its codes in `components/<ctx>.yaml` under `x-error-codes`
 | ord | `SERVICE_REQUEST_ALREADY_OPEN` | 409 | An OPEN request of this type already exists for the session; details carry its id ('Request already sent') | FR-DIN-008 |
 | org | `BRAND_CODE_TAKEN` | 409 | A brand with this code exists in the tenant. | FR-ORG-001 |
 | org | `BRAND_HAS_ACTIVE_BRANCHES` | 422 | A brand with active branches cannot be archived. | FR-ORG-001 |
+| org | `BRAND_ASSET_INVALID` | 422 | The file is not PNG, SVG or WebP, is too large for its kind, or the SVG has scripts or external references (CR-C28). | FR-ORG-001 |
 | org | `CONTRAST_TOO_LOW` | 422 | The theme colour fails the contrast check; details carry a suggested colour. | FR-CFG-011 |
 | org | `LEGAL_ENTITY_IN_USE` | 409 | The legal entity still has active branches. | FR-ORG-002 |
 | org | `BRANCH_CODE_TAKEN` | 409 | A branch with this code exists in the tenant. | FR-ORG-002 |
@@ -287,6 +295,9 @@ Each context declares its codes in `components/<ctx>.yaml` under `x-error-codes`
 | plt | `SUPPORT_EMERGENCY_SAME_APPROVER` | 422 | Emergency access must be approved by a second platform user. | FR-PLT-011 |
 | plt | `PLATFORM_MFA_REQUIRED` | 403 | The platform session has not completed MFA. | FR-IAM-012 |
 | plt | `PLATFORM_ACCOUNT_LOCKED` | 423 | Too many failed platform logins; locked for a period. | FR-IAM-012, FR-IAM-007 |
+| plt | `PLATFORM_USER_EMAIL_TAKEN` | 409 | Another platform user already has this email (CR-C28). | FR-IAM-012 |
+| plt | `PLATFORM_USER_LAST_SUPER_ADMIN` | 409 | The change would leave no ACTIVE PLATFORM_SUPER_ADMIN (CR-C28). | FR-IAM-012 |
+| plt | `PLATFORM_USER_SELF_ACTION` | 422 | A platform user cannot change their own role, reset their own MFA or deactivate themselves (CR-C28). | FR-IAM-012 |
 | prc | `TAX_RULE_OVERLAP` | 422 | Another rule of the same profile, category and tax type is in force in an overlapping [effectiveFrom, effectiveTo) range. | FR-PRC-003 |
 | prc | `TAX_RULE_IMMUTABLE` | 409 | A used rate is never edited: only isEnabled and effectiveTo may change; add a new rule for a new rate. | FR-PRC-003, FR-PRC-004 |
 | prc | `TAX_EFFECTIVE_DATE_IN_PAST` | 422 | Rate, profile assignment and price-mode changes take effect today or later in the branch time zone; history is never rewritten. | FR-PRC-003 |
@@ -343,7 +354,7 @@ Clients do not poll. State changes are pushed over Socket.IO rooms (`t:{tenant}:
 Generated from the contract by `tools/doc-qa/build-openapi.mjs`: one row per operation with method, path, operationId, permission and FRs.
 
 <!-- BEGIN GENERATED: operation-index -->
-Operations: **446**. Offline: `online-only`, `lan` (also via the edge agent in LAN_ONLY), `device` (also queued on the device in DEVICE_ONLY).
+Operations: **456**. Offline: `online-only`, `lan` (also via the edge agent in LAN_ONLY), `device` (also queued on the device in DEVICE_ONLY).
 
 | Method | Path | operationId | Permission | Idem. | Audited | Offline | FRs |
 |---|---|---|---|---|---|---|---|
@@ -368,8 +379,10 @@ Operations: **446**. Offline: `online-only`, `lan` (also via the edge agent in L
 | POST | `/api/v1/checks/{checkId}:allocateItems` | `bil_allocateItems` | `billing.check.edit` | yes | no | device | FR-BIL-001, FR-BIL-010 |
 | POST | `/api/v1/checks/{checkId}:split` | `bil_splitCheck` | `billing.check.split` | yes | no | lan | FR-BIL-002, FR-POS-006 |
 | POST | `/api/v1/checks/{checkId}:void` | `bil_voidCheck` | `billing.check.void` | yes | yes | lan | FR-BIL-001, FR-POS-013 |
+| POST | `/api/v1/checks/{checkId}:waiveServiceCharge` | `bil_waiveServiceCharge` | `pricing.service_charge.waive` | yes | yes | lan | FR-PRC-005, FR-BIL-001 |
+| POST | `/api/v1/checks/{checkId}:writeOff` | `bil_writeOffCheck` | `billing.check.write_off` | yes | yes | online-only | FR-BIL-012, FR-DIN-007, FR-PAY-005, FR-IAM-006 |
 | PUT | `/api/v1/checks/{checkId}/buyer` | `bil_setBuyerDetails` | `billing.invoice.edit_buyer` | yes | no | device | FR-BIL-008 |
-| POST | `/api/v1/checks/{checkId}/discounts` | `bil_applyCheckDiscount` | `pricing.discount.apply` | yes | yes | device | FR-POS-005, FR-BIL-001 |
+| POST | `/api/v1/checks/{checkId}/discounts` | `bil_applyCheckDiscount` | `pricing.discount.apply` | yes | yes | device | FR-POS-005, FR-BIL-001, FR-PRC-008 |
 | POST | `/api/v1/checks/{checkId}/discounts/{discountId}:remove` | `bil_removeCheckDiscount` | `pricing.discount.apply` | yes | yes | device | FR-POS-005 |
 | POST | `/api/v1/checks/{checkId}/pre-bill:print` | `bil_printPreBill` | `billing.prebill.print` | yes | no | lan | FR-BIL-004, FR-BIL-010, FR-POS-007 |
 | GET | `/api/v1/checks/{checkId}/split-tender-plan` | `bil_getSplitTenderPlan` | `billing.check.view` | no | no |  | FR-BIL-002, FR-PAY-004 |
@@ -420,8 +433,8 @@ Operations: **446**. Offline: `online-only`, `lan` (also via the edge agent in L
 | POST | `/api/v1/catalog/publications:validate` | `cat_validateCatalog` | `catalog.view` | yes | no | online-only | FR-CAT-012, FR-CAT-003, FR-PRC-001 |
 | GET | `/api/v1/catalog/publications/{publicationId}` | `cat_getPublication` | `catalog.view` | no | no |  | FR-CAT-012 |
 | POST | `/api/v1/catalog/publications/{publicationId}:cancel` | `cat_cancelPublication` | `catalog.publish` | yes | yes | online-only | FR-CAT-012 |
-| GET | `/api/v1/catalog/sold-out` | `cat_listSoldOut` | `authenticated` | no | no |  | FR-CAT-010 |
-| POST | `/api/v1/catalog/sold-out:set` | `cat_setSoldOut` | `catalog.availability.toggle_sold_out` | yes | no | lan | FR-CAT-010 |
+| GET | `/api/v1/catalog/sold-out` | `cat_listSoldOut` | `authenticated` | no | no |  | FR-CAT-010, FR-POS-011 |
+| POST | `/api/v1/catalog/sold-out:set` | `cat_setSoldOut` | `catalog.availability.toggle_sold_out` | yes | no | lan | FR-CAT-010, FR-POS-011 |
 | GET | `/api/v1/catalog/tags` | `cat_listTags` | `catalog.view` | no | no |  | FR-CAT-008 |
 | POST | `/api/v1/catalog/tags` | `cat_createTag` | `catalog.product.manage` | yes | no | online-only | FR-CAT-008 |
 | PUT | `/api/v1/catalog/tags/{tagId}` | `cat_updateTag` | `catalog.product.manage` | yes | no | online-only | FR-CAT-008 |
@@ -452,6 +465,7 @@ Operations: **446**. Offline: `online-only`, `lan` (also via the edge agent in L
 | GET | `/api/v1/devices/config` | `cfg_getDeviceConfig` | `device` | no | no |  | FR-CFG-001, FR-CFG-009, FR-CFG-013 |
 | GET | `/api/v1/document-templates` | `cfg_listDocumentTemplates` | `authenticated` | no | no |  | FR-CFG-009 |
 | POST | `/api/v1/document-templates` | `cfg_createDocumentTemplate` | `config.template.manage` | yes | yes | online-only | FR-CFG-009 |
+| POST | `/api/v1/document-templates:preview` | `cfg_previewDocumentTemplate` | `config.template.manage` | no | no |  | FR-CFG-009, FR-BIL-005 |
 | PATCH | `/api/v1/document-templates/{templateId}` | `cfg_updateDocumentTemplate` | `config.template.manage` | yes | yes | online-only | FR-CFG-009 |
 | POST | `/api/v1/document-templates/{templateId}:archive` | `cfg_archiveDocumentTemplate` | `config.template.manage` | yes | yes | online-only | FR-CFG-009 |
 | PUT | `/api/v1/platform/settings/{settingKey}` | `cfg_setPlatformSetting` | `platform.plan.manage` | yes | yes | online-only | FR-CFG-001, FR-CFG-002, FR-AUD-005 |
@@ -477,7 +491,7 @@ Operations: **446**. Offline: `online-only`, `lan` (also via the edge agent in L
 | GET | `/api/v1/shifts/{shiftId}` | `csh_getShift` | `cash.report.x` | no | no |  | FR-CSH-005, FR-POS-012 |
 | POST | `/api/v1/shifts/{shiftId}:approveVariance` | `csh_approveShiftVariance` | `cash.shift.approve_variance` | yes | yes | lan | FR-CSH-005 |
 | POST | `/api/v1/shifts/{shiftId}:cancelClose` | `csh_cancelShiftClose` | `cash.shift.close` | yes | no | lan | FR-CSH-005 |
-| POST | `/api/v1/shifts/{shiftId}:close` | `csh_closeShift` | `cash.shift.close` | yes | no | lan | FR-CSH-005, FR-CSH-006, FR-CSH-007, FR-POS-012 |
+| POST | `/api/v1/shifts/{shiftId}:close` | `csh_closeShift` | `cash.shift.close` | yes | no | lan | FR-CSH-005, FR-CSH-006, FR-CSH-007, FR-POS-012, FR-IAM-006 |
 | POST | `/api/v1/shifts/{shiftId}:startClose` | `csh_startShiftClose` | `cash.shift.close` | yes | no | lan | FR-CSH-005 |
 | GET | `/api/v1/shifts/{shiftId}/cash-movements` | `csh_listCashMovements` | `cash.report.x` | no | no |  | FR-CSH-003, FR-CSH-005 |
 | POST | `/api/v1/shifts/{shiftId}/cash-movements:correct` | `csh_correctCashMovement` | `cash.movement.correct` | yes | yes | lan | FR-CSH-003 |
@@ -541,7 +555,7 @@ Operations: **446**. Offline: `online-only`, `lan` (also via the edge agent in L
 | GET | `/api/v1/users/{userId}/sessions` | `iam_listUserSessions` | `iam.session.revoke` | no | yes |  | FR-IAM-008 |
 | POST | `/api/v1/users/{userId}/sessions:revokeAll` | `iam_revokeUserSessions` | `iam.session.revoke` | yes | yes | online-only | FR-IAM-008 |
 | POST | `/api/v1/printers/{printerId}:testDrawerKick` | `intg_testDrawerKick` | `devices.printer.test` | yes | yes | lan | FR-INT-002 |
-| POST | `/api/v1/printers/{printerId}:testPrint` | `intg_testPrint` | `devices.printer.test` | yes | yes | lan | FR-INT-001, FR-ORG-010 |
+| POST | `/api/v1/printers/{printerId}:testPrint` | `intg_testPrint` | `devices.printer.test` | yes | yes | lan | FR-INT-001, FR-CFG-009, FR-ORG-010 |
 | GET | `/api/v1/devices/kds-config` | `kit_getKdsConfig` | `device` | no | no |  | FR-KIT-010, FR-KIT-002, FR-KIT-004, FR-KIT-006, FR-KIT-007, FR-KIT-015 |
 | GET | `/api/v1/devices/print-jobs` | `kit_pullPrintJobs` | `device` | no | no |  | FR-KIT-006, FR-KIT-005 |
 | POST | `/api/v1/devices/print-jobs/{printJobId}:report` | `kit_reportPrintJob` | `device` | yes | no | device | FR-KIT-006 |
@@ -580,7 +594,7 @@ Operations: **446**. Offline: `online-only`, `lan` (also via the edge agent in L
 | POST | `/api/v1/floor/zones/{zoneId}:reassign-waiter` | `ord_reassignSectionWaiter` | `dining.session.reassign_waiter` | yes | no | lan | FR-DIN-006 |
 | GET | `/api/v1/guest/bill` | `ord_getGuestBill` | `guest-session` | no | no |  | FR-QR-011 |
 | POST | `/api/v1/guest/orders` | `ord_submitGuestOrder` | `guest-session` | yes | no | online-only | FR-QR-004, FR-QR-007, FR-QR-008, FR-QR-014, FR-ORD-001, FR-ORD-002, FR-ORD-003, FR-ORD-005 |
-| POST | `/api/v1/guest/service-requests` | `ord_raiseGuestServiceRequest` | `guest-session` | yes | no | online-only | FR-QR-010, FR-DIN-008, FR-QR-014 |
+| POST | `/api/v1/guest/service-requests` | `ord_raiseGuestServiceRequest` | `guest-session` | yes | no | online-only | FR-QR-010, FR-DIN-008, FR-QR-014, FR-QR-004 |
 | POST | `/api/v1/guest/service-requests/{requestId}:cancel` | `ord_cancelGuestServiceRequest` | `guest-session` | yes | no | online-only | FR-DIN-009, FR-QR-010 |
 | GET | `/api/v1/guest/session` | `ord_getGuestSession` | `guest-session` | no | no |  | FR-QR-005, FR-QR-006, FR-QR-009, FR-QR-010 |
 | POST | `/api/v1/guest/session:request-bill` | `ord_requestGuestBill` | `guest-session` | yes | no | online-only | FR-QR-011 |
@@ -651,6 +665,7 @@ Operations: **446**. Offline: `online-only`, `lan` (also via the edge agent in L
 | GET | `/api/v1/brands/{brandId}` | `org_getBrand` | `authenticated` | no | no |  | FR-ORG-001 |
 | PATCH | `/api/v1/brands/{brandId}` | `org_updateBrand` | `org.brand.manage` | yes | yes | online-only | FR-ORG-001 |
 | POST | `/api/v1/brands/{brandId}:archive` | `org_archiveBrand` | `org.brand.manage` | yes | yes | online-only | FR-ORG-001 |
+| POST | `/api/v1/brands/{brandId}/assets` | `org_uploadBrandAsset` | `org.brand.manage` | yes | yes | online-only | FR-ORG-001, FR-CFG-011 |
 | PUT | `/api/v1/brands/{brandId}/theme` | `org_setBrandTheme` | `config.theme.manage` | yes | yes | online-only | FR-CFG-011, FR-ORG-001 |
 | POST | `/api/v1/device-pairings` | `org_pairDevice` | `public` | yes | yes | online-only | FR-ORG-007 |
 | GET | `/api/v1/devices/{deviceId}` | `org_getDevice` | `org.device.view` | no | no |  | FR-ORG-009 |
@@ -728,6 +743,12 @@ Operations: **446**. Offline: `online-only`, `lan` (also via the edge agent in L
 | PUT | `/api/v1/platform/tenants/{tenantId}/subscription` | `plt_changeSubscription` | `platform.subscription.manage` | yes | yes | online-only | FR-PLT-004, FR-PLT-005, FR-PLT-007 |
 | POST | `/api/v1/platform/tenants/{tenantId}/subscription:cancel` | `plt_cancelSubscription` | `platform.subscription.manage` | yes | yes | online-only | FR-PLT-004, FR-PLT-007 |
 | POST | `/api/v1/platform/tenants/{tenantId}/support-access-grants` | `plt_requestSupportAccess` | `platform.support.request_access` | yes | yes | online-only | FR-PLT-011, FR-AUD-006 |
+| GET | `/api/v1/platform/users` | `plt_listPlatformUsers` | `platform.user.manage` | no | yes |  | FR-IAM-012 |
+| POST | `/api/v1/platform/users` | `plt_invitePlatformUser` | `platform.user.manage` | yes | yes | online-only | FR-IAM-012 |
+| PATCH | `/api/v1/platform/users/{platformUserId}` | `plt_updatePlatformUser` | `platform.user.manage` | yes | yes | online-only | FR-IAM-012 |
+| POST | `/api/v1/platform/users/{platformUserId}:deactivate` | `plt_deactivatePlatformUser` | `platform.user.manage` | yes | yes | online-only | FR-IAM-012, FR-PLT-011 |
+| POST | `/api/v1/platform/users/{platformUserId}:resetMfa` | `plt_resetPlatformUserMfa` | `platform.user.manage` | yes | yes | online-only | FR-IAM-012 |
+| POST | `/api/v1/platform/users/{platformUserId}:revokeSessions` | `plt_revokePlatformUserSessions` | `platform.user.manage` | yes | yes | online-only | FR-IAM-012, FR-IAM-008 |
 | GET | `/api/v1/support-access-grants` | `plt_listTenantSupportAccessGrants` | `audit.log.view` | no | yes |  | FR-PLT-011, FR-AUD-006 |
 | POST | `/api/v1/support-access-grants/{grantId}:approve` | `plt_approveSupportAccess` | `tenant.support_access.approve` | yes | yes | online-only | FR-PLT-011 |
 | POST | `/api/v1/support-access-grants/{grantId}:reject` | `plt_rejectSupportAccess` | `tenant.support_access.approve` | yes | yes | online-only | FR-PLT-011 |

@@ -940,3 +940,63 @@ components:
         options:
           type: object
           additionalProperties: true
+    PreviewDocumentTemplateRequest:
+      type: object
+      required:
+        - template
+      properties:
+        templateId:
+          description: The saved template being edited; omit for a new one.
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        template:
+          $ref: "#/components/schemas/UpsertDocumentTemplateRequest"
+        sampleCheckId:
+          description: Render with this real check's data instead of the built-in sample (staff must be able to read it).
+          oneOf:
+            - $ref: ./common.yaml#/components/schemas/Uuid
+            - type: "null"
+        language:
+          type: string
+          enum:
+            - en
+            - bn
+    DocumentTemplatePreview:
+      type: object
+      required:
+        - kind
+        - paperWidthMm
+        - imagePng
+        - lines
+      properties:
+        kind:
+          type: string
+        paperWidthMm:
+          type: integer
+          enum:
+            - 58
+            - 80
+        imagePng:
+          type: string
+          contentEncoding: base64
+          description: Rendered receipt as the agent would rasterise it (Bangla as bitmap, R-106).
+        lines:
+          type: array
+          description: Text lines of the rendered document, for screen readers and diffing.
+          items:
+            type: string
+        warnings:
+          type: array
+          description: Non-blocking hints, e.g. a long Bangla name wrapped (EC-071).
+          items:
+            type: string
+      examples:
+        - kind: RECEIPT
+          paperWidthMm: 80
+          imagePng: iVBORw0KGgo=
+          lines:
+            - Test Kitchen · Dhanmondi
+            - Chicken Burger x1        ৳250.00
+            - Total                    ৳262.50
+          warnings: []

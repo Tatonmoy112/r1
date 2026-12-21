@@ -217,6 +217,8 @@ from (values
   ('customers.data_request.manage',       'Receive, verify and reject personal-data requests'),
   ('platform.user.manage',                'Manage platform staff accounts and their MFA'),
   ('platform.agent_release.manage',       'Publish and roll out signed edge-agent releases'),
+  -- CR-005 (CR-C28)
+  ('billing.check.write_off',             'Write off the unpaid balance of a check (walk-out), with approval'),
   ('pos.app.access',                      'Access the POS app mode'),
   ('waiter.app.access',                   'Access the waiter app mode')
 ) as p(code, descr)
@@ -261,7 +263,7 @@ from (values
     'customers.data.export','customers.data.erase','reports.sales.view','reports.dashboard.view','audit.log.view',
     'audit.reason_code.manage','integrations.account.manage','integrations.log.view','sync.status.view',
     'sync.conflict.view','sync.edge_agent.manage','tenant.support_access.approve']),
-  ('BRANCH_MANAGER', array['catalog.view','pricing.view','dining.floor.view','dining.session.request_bill','fulfillment.pickup.view','kitchen.print_queue.manage','billing.invoice_series.manage','billing.invoice_number.resolve','payments.refund.view','cash.business_day.open','cash.movement.correct',
+  ('BRANCH_MANAGER', array['catalog.view','pricing.view','dining.floor.view','dining.session.request_bill','fulfillment.pickup.view','kitchen.print_queue.manage','billing.invoice_series.manage','billing.invoice_number.resolve','payments.refund.view','cash.business_day.open','cash.movement.correct','billing.check.write_off',
     'org.branch.toggle_open','org.floor.manage','org.station.manage','org.device.pair','org.device.revoke','org.device.view',
     'org.printer.manage','devices.printer.test','iam.user.manage','iam.user.reset_pin','iam.session.revoke','iam.override.grant',
     'config.setting.view','config.settings.edit_branch','config.training_mode.manage','config.branch.go_live',
@@ -417,6 +419,17 @@ from (values
      '{BRANCH}', '{}', 'dining', '{}', 'NORMAL', true, '{SERVER,QR,POS,WAITER}', 'IMMEDIATE', '{FR-CFG-008,FR-DIN-008}'),
   ('cash.shift_mode', 'cash', 'Shift mode', 'ENUM', '{"enum":["SINGLE_CASHIER","SHARED_DRAWER"]}', '"SINGLE_CASHIER"',
      '{TENANT,BRANCH}', '{TENANT}', null, '{}', 'FINANCIAL', true, '{SERVER,POS}', 'NEXT_BUSINESS_DAY', '{FR-CFG-008,FR-CSH-001,Q-210}'),
+  -- CR-005 (CR-C27): defaults [Proposed] until onboarding
+  ('cash.shift_close_open_orders_policy', 'cash', 'Open unpaid orders at shift close: block, transfer (receiver acknowledges) or flag for the supervisor', 'ENUM',
+     '{"enum":["BLOCK","TRANSFER","FLAG"]}', '"TRANSFER"', '{TENANT,BRANCH}', '{TENANT}', null, '{}', 'FINANCIAL', true, '{SERVER,POS}', 'IMMEDIATE', '{FR-CFG-008,FR-CSH-006}'),
+  ('qr.order_caps', 'qr', 'QR order caps: above them a round needs waiter approval even under auto-accept', 'JSON',
+     '{"type":"object","required":["max_order_value","max_line_quantity"],"properties":{"max_order_value":{"type":"integer","minimum":0},"max_line_quantity":{"type":"integer","minimum":1,"maximum":99}}}',
+     '{"max_order_value":1000000,"max_line_quantity":10}',
+     '{TENANT,BRANCH}', '{}', 'channel.qr', '{}', 'NORMAL', true, '{SERVER,QR}', 'IMMEDIATE', '{FR-CFG-008,FR-QR-014,BR-QR-004}'),
+  ('dining.service_request_rate_limit_seconds', 'dining', 'Minimum seconds between two guest requests of the same type', 'INTEGER', '{"type":"integer","minimum":10,"maximum":600}', '60',
+     '{TENANT,BRANCH}', '{}', 'dining', '{}', 'NORMAL', true, '{SERVER,QR}', 'IMMEDIATE', '{FR-CFG-008,FR-QR-010,FR-DIN-008}'),
+  ('kitchen.print_default_modifiers', 'kitchen', 'Print default modifiers on the KOT', 'BOOLEAN', '{"type":"boolean"}', 'false',
+     '{TENANT,BRANCH}', '{}', null, '{}', 'NORMAL', true, '{SERVER,KDS,EDGE_AGENT}', 'IMMEDIATE', '{FR-CFG-008,FR-CAT-005}'),
   ('cash.shift_variance_approval_threshold', 'cash', 'Shift variance needing approval (poisha)', 'MONEY',
      '{"type":"integer","minimum":0}', '10000', '{TENANT,BRANCH}', '{TENANT}', null, '{}', 'FINANCIAL', true, '{SERVER,POS}', 'IMMEDIATE', '{FR-CFG-008,FR-CSH-005,Q-227}'),
   ('cash.paid_out_limit', 'cash', 'Paid-out limit per entry and role (poisha)', 'ROLE_MAP',

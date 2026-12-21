@@ -210,7 +210,7 @@
       - **Manual MFS:** provider + TrxID, unique per tenant (FR-PAY-007); always needs verification.
       When the payment makes the check PAID, the invoice is issued in the same transaction with the next number of the paying register's series (FR-BIL-005, FR-BIL-012). An offline device sends the invoice it already issued in `issuedInvoice`.
 
-      Context errors: `PAYMENT_METHOD_NOT_ENABLED`, `PAYMENT_METHOD_NOT_ALLOWED_OFFLINE`, `PAYMENT_NO_REGISTER`, `PAYMENT_NO_OPEN_SHIFT`, `PAYMENT_CHECK_NOT_PAYABLE`, `PAYMENT_EXCEEDS_BALANCE`, `PAYMENT_TENDERED_TOO_LOW`, `PAYMENT_REFERENCE_REQUIRED`, `PAYMENT_CARD_DATA_REJECTED`, `PAYMENT_TXN_ID_INVALID`, `PAYMENT_TXN_ID_DUPLICATE`, `PAYMENT_INVOICE_FACT_INVALID`, `CHECK_BUYER_DETAILS_REQUIRED` ([api-guide §4.2](../api-guide.md)).
+      Context errors: `PAYMENT_METHOD_NOT_ENABLED`, `PAYMENT_METHOD_NOT_ALLOWED_OFFLINE`, `PAYMENT_NO_REGISTER`, `PAYMENT_NO_OPEN_SHIFT`, `PAYMENT_CHECK_NOT_PAYABLE`, `PAYMENT_EXCEEDS_BALANCE`, `PAYMENT_TENDERED_TOO_LOW`, `PAYMENT_REFERENCE_REQUIRED`, `PAYMENT_CARD_DATA_REJECTED`, `PAYMENT_TXN_ID_INVALID`, `PAYMENT_TXN_ID_DUPLICATE`, `PAYMENT_INVOICE_FACT_INVALID`, `CHECK_BUYER_DETAILS_REQUIRED`; platform `DUPLICATE_ENTITY` when a new key carries an existing paymentId ([api-guide §4](../api-guide.md)).
     x-fr-ids:
       - FR-PAY-002
       - FR-PAY-003

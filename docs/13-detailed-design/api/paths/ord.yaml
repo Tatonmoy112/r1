@@ -6,7 +6,7 @@
       - Ordering
     operationId: ord_submitOrder
     summary: Submit an order (single intake for staff and device channels)
-    description: "Creates and submits an order with client ids (ADR-008). DINE_IN with a session becomes the session's next round (FR-ORD-006); priced per round at submission (Q-405). Acceptance follows ordering.acceptance_mode / caps (FR-ORD-005). Numbering is assigned by the cloud, or carried from an offline lease (FR-ORD-016). Errors: CHANNEL_DISABLED, ITEM_UNAVAILABLE, MODIFIER_REQUIRED, FULFILLMENT_NOT_ALLOWED, MENU_NOT_ACTIVE, ORDER_PRICE_CHANGED, SESSION_BILL_REQUESTED, SESSION_CLOSED, INVALID_SEAT, CUSTOMER_PHONE_REQUIRED, NOTE_TOO_LONG, BUSINESS_DAY_NOT_OPEN (csh)."
+    description: "Creates and submits an order with client ids (ADR-008). DINE_IN with a session becomes the session's next round (FR-ORD-006); priced per round at submission (Q-405). Acceptance follows ordering.acceptance_mode / caps (FR-ORD-005). Numbering is assigned by the cloud, or carried from an offline lease (FR-ORD-016). Errors: CHANNEL_DISABLED, ITEM_UNAVAILABLE, MODIFIER_REQUIRED, VARIANT_REQUIRED, DUPLICATE_ENTITY (an existing orderId under a new key), FULFILLMENT_NOT_ALLOWED, MENU_NOT_ACTIVE, ORDER_PRICE_CHANGED, SESSION_BILL_REQUESTED, SESSION_CLOSED, INVALID_SEAT, CUSTOMER_PHONE_REQUIRED, NOTE_TOO_LONG, BUSINESS_DAY_NOT_OPEN (csh)."
     x-fr-ids:
       - FR-ORD-001
       - FR-ORD-002
@@ -545,7 +545,7 @@
       - Ordering
     operationId: ord_addItems
     summary: Add lines to an open standalone order
-    description: "For takeaway/pickup orders that are not CLOSED. Dine-in sessions add a new round with submitOrder instead (FR-ORD-006). Errors: ITEM_UNAVAILABLE, MODIFIER_REQUIRED, ORDER_PRICE_CHANGED."
+    description: "For takeaway/pickup orders that are not CLOSED. Dine-in sessions add a new round with submitOrder instead (FR-ORD-006). Errors: ITEM_UNAVAILABLE, MODIFIER_REQUIRED, VARIANT_REQUIRED, ORDER_PRICE_CHANGED."
     x-fr-ids:
       - FR-ORD-006
       - FR-ORD-003
@@ -1011,7 +1011,7 @@
       - Ordering
     operationId: ord_applyItemDiscount
     summary: Apply a manual item discount
-    description: Within the role limit, or above it with an approval token (ITEM_DISCOUNT_ABOVE_LIMIT). Offline the reduced limit applies and the manager PIN is verified locally (offline-and-sync §3). Order-level discounts are on the check (bil).
+    description: Within the role limit, or above it with an approval token (ITEM_DISCOUNT_ABOVE_LIMIT). A fixed discount larger than the line is DISCOUNT_EXCEEDS_AMOUNT (FR-PRC-008 AC-3). Offline the reduced limit applies and the manager PIN is verified locally (offline-and-sync §3). Order-level discounts are on the check (bil).
     x-fr-ids:
       - FR-POS-005
       - FR-PRC-008
@@ -1574,7 +1574,7 @@
       - Dining
     operationId: ord_transferSession
     summary: Move a session to another table
-    description: "KDS tickets follow the new table; the old table becomes CLEANING (FR-DIN-004). Errors: TABLE_OCCUPIED, TABLE_OUT_OF_SERVICE."
+    description: "KDS tickets follow the new table; the old table becomes CLEANING (FR-DIN-004). The guest tokens issued on the old table's QR are revoked in the same transaction; their next call gets 422 SESSION_NOT_OPEN with the message that the table moved, and guests rescan the new table's QR (BR-QR-002, CR-C33). Errors: TABLE_OCCUPIED, TABLE_OUT_OF_SERVICE. Emits: dining.session.transferred, dining.guest_token.revoked."
     x-fr-ids:
       - FR-DIN-004
       - FR-WTR-008
@@ -2439,7 +2439,7 @@
       - Dining
     operationId: ord_startGuestSession
     summary: Exchange a table token for a guest session
-    description: "Validates the signed table token. With an OPEN session (or AUTO_OPEN, which opens one at the first round) it sets the guest token as an HttpOnly cookie and never returns it in a URL (FR-QR-005 AC-3). Under STAFF_OPENS without a session the guest can browse but not order (blockedReason NO_SESSION). Rate limited per IP and table (FR-QR-014). Errors: GUEST_TABLE_TOKEN_INVALID."
+    description: "Validates the signed table token. With an OPEN session (or AUTO_OPEN, which opens one at the first round) it sets the guest token as an HttpOnly cookie and never returns it in a URL (FR-QR-005 AC-3). Under STAFF_OPENS without a session the guest can browse but not order (blockedReason NO_SESSION). Every valid exchange also sets the table-scoped `__Host-guest-table` cookie, which lets the guest call a waiter before a session opens (CR-C32). Rate limited per IP and table (FR-QR-014). Errors: GUEST_TABLE_TOKEN_INVALID."
     security: []
     x-fr-ids:
       - FR-QR-002
@@ -2580,7 +2580,7 @@
       - Dining
     operationId: ord_submitGuestOrder
     summary: Submit a QR round
-    description: "Calls the same intake as submitOrder with channel QR, fulfillment DINE_IN and the guest's session. The first round of a session always waits for staff acceptance; later rounds follow the auto-accept setting and the value/quantity caps (FR-QR-008, FR-QR-014 AC-2). A double tap creates one order (Idempotency-Key). Errors: SESSION_NOT_OPEN, GUEST_PIN_REQUIRED, ITEM_UNAVAILABLE (cart preserved), MODIFIER_REQUIRED, ORDER_PRICE_CHANGED, SESSION_BILL_REQUESTED, CHANNEL_DISABLED."
+    description: "Calls the same intake as submitOrder with channel QR, fulfillment DINE_IN and the guest's session. The first round of a session always waits for staff acceptance; later rounds follow the auto-accept setting and the value/quantity caps (FR-QR-008, FR-QR-014 AC-2). A double tap creates one order (Idempotency-Key). Errors: SESSION_NOT_OPEN, GUEST_PIN_REQUIRED, ITEM_UNAVAILABLE (cart preserved), MODIFIER_REQUIRED, VARIANT_REQUIRED, ORDER_PRICE_CHANGED, SESSION_BILL_REQUESTED, CHANNEL_DISABLED. A SETTLED session or a token revoked by a table transfer is SESSION_NOT_OPEN; an expired guest token is 401 UNAUTHENTICATED; a CLOSED session is 410 SESSION_CLOSED (api-guide §4)."
     security:
       - guestSession: []
     x-fr-ids:
@@ -2639,13 +2639,15 @@
       - Dining
     operationId: ord_raiseGuestServiceRequest
     summary: Raise a service request from the QR page
-    description: "Creates an OPEN request routed to the assigned waiter; at most one OPEN request per type, and a per-type rate limit (FR-QR-010 AC-2). Errors: SERVICE_REQUEST_ALREADY_OPEN."
+    description: "Creates an OPEN request routed to the assigned waiter; at most one OPEN request per type, and a per-type rate limit `dining.service_request_rate_limit_seconds` (FR-QR-010 AC-2). With a guest session any configured type is allowed. Before a session opens (STAFF_OPENS) the table-scoped cookie from ord_startGuestSession is enough for requestType CALL_WAITER only; the request has no session, is routed to the table's section and is attached to the session when staff open it (CR-C32, FR-QR-004 AC-1). Errors: SERVICE_REQUEST_ALREADY_OPEN; another type with only the table cookie is 401 UNAUTHENTICATED; a guest token revoked by a table transfer is SESSION_NOT_OPEN."
     security:
       - guestSession: []
+      - guestTable: []
     x-fr-ids:
       - FR-QR-010
       - FR-DIN-008
       - FR-QR-014
+      - FR-QR-004
     x-permission: guest-session
     x-idempotent: true
     x-audited: false

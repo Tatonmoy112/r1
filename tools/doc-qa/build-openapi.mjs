@@ -76,7 +76,7 @@ for (const f of fs.readdirSync(path.join(api, "paths")).filter((f) => f.endsWith
 }
 
 // Context error codes: components/<ctx>.yaml → top-level `x-error-codes: [{code, http, meaning, fr?}]`.
-const PLATFORM_CODES = new Set(["IDEMPOTENCY_KEY_REQUIRED", "IDEMPOTENCY_KEY_REUSED", "REQUEST_IN_PROGRESS", "MODULE_NOT_ENABLED", "NOT_ENTITLED", "SESSION_CLOSED", "UPGRADE_REQUIRED", "VERSION_CONFLICT", "VALIDATION_FAILED", "UNAUTHENTICATED", "PERMISSION_DENIED", "NOT_FOUND", "RATE_LIMITED", "SERVICE_UNAVAILABLE", "INVALID_TRANSITION"]);
+const PLATFORM_CODES = new Set(["IDEMPOTENCY_KEY_REQUIRED", "IDEMPOTENCY_KEY_REUSED", "REQUEST_IN_PROGRESS", "DUPLICATE_ENTITY", "MODULE_NOT_ENABLED", "NOT_ENTITLED", "SESSION_CLOSED", "UPGRADE_REQUIRED", "VERSION_CONFLICT", "VALIDATION_FAILED", "UNAUTHENTICATED", "PERMISSION_DENIED", "NOT_FOUND", "RATE_LIMITED", "SERVICE_UNAVAILABLE", "INVALID_TRANSITION"]);
 const errorCodes = [];
 const seenCodes = new Map();
 for (const f of fs.readdirSync(path.join(api, "components")).filter((f) => f.endsWith(".yaml") && !["common.yaml", "errors.yaml"].includes(f)).sort()) {

@@ -1,6 +1,6 @@
 # FR-ORG — Organization
 
-> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-PLT](FR-PLT.md) · [FR-CFG](FR-CFG.md) · [FR-DIN](FR-DIN.md) · [FR-SYN](FR-SYN.md) · [integrations-and-hardware](../../07-architecture/integrations-and-hardware.md) · [ADR-012](../../11-adr/ADR-012-authentication-devices-pin.md)
+> Status: Baseline v1.2 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-PLT](FR-PLT.md) · [FR-CFG](FR-CFG.md) · [FR-DIN](FR-DIN.md) · [FR-SYN](FR-SYN.md) · [integrations-and-hardware](../../07-architecture/integrations-and-hardware.md) · [ADR-012](../../11-adr/ADR-012-authentication-devices-pin.md)
 
 ## 1. Scope
 
@@ -37,7 +37,7 @@
   - Count limited by entitlement (FR-PLT-006).
 - **Acceptance criteria:**
   - AC-1: Given a branch in SETUP, then public customer channels don't show it (staff-preview QR codes in TRAINING still work, BR-ORG-002).
-  - AC-2: Given hours Fri 12:00–16:00 and 18:00–23:30, when the online store (R2) is opened on Friday at 17:00, then the branch shows "Opens at 18:00".
+  - AC-2: Given hours Fri 12:00–16:00 and 18:00–23:30, when the QR menu is opened on Friday at 17:00, then the branch shows "Opens at 18:00" and a scheduled pickup at 17:00 is refused (FR-TKW-003). *(R2: the online store shows the same.)*
   - AC-3: Given an invalid BIN format, then a validation error ([Verify] format rules).
 - **Business rules:** BR-ORG-002, BR-ORG-003
 - **Depends on:** FR-PLT-006, FR-PLT-012
@@ -222,3 +222,4 @@
 | Version | Date | Change | CR / APR |
 |---|---|---|---|
 | v1.1 | 2026-12-21 | CR-C02 BR-ORG-011 revoked credential wording; CR-C03 SETUP branch reachable in training; CR-C20 ACs aligned to the error catalog | CR-003 / APR-007 |
+| v1.2 | 2026-12-21 | CR-C30 FR-ORG-002 AC-2 R1 example | CR-005 / APR-008 |

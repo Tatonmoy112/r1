@@ -10,6 +10,11 @@ x-error-codes:
     meaning: A brand with active branches cannot be archived.
     fr:
       - FR-ORG-001
+  - code: BRAND_ASSET_INVALID
+    http: 422
+    meaning: The file is not PNG, SVG or WebP, is too large for its kind, or the SVG has scripts or external references (CR-C28).
+    fr:
+      - FR-ORG-001
   - code: CONTRAST_TOO_LOW
     http: 422
     meaning: The theme colour fails the contrast check; details carry a suggested colour.
@@ -307,6 +312,36 @@ components:
             - string
             - "null"
           format: email
+    BrandAssetKind:
+      type: string
+      enum:
+        - LOGO
+        - FAVICON
+        - HERO
+    BrandAsset:
+      type: object
+      required:
+        - kind
+        - key
+        - url
+      properties:
+        kind:
+          $ref: "#/components/schemas/BrandAssetKind"
+        key:
+          type: string
+        url:
+          type: string
+          format: uri
+        widthPx:
+          type: integer
+        heightPx:
+          type: integer
+      examples:
+        - kind: LOGO
+          key: t/01936f4e/brands/01936f4e-0000-7000-8000-000000000021/logo-v3.png
+          url: https://cdn.platform.example/t/01936f4e/brands/01936f4e-0000-7000-8000-000000000021/logo-v3.png
+          widthPx: 512
+          heightPx: 512
     SetBrandThemeRequest:
       type: object
       required:

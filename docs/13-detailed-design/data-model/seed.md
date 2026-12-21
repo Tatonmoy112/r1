@@ -11,10 +11,10 @@ It does **not** seed tenants, users, plans or prices. Plans wait for Q-168; tena
 | Table | Rows | Source |
 |---|---|---|
 | `plt.feature` | 30: 7 CHANNEL, 13 MODULE, 10 LIMIT | FR-CFG-004/005, FR-PLT-004, ADR-013 |
-| `iam.permission` | 144 R1 permissions: 135 TENANT realm, 9 PLATFORM realm (14 added by CR-003) | permissions-matrix §2.1–2.9 and the R1 rows of §2.10 |
+| `iam.permission` | 145 R1 permissions: 136 TENANT realm, 9 PLATFORM realm (14 added by CR-003, `billing.check.write_off` by CR-005) | permissions-matrix §2.1–2.9 and the R1 rows of §2.10 |
 | `iam.role_template` | 15 | permissions-matrix §3 |
-| `iam.role_template_permission` | 506 grants | permissions-matrix §3; owning FRs where finer |
-| `cfg.setting_definition` | 70 keys | FR-CFG-008 and every other key named in the baseline (§4) |
+| `iam.role_template_permission` | 508 grants | permissions-matrix §3; owning FRs where finer |
+| `cfg.setting_definition` | 74 keys (4 added by CR-005, CR-C27) | FR-CFG-008 and every other key named in the baseline (§4) |
 | `cfg.business_template` | 1: CASUAL_DINING v1, PUBLISHED | FR-CFG-010 AC-1, Q-227 pilot defaults |
 | `ntf.notification_type` | 19 | FR-NTF-001 and the producer FRs |
 
@@ -22,11 +22,11 @@ It does **not** seed tenants, users, plans or prices. Plans wait for Q-168; tena
 
 | Role | Grants | Role | Grants | Role | Grants |
 |---|---|---|---|---|---|
-| OWNER | 120 | HOST | 4 | EXPO | 5 |
-| ORG_ADMIN | 51 | KITCHEN_MANAGER | 7 | PACKER | 2 |
-| BRANCH_MANAGER | 95 | KITCHEN_STAFF | 4 | ACCOUNTANT | 12 |
-| SUPERVISOR | 63 | BARTENDER | 2 | AUDITOR | 17 |
-| CASHIER | 37 | WAITER | 20 | MARKETING_MANAGER | 3 |
+| OWNER | 133 | HOST | 6 | EXPO | 7 |
+| ORG_ADMIN | 56 | KITCHEN_MANAGER | 9 | PACKER | 4 |
+| BRANCH_MANAGER | 107 | KITCHEN_STAFF | 5 | ACCOUNTANT | 16 |
+| SUPERVISOR | 71 | BARTENDER | 3 | AUDITOR | 21 |
+| CASHIER | 43 | WAITER | 23 | MARKETING_MANAGER | 4 |
 
 ## 2. Deterministic IDs
 
@@ -57,6 +57,8 @@ The seed can be re-run: every insert is `ON CONFLICT DO NOTHING`. Changing a see
   - `pricing.discount.request`, because an owner applies discounts and never requests them.
 
   This keeps the owner's grant list complete when R1 permissions are added.
+- **PACKER** holds `fulfillment.pickup.collect`, so a packer can hand over a takeaway order (CR-005, CR-C35; permissions-matrix §3).
+- **`billing.check.write_off`** (CR-005, CR-C28) goes to BRANCH_MANAGER; OWNER holds it as a TENANT-realm R1 permission.
 - **No PLATFORM-realm permission is in any tenant template.** A seed check verifies it. Platform roles (SUPPORT_L1/L2, PLATFORM_ADMIN, …) map to permissions in code (`plt.platform_user.platform_role`), so there is no seeded platform role mapping (CR-003; recorded in permissions-matrix §3).
 - **Where the matrix and an owning FR differ**, the stricter source is used, as listed in §6.
 - **Limits are not permissions.** Discount, refund and paid-out limits are `ROLE_MAP` settings (cfg §4).
@@ -94,6 +96,10 @@ The seed can be re-run: every insert is `ON CONFLICT DO NOTHING`. Changing a see
 | `pricing.max_manual_discount_percent` | CASHIER 10, WAITER 0, OWNER unlimited | SUPERVISOR and BRANCH_MANAGER have no value in FR-CFG-008 ("per role limit"), so they are left out (limit 0 until set at onboarding) |
 | `retention.audit_years`, `retention.financial_years`, `training.retention_days` | 6, 6, 30 | New keys for NFR-RET and FR-PLT-016 |
 | `pricing.max_manual_discount_amount` | no amount cap | New key: FR-PRC-008 "max amount per check" per role (CR-003, CR-C16) |
+| `qr.order_caps` | order value ৳10,000; 10 per line | New key: FR-QR-014 AC-2, BR-QR-004 (CR-005, CR-C27) |
+| `dining.service_request_rate_limit_seconds` | 60 | New key: FR-QR-010 AC-2 (CR-005, CR-C27) |
+| `kitchen.print_default_modifiers` | false | New key: FR-CAT-005 AC-2 (CR-005, CR-C27) |
+| `cash.shift_close_open_orders_policy` | TRANSFER | New key: FR-CSH-006 (a) BLOCK, (b) TRANSFER, (c) FLAG; default (b) (CR-005, CR-C27) |
 
 ## 5. Business template CASUAL_DINING v1
 

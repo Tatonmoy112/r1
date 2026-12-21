@@ -1,6 +1,6 @@
 # FR-KIT — Kitchen & Fulfillment
 
-> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [bounded-contexts](../../06-domain-model/bounded-contexts.md) · [state-machines](../../06-domain-model/state-machines.md) · [FR-ORD](FR-ORD.md) · [FR-INT](FR-INT.md) · [FR-SYN](FR-SYN.md) · [realtime](../../07-architecture/realtime.md)
+> Status: Baseline v1.2 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [bounded-contexts](../../06-domain-model/bounded-contexts.md) · [state-machines](../../06-domain-model/state-machines.md) · [FR-ORD](FR-ORD.md) · [FR-INT](FR-INT.md) · [FR-SYN](FR-SYN.md) · [realtime](../../07-architecture/realtime.md)
 
 ## 1. Scope
 
@@ -168,7 +168,7 @@ The kitchen **does not care which channel** created an order. Channel, table or 
 ### FR-KIT-012 — Ready notifications to waiter/POS
 `Release: R1 · Priority: P0 · Status: [Proposed]`
 - **Story:** As a WAITER, I want to be notified when my table's food is ready, so that it is served hot.
-- **Details:** On item READY (configurable: item-level or order-level), notify the assigned waiter's devices. If no waiter is assigned, notify the section's devices or the POS for takeaway (FR-NTF-001).
+- **Details:** On item READY (configurable: item-level or order-level), notify the assigned waiter's devices. If no waiter is assigned, notify the section's devices or the POS for takeaway (FR-NTF-001). R1 has no manual re-page from the expo board; the automatic notification and its escalation cover it (CR-005).
 - **Acceptance criteria:**
   - AC-1: Given Table 05 is assigned to waiter W1, when its items are ready, then W1's devices receive a notification within NFR-PERF-003.
   - AC-2: Given the notification is not acknowledged within N minutes (configurable), then the supervisor is notified.
@@ -266,3 +266,4 @@ KitchenTicket (id, tenant_id, branch_id, order_id, fire_no, station_id, status, 
 | Version | Date | Change | CR / APR |
 |---|---|---|---|
 | v1.1 | 2026-12-21 | CR-C17 ticket key `fire_no` (was round_no); CR-C24 station output mode and recall window setting | CR-003 / APR-007 |
+| v1.2 | 2026-12-21 | CR-C35 no manual re-page in R1 | CR-005 / APR-008 |

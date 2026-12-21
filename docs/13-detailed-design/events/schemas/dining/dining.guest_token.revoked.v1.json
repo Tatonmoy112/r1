@@ -2,9 +2,10 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.r1.local/events/dining.guest_token.revoked/v1",
   "title": "QR guest access revoked",
-  "description": "Reason PIN_LOCKOUT alerts the waiter (FR-QR-005 AC-2). Guest sockets of revoked tokens are disconnected. Producer: ord module (ORD/DIN/QR).",
+  "description": "Reason PIN_LOCKOUT alerts the waiter (FR-QR-005 AC-2). Guest sockets of revoked tokens are disconnected. Producer: ord module (ORD/DIN/QR). Reason SESSION_TRANSFERRED revokes the old table's tokens on a transfer; their next call gets SESSION_NOT_OPEN (CR-C33).",
   "x-fr-ids": [
-    "FR-QR-005"
+    "FR-QR-005",
+    "FR-DIN-004"
   ],
   "x-producer": "ordering",
   "x-consumers": [

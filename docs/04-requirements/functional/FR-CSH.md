@@ -1,6 +1,6 @@
 # FR-CSH — Cash & Shifts
 
-> Status: Baseline v1.0 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-PAY](FR-PAY.md) · [FR-POS](FR-POS.md) · [FR-RPT](FR-RPT.md) · [state-machines](../../06-domain-model/state-machines.md) · [08-shift-and-business-day-close](../../05-workflows/08-shift-and-business-day-close.md)
+> Status: Baseline v1.2 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [FR-PAY](FR-PAY.md) · [FR-POS](FR-POS.md) · [FR-RPT](FR-RPT.md) · [state-machines](../../06-domain-model/state-machines.md) · [08-shift-and-business-day-close](../../05-workflows/08-shift-and-business-day-close.md)
 
 ## 1. Scope
 
@@ -77,13 +77,13 @@
 - **Story:** As a SUPERVISOR, I want a clear rule for open orders when a cashier's shift ends, so that responsibility is never lost.
 - **Details:** Policy options (FR-CFG-008):
   - (a) block closing while the cashier owns open unpaid orders
-  - (b) transfer ownership to another user's open shift, with both acknowledging
+  - (b) transfer ownership to another user's open shift, with both acknowledging: the receiving cashier confirms with their PIN on the same sheet, recorded as an approval (`iam_createApproval`, CR-005)
   - (c) leave orders with the branch (unassigned) and flag them for the supervisor
 
-  The default is (b) **[Proposed]**.
+  The policy is the setting `cash.shift_close_open_orders_policy` (BLOCK, TRANSFER, FLAG); the default is (b) **[Proposed]**.
 - **Acceptance criteria:**
   - AC-1: Under (a), closing is blocked and the open orders are listed.
-  - AC-2: Under (b), ownership is transferred and audited, and later payments go to the receiving shift.
+  - AC-2: Under (b), ownership is transferred only with the receiving cashier's PIN acknowledgement, the transfer is audited with both users, and later payments go to the receiving shift.
 - **Business rules:** BR-CSH-006
 - **Depends on:** FR-CFG-008
 
@@ -140,6 +140,7 @@
 - **Story:** As an OWNER, I want cashiers to count without seeing the expected amount, so that counts are honest.
 - **Acceptance criteria:**
   - AC-1: With blind close on, the expected amount is hidden until the counts are submitted.
+- **Note (CR-005):** the blind-close fields already in the R1 cash contract (`isBlindClose`, nullable `expectedCash`) are reserved for this R2 feature; in R1 the expected amount is always shown.
 
 ## 3. Business rules
 
@@ -171,3 +172,9 @@ Register, Shift (status, opening/closing counts, expected snapshot, variance, ap
 ## 6. Open questions
 - **Q-210 — Answered 2026-12-21:** one drawer, one cashier per shift (SINGLE_CASHIER); shared-drawer mode is config-off; waiters do not take payment by default. Card payments from the standalone bank terminal are reconciled against the terminal settlement slip at shift close (Q-006).
 - **Q-211 (→ Q-227) — Answered 2026-12-21:** variance ≤ ±৳100 accepted with a note, above → manager approval; paid-out ≤ ৳500 per entry by CASHIER, above → manager override.
+
+## Change history
+
+| Version | Date | Change | CR / APR |
+|---|---|---|---|
+| v1.2 | 2026-12-21 | CR-C34 hand-over acknowledged by PIN approval; CR-C27 policy key; CR-C35 blind-close fields are R2 | CR-005 / APR-008 |

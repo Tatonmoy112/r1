@@ -6,7 +6,8 @@
   "x-fr-ids": [
     "FR-DIN-008",
     "FR-QR-010",
-    "FR-WTR-005"
+    "FR-WTR-005",
+    "FR-QR-004"
   ],
   "x-producer": "ordering",
   "x-consumers": [
@@ -46,7 +47,15 @@
               "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
             },
             "diningSessionId": {
-              "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Null for a CALL_WAITER raised with the table cookie before a session opened (CR-C32)."
             },
             "tableId": {
               "$ref": "https://schemas.r1.local/events/envelope#/$defs/Uuid"

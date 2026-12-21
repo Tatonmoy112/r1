@@ -161,7 +161,7 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 | # | Element | Behaviour | Contract |
 |---|---|---|---|
 | 1 | New brand | Name EN/BN and code; a duplicate code returns BRAND_CODE_TAKEN | `org_createBrand` · `org.brand.changed` |
-| 2 | Profile | Bilingual name; logo upload (PNG/SVG, ≤ 1 MB) | `org_listBrands`, `org_getBrand`, `org_updateBrand` |
+| 2 | Profile | Bilingual name; logo upload (PNG, SVG or WebP, ≤ 1 MB; BRAND_ASSET_INVALID otherwise) | `org_listBrands`, `org_getBrand`, `org_updateBrand`, `org_uploadBrandAsset` |
 | 3 | Theme | Primary and accent colours; the theme belongs to the brand (CR-C15) | `org_setBrandTheme` |
 | 4 | Contrast guard | Computed live. Below 4.5:1 the save is refused with CONTRAST_TOO_LOW and a suggested darker shade (FR-CFG-011 AC-2) | `org_setBrandTheme` |
 | 5 | Preview | Storefront button, badge and receipt header with the chosen colours | UI-only |
@@ -177,7 +177,7 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 
 **Notes**
 - Status and danger colours can't be themed (design-system §3).
-- **Design gap:** the contract has no brand-logo upload operation (only product images). Proposed: a brand-asset upload operation in the org context, or a shared media upload. Until then the logo field takes a URL from the asset store.
+- The logo is uploaded as a file (`org_uploadBrandAsset`, CR-005); the returned URL is saved on the brand. SVG files are sanitised.
 - The colour inputs have a text field (hex) for keyboard users, not only a colour picker.
 
 ---
@@ -771,7 +771,7 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 | # | Element | Behaviour | Contract |
 |---|---|---|---|
 | 1 | Current version | Latest published version per brand and branch | `cat_listVersions`, `cat_getVersion` |
-| 2 | Changes | Draft versus published, grouped by type (see gap note) | `cat_validateCatalog` |
+| 2 | Changes | Draft versus published, grouped by type, from the `changes` list of the validation result (added, changed with field names, removed; branches reached) | `cat_validateCatalog` |
 | 3 | Validation | Every error is listed with a fix link; publishing with errors publishes nothing (FR-CAT-012 AC-2, CATALOG_PUBLISH_VALIDATION_FAILED); routing to an unmonitored station is a warning (EC-041) | `cat_validateCatalog` |
 | 4 | Publish | Branch selection and optional schedule; one publication at a time (CATALOG_PUBLISH_IN_PROGRESS); a scheduled one can be cancelled. Also publishes the pricing snapshot (FR-PRC-012) | `cat_publishCatalog`, `cat_listPublications`, `cat_getPublication`, `cat_cancelPublication` · `catalog.version.published`, `catalog.publication.failed`, `pricing.snapshot.published` |
 | 5 | History and rollback | Rollback creates a new version with the old content (FR-CAT-012 AC-4) | `cat_rollbackCatalog` |
@@ -787,7 +787,7 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 | In progress | Progress per branch; the page can be left and the result arrives as a notification |
 
 **Notes**
-- **Design gap (CR candidate):** the contract has no explicit draft-versus-published diff. The diff could come from `cat_validateCatalog` (add a `changes` list to its response) or from a separate diff operation.
+- The diff is the `changes` list on the `cat_validateCatalog` result (CR-005); an empty list means nothing to publish.
 - Price changes take effect at publish; open carts keep their snapshot price (EC-012).
 - The Publish button repeats the version number and branch count: "Publish v15 to 2 branches".
 
@@ -1039,8 +1039,8 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 |---|---|---|---|
 | 1 | Branch | Templates per branch | `cfg_listDocumentTemplates` |
 | 2 | Kind | The 8 kinds (CR-C15 adds CREDIT_NOTE and TEST) | `cfg_listDocumentTemplates` |
-| 3 | Fields and preview | Toggle fields, footer EN/BN, language, paper width; legal fields on the VAT invoice can't be removed (TEMPLATE_FIELD_LOCKED, FR-CFG-009 AC-2) | `cfg_createDocumentTemplate`, `cfg_updateDocumentTemplate`, `cfg_archiveDocumentTemplate` · `config.document_template.changed` |
-| 4 | Test print | Prints the template with sample data on a chosen printer | `intg_testPrint` |
+| 3 | Fields and preview | Toggle fields, footer EN/BN, language, paper width; legal fields on the VAT invoice can't be removed (TEMPLATE_FIELD_LOCKED, FR-CFG-009 AC-2). The preview is rendered by the server from the unsaved state, as the agent would print it | `cfg_createDocumentTemplate`, `cfg_updateDocumentTemplate`, `cfg_archiveDocumentTemplate`, `cfg_previewDocumentTemplate` · `config.document_template.changed` |
+| 4 | Test print | Prints this template (`templateId`) with sample data on a chosen printer; a paper-width mismatch shows TEMPLATE_PAPER_MISMATCH | `intg_testPrint` |
 
 | State | Behaviour |
 |---|---|
@@ -1051,7 +1051,7 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 | No permission | Hidden without `config.template.manage` |
 
 **Notes**
-- The preview is rendered in the browser from sample data; the printed result may differ for printers that need bitmap Bangla (R-106). The test print is the real check.
+- The preview comes from `cfg_previewDocumentTemplate` (CR-005) with the agent's renderer, Bangla as bitmap (R-106); the test print on paper is still the real check.
 - Long Bangla item names wrap to the next line with the price kept right-aligned (EC-071).
 - Invoice numbering format and sub-series suffix follow CR-C10 (pending G-TAX).
 
@@ -1559,8 +1559,8 @@ The restaurant back office is the `admin` app in the **tenant realm**. Users are
 
 | # | Element | Behaviour | Contract |
 |---|---|---|---|
-| 1 | Plan | Plan, version, state and term | `plt_getEntitlements` · `platform.subscription.changed` |
-| 2 | Expiry notice | Trial or expiry warnings; grace period and restricted mode explained (FR-PLT-007, EC-064) | `plt_getEntitlements` |
+| 1 | Plan | Plan, version, state and term (`subscriptionStatus`, `subscriptionTerm`) | `plt_getEntitlements` · `platform.subscription.changed` |
+| 2 | Expiry notice | Trial or expiry warnings from `trialEndsAt` and `graceEndsAt`; grace period and restricted mode explained (FR-PLT-007, EC-064) | `plt_getEntitlements` |
 | 3 | Usage | Usage against limits with overrides and their end dates | `plt_getEntitlements` · `platform.entitlements.changed` |
 | 4 | Modules | Included modules and channels | `plt_getEntitlements` |
 

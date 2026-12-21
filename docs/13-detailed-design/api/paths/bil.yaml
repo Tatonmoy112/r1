@@ -415,10 +415,11 @@
     description: |-
       Within the role limit with a reason code; above it an `X-Approval-Token` (manager PIN) is required and the approver is recorded (FR-POS-005 AC-1/2). Offline the reduced offline limit applies (AC-3).
 
-      Context errors: `CHECK_NOT_OPEN`, `CHECK_HAS_PAYMENTS`, `CHECK_DISCOUNT_APPROVAL_REQUIRED`, `CHECK_DISCOUNT_OFFLINE_LIMIT` ([api-guide §4.2](../api-guide.md)).
+      Context errors: `CHECK_NOT_OPEN`, `CHECK_HAS_PAYMENTS`, `CHECK_DISCOUNT_APPROVAL_REQUIRED`, `CHECK_DISCOUNT_OFFLINE_LIMIT`, `ORDER_DISCOUNT_ALREADY_APPLIED` (a second check-level manual discount), `DISCOUNT_EXCEEDS_AMOUNT` (ord; a fixed discount above the line or check amount) ([api-guide §4.2](../api-guide.md)).
     x-fr-ids:
       - FR-POS-005
       - FR-BIL-001
+      - FR-PRC-008
     x-permission: pricing.discount.apply
     x-idempotent: true
     x-audited: true
@@ -1163,6 +1164,119 @@
                   properties:
                     data:
                       $ref: ../components/bil.yaml#/components/schemas/InvoiceNumberException
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+/api/v1/checks/{checkId}:waiveServiceCharge:
+  post:
+    tags:
+      - Billing
+    operationId: bil_waiveServiceCharge
+    summary: Waive the service charge on a check (CR-C28)
+    description: |-
+      Removes the service charge of an OPEN check with a reason; totals and VAT are recalculated and the waiver survives later splits and recalculation. Without `pricing.service_charge.waive` the caller retries with an `X-Approval-Token` from a holder (FR-PRC-005 AC-3). Offline the agent applies it with a locally verified manager PIN.
+
+      Context errors: `CHECK_NOT_OPEN`, `CHECK_HAS_PAYMENTS`, `CHECK_NO_SERVICE_CHARGE` ([api-guide §4.2](../api-guide.md)).
+
+      Emits: billing.check.updated (change SERVICE_CHARGE_WAIVED).
+    x-fr-ids:
+      - FR-PRC-005
+      - FR-BIL-001
+    x-permission: pricing.service_charge.waive
+    x-idempotent: true
+    x-audited: true
+    x-offline: lan
+    parameters:
+      - $ref: ../components/bil.yaml#/components/parameters/CheckId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/ApprovalToken
+      - $ref: ../components/common.yaml#/components/parameters/AppVersion
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/bil.yaml#/components/schemas/WaiveServiceChargeRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/bil.yaml#/components/schemas/Check
+      "400":
+        $ref: ../components/errors.yaml#/components/responses/BadRequest
+      "401":
+        $ref: ../components/errors.yaml#/components/responses/Unauthorized
+      "403":
+        $ref: ../components/errors.yaml#/components/responses/Forbidden
+      "404":
+        $ref: ../components/errors.yaml#/components/responses/NotFound
+      "409":
+        $ref: ../components/errors.yaml#/components/responses/Conflict
+      "422":
+        $ref: ../components/errors.yaml#/components/responses/UnprocessableEntity
+      "426":
+        $ref: ../components/errors.yaml#/components/responses/UpgradeRequired
+/api/v1/checks/{checkId}:writeOff:
+  post:
+    tags:
+      - Billing
+    operationId: bil_writeOffCheck
+    summary: Write off the unpaid balance of a check (CR-C28)
+    description: |-
+      For a guest who leaves without paying in full (walk-out, EC-017). Writes off the whole outstanding balance of an OPEN or PARTIALLY_PAID check with a reason code of action type WRITE_OFF and the approval of a holder of `billing.check.write_off` (`X-Approval-Token`; an OWNER or BRANCH_MANAGER holding it may self-approve per `approvals.self_approval_allowed`). The check becomes PAID (settled) and the invoice is issued for the full total from the branch's default register series (FR-BIL-005); the written-off amount is reported as a loss, never as a payment or a discount. The dining session can then close (FR-DIN-007). Online only.
+
+      Context errors: `CHECK_NOT_OPEN` (PAID or VOIDED), `CHECK_NOTHING_TO_BILL` ([api-guide §4.2](../api-guide.md)).
+
+      Emits: billing.check.written_off, billing.check.paid, billing.invoice.issued.
+    x-fr-ids:
+      - FR-BIL-012
+      - FR-DIN-007
+      - FR-PAY-005
+      - FR-IAM-006
+    x-permission: billing.check.write_off
+    x-idempotent: true
+    x-audited: true
+    x-offline: online-only
+    parameters:
+      - $ref: ../components/bil.yaml#/components/parameters/CheckId
+      - $ref: ../components/common.yaml#/components/parameters/IdempotencyKey
+      - $ref: ../components/common.yaml#/components/parameters/IfMatch
+      - $ref: ../components/common.yaml#/components/parameters/ApprovalToken
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/bil.yaml#/components/schemas/WriteOffCheckRequest
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/bil.yaml#/components/schemas/Check
       "400":
         $ref: ../components/errors.yaml#/components/responses/BadRequest
       "401":

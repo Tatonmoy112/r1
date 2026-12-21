@@ -1,6 +1,6 @@
 # FR-IAM — Identity & Access
 
-> Status: Baseline v1.1 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [permissions-matrix](../permissions-matrix.md) · [stakeholders-and-roles](../../03-business-domain/stakeholders-and-roles.md) · [security-architecture](../../07-architecture/security-architecture.md) · [ADR-012](../../11-adr/ADR-012-authentication-devices-pin.md) · [FR-EMP](FR-EMP.md)
+> Status: Baseline v1.2 · Lifecycle stage: 2 — Document · Related: [catalog](../README.md) · [permissions-matrix](../permissions-matrix.md) · [stakeholders-and-roles](../../03-business-domain/stakeholders-and-roles.md) · [security-architecture](../../07-architecture/security-architecture.md) · [ADR-012](../../11-adr/ADR-012-authentication-devices-pin.md) · [FR-EMP](FR-EMP.md)
 
 ## 1. Scope
 
@@ -106,9 +106,9 @@
 - **Acceptance criteria:**
   - AC-1: Given a 20% discount requiring approval, when the SUPERVISOR enters their PIN and the reason "Regular customer", then the discount is applied and the audit lists the cashier as actor and the supervisor as approver.
   - AC-2: Given the approver is the same user as the requester and that user is not an OWNER or BRANCH_MANAGER (or the tenant has switched self-approval off), then `SELF_APPROVAL_NOT_ALLOWED`.
-  - AC-5: Given a BRANCH_MANAGER on a shift alone applies a 25% discount above the cashier limit, then they may approve it with their own PIN and a reason; the approval is flagged `self_approved` and appears in the next daily exceptions report.
   - AC-3: Given an approval token reused for a different command, then it is rejected.
   - AC-4: Given LAN_ONLY, then the approval is verified locally (cached verifier) and re-verified on sync.
+  - AC-5: Given a BRANCH_MANAGER on a shift alone applies a 25% discount above the cashier limit, then they may approve it with their own PIN and a reason; the approval is flagged `self_approved` and appears in the next daily exceptions report.
 - **Business rules:** BR-IAM-009, BR-IAM-010
 - **Depends on:** FR-AUD-003, FR-SYN-001
 
@@ -181,6 +181,7 @@
   - Separate user store and login domain (platform console). Roles: PLATFORM_SUPER_ADMIN, PLATFORM_SUPPORT, PLATFORM_FINANCE.
   - MFA (TOTP) mandatory for every platform user from R1 [Confirmed CR-003]; tenant-user MFA stays R2 (FR-IAM-009).
   - No tenant data access without a support grant (FR-PLT-011).
+  - A PLATFORM_SUPER_ADMIN lists, invites, changes the role of, resets the MFA of, deactivates and signs out platform users (`platform.user.manage`, audited; CR-005). Nobody acts on their own account, and the last active PLATFORM_SUPER_ADMIN cannot be demoted or deactivated.
 - **Acceptance criteria:**
   - AC-1: Given a platform user, when they try to log into a tenant admin, then it fails (different realm).
   - AC-2: Given PLATFORM_SUPPORT without a grant, when requesting tenant data, then `PERMISSION_DENIED`.
@@ -252,3 +253,4 @@
 | Version | Date | Change | CR / APR |
 |---|---|---|---|
 | v1.1 | 2026-12-21 | CR-C04 platform-staff MFA in R1; CR-C20 ACs aligned to the error catalog | CR-003 / APR-007 |
+| v1.2 | 2026-12-21 | CR-C29 FR-IAM-006 AC order; CR-C28 platform-user operations (FR-IAM-012) | CR-005 / APR-008 |
